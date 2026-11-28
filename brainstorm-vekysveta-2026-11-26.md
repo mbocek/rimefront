@@ -259,7 +259,7 @@ Co se oproti plánu změnilo:
 - Linie, která v nějaké éře nemá člena, si drží, co má. Například vůz zůstane vozem i ve Střelném prachu. Obrana může platit přes víc ér (`Eras::Span`): palisáda stojí v obou raných érách, zeď a protiletadlový kanón v Průmyslové i Moderní.
 - Éry a období se počítají z ticku, ne z `MatchClock.elapsed_secs`. Hodiny v `f32` se po dvanácti světových dnech zastaví. Plán světa ukládá aktuální éru a tick jejího začátku, takže vydání, které doplní další éru, uložený svět nevrátí zpět.
 - Strana, kterou zatím nikdo nedrží, se povyšuje zdarma.
-- Projekt existuje jen v perzistentním světě, ne v šarvátce. Nemá vlastní zbraň a spotřebuje 50 energie, ne 200. Bránit ho musí základna a spojenci. Plán přitom proti riziku „Projekt drží ten, kdo nespí“ počítal se silnou vlastní obranou Projektu, takže toto zmírnění chybí.
+- Projekt existuje jen v perzistentním světě, ne v šarvátce. Nejdřív vznikl bez zbraně a se spotřebou 50 energie. Zbraň proti zemi i vzduchu a spotřebu 200 energie dostal podle plánu dodatečně v `8c3d158`. Sám odrazí šest vznášedel se dvěma gunshipy i dvanáct vznášedlových tanků. Dvacet tanků ho zničí za minutu, šest railgunových baterií, které ho přestřelí dostřelem, asi za čtyři.
 - Projekt se počítá, jen dokud jeho strana není pod ochranou nepřítomných (`32e47a2`). Plán Projekt z ochrany vyjímal. Šlo ale postavit Projekt, odhlásit se a vyhrát.
 - Revize finále našla a uzavřela tyto mezery:
   - vyřazená strana odchází ze spojenectví;
@@ -271,7 +271,10 @@ Co se oproti plánu změnilo:
 
 Co zůstává otevřené:
 - Ve hře s lidmi se nic neověřilo. Herní test starověku proti moderní éře, který měl proběhnout po kroku 2, není nikde zapsán. Ladicí hodnoty z „Otevřených otázek“ (40 % / 50 %, 12 h, 10 min klidu) tak dál čekají na hraní.
-- Rovnováha (`docs/balance.md`):
-  - Průmyslová éra má obtížnosti v nesprávném pořadí: Hard vyjde proti Normal nastejno a Brutal prohrává s Hard.
-  - Ve Střelném prachu drží Easy krok s Normal.
+
+Dořešeno 2026-11-28:
+- Obtížnosti jsou ve všech érách ve správném pořadí (`154f193`). Při měření na 96 zápasech se ukázalo, že vyšší příjem pomáhá Hard ve všech érách. Větší první vlna mu ale ve starověku a v Průmyslové éře škodila a Easy ve Střelném prachu malé vlny pomáhaly. Před Moderní érou proto útočí všechny obtížnosti jako Normal, jen Easy si ve starověku nechá své malé vlny. Turnaj na 24 zápasech byl na takové závěry příliš hlučný: zrcadlový zápas v něm kolísal od 9:11 po 19:5.
+- Export modelů je opakovatelný (`f1157d2`). Při každém běhu ho měnilo `bmesh.ops.create_uvsphere`.
+
+Poučení:
 - Rozdělit práci po érách a mít automatický nástroj rovnováhy (`balance --era`) bylo správné. Každá éra dostala měřenou matici protivníků dřív, než ji kdo hrál. Hraní ale nenahradí.

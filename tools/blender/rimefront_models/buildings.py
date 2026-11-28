@@ -899,13 +899,33 @@ def build_flak_cannon():
                      name="PitTeamBorder")
     add_crate((-0.55, -0.55, 0.35), (0.3, 0.22, 0.2), 0.4, material_name="ArmorLight")
     add_beacon((0.6, 0.6, 0.35), radius=0.035)
+    _add_flak_pit_details()
     lathe("Armor", [(0.4, 0.0), (0.4, 0.3), (0.3, 0.42), (0.0, 0.42)], (0, 0, 0.35), segments=20,
           name="MountPedestal")
+    add_bolt_circle((0, 0, 0.36), 0.44, 10, bolt_radius=0.018)
     pivot = Vector((0.0, 0.0, 0.77))
     with group(TURRET, pivot):
         _build_flak_mount(pivot)
     current_assembly().on_finalize(
         lambda root, merged: add_recoil_animation(merged[BARREL], "Fire", -FLAK_CANNON_AXIS * FLAK_CANNON_RECOIL))
+
+
+def _add_flak_pit_details():
+    """Ready-ammunition racks along the bags and spent cases on the floor."""
+    floor = 0.35
+    for k, angle in enumerate((math.radians(100), math.radians(170))):
+        centre = Vector((math.cos(angle) * 0.62, math.sin(angle) * 0.62, floor))
+        box("Olive", (0.36, 0.14, 0.22), centre + Vector((0, 0, 0.11)), (0, 0, angle + math.pi / 2), bevel=0.015,
+            name="ReadyRack")
+        for j in range(4):
+            along = Vector((-math.sin(angle), math.cos(angle), 0)) * (-0.12 + j * 0.08)
+            cylinder("Brass", 0.022, 0.12, centre + along + Vector((0, 0, 0.28)), segments=8, name="RackedShell")
+    cases = [lambda bm, m=geo.placement((0.35 + 0.05 * (j % 3), -0.45 + 0.07 * j, floor + 0.02),
+                                        (math.pi / 2, 0, j * 0.9)): geo.add_cylinder(bm, 0.018, 0.1, m, 6)
+             for j in range(6)]
+    batch("Brass", cases, name="SpentCases")
+    add_ammo_box((-0.15, 0.62, floor), size=(0.26, 0.14, 0.12), heading=0.2)
+    add_jerrycan((0.62, 0.15, floor), heading=1.2)
 
 
 def _build_flak_mount(pivot):
@@ -926,6 +946,19 @@ def _build_flak_mount(pivot):
                                    (0.042, 1.03), (0.042, 1.12), (0.02, 1.12), (0.02, 1.06)], root, tilt,
                       segments=10, cap_end=False, name="FlakBarrel")
     box("ArmorLight", (0.3, 0.2, 0.2), pivot + Vector((-0.35, 0.0, 0.3)), bevel=0.02, name="AmmoDrum")
+    for side in (-1, 1):
+        cylinder_between("Gunmetal", pivot + Vector((-0.1, side * 0.4, 0.12)), pivot + Vector((-0.3, side * 0.55, 0.3)),
+                         0.02, 6, name="SeatArm")
+        box("Rubber", (0.16, 0.14, 0.04), pivot + Vector((-0.32, side * 0.56, 0.32)), bevel=0.01, name="GunnerSeat")
+        box("ArmorDark", (0.08, 0.1, 0.12), pivot + Vector((-0.22, side * 0.5, 0.42)), bevel=0.01,
+            name="HandwheelBox")
+        cylinder("Steel", 0.06, 0.015, pivot + Vector((-0.22, side * 0.56, 0.42)), (math.pi / 2, 0, 0), segments=10,
+                 name="Handwheel")
+    sight = pivot + Vector((0.12, 0.0, 0.82))
+    cylinder_between("Steel", pivot + Vector((0.08, 0.0, 0.57)), sight, 0.012, 6, name="SightPost")
+    cylinder("Steel", 0.08, 0.008, sight, (0, math.pi / 2, 0), segments=14, name="RingSight")
+    add_rivets_along(pivot + Vector((-0.2, 0.405, 0.15)), pivot + Vector((0.2, 0.405, 0.15)), 4, normal=(0, 1, 0))
+    add_rivets_along(pivot + Vector((-0.2, -0.405, 0.15)), pivot + Vector((0.2, -0.405, 0.15)), 4, normal=(0, -1, 0))
     add_radar_dish(pivot + Vector((-0.4, 0.0, 0.62)), 0.2, math.radians(40), math.pi)
     add_antenna(pivot + Vector((-0.3, 0.25, 0.4)), 0.6)
 

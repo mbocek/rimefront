@@ -259,7 +259,7 @@ Co se oproti plánu změnilo:
 - Linie, která v nějaké éře nemá člena, si drží, co má. Například vůz zůstane vozem i ve Střelném prachu. Obrana může platit přes víc ér (`Eras::Span`): palisáda stojí v obou raných érách, zeď a protiletadlový kanón v Průmyslové i Moderní.
 - Éry a období se počítají z ticku, ne z `MatchClock.elapsed_secs`. Hodiny v `f32` se po dvanácti světových dnech zastaví. Plán světa ukládá aktuální éru a tick jejího začátku, takže vydání, které doplní další éru, uložený svět nevrátí zpět.
 - Strana, kterou zatím nikdo nedrží, se povyšuje zdarma.
-- Projekt existuje jen v perzistentním světě, ne v šarvátce.
+- Projekt existuje jen v perzistentním světě, ne v šarvátce. Nemá vlastní zbraň a spotřebuje 50 energie, ne 200. Bránit ho musí základna a spojenci. Plán přitom proti riziku „Projekt drží ten, kdo nespí“ počítal se silnou vlastní obranou Projektu, takže toto zmírnění chybí.
 - Projekt se počítá, jen dokud jeho strana není pod ochranou nepřítomných (`32e47a2`). Plán Projekt z ochrany vyjímal. Šlo ale postavit Projekt, odhlásit se a vyhrát.
 - Revize finále našla a uzavřela tyto mezery:
   - vyřazená strana odchází ze spojenectví;

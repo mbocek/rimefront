@@ -1,12 +1,14 @@
 """Horses, oxen and the people who ride and drive them, shared by the ages before the engine."""
 import math
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Callable
 
 from mathutils import Vector
 
 from . import geometry as geo
-from .parts import AUTO_SMOOTH, SMOOTH, box, cylinder_between, part, sphere
+from .animation import WalkingLeg
+from .parts import AUTO_SMOOTH, SMOOTH, box, current_assembly, cylinder_between, group, part, sphere
 from .soldier import (ELBOW_RADIUS, FOREARM_SHAPE, HAND_RADIUS, KNEE_RADIUS, SHIN_SHAPE, SHOULDER_RADIUS, THIGH_SHAPE,
                       UPPER_ARM_SHAPE, limb, rest_elbow)
 
@@ -31,8 +33,12 @@ HORSE_FORELEG = ((0.52, 1.12, 0.09, 0.14), (0.5, 0.86, 0.065, 0.08), (0.51, 0.63
 HORSE_HIND_LEG = ((-0.5, 1.15, 0.11, 0.19), (-0.44, 0.9, 0.075, 0.11), (-0.6, 0.63, 0.05, 0.065),
                   (-0.57, 0.38, 0.04, 0.045), (-0.55, 0.2, 0.048, 0.052), (-0.52, 0.1, 0.042, 0.045))
 HORSE_LEG_SPREAD = 0.17
-HORSE_HOOVES = ((0.56, HORSE_LEG_SPREAD), (0.56, -HORSE_LEG_SPREAD), (-0.49, HORSE_LEG_SPREAD),
-                (-0.49, -HORSE_LEG_SPREAD))
+HORSE_FORE_HOOF_X, HORSE_HIND_HOOF_X = 0.56, -0.49
+HORSE_STRIDE = 2.6
+OX_FORE_HOOF_X, OX_HIND_HOOF_X = 0.52, -0.6
+OX_STRIDE = 1.5
+FORELEG_SWING = math.radians(24)
+HIND_LEG_SWING = math.radians(20)
 
 OX_BODY = ((-0.95, 1.12, 0.1, 0.14), (-0.78, 1.1, 0.3, 0.33), (-0.4, 1.05, 0.36, 0.37), (0.1, 1.02, 0.37, 0.39),
            (0.5, 1.1, 0.33, 0.42), (0.72, 1.12, 0.24, 0.32), (0.88, 1.12, 0.12, 0.18))
@@ -88,7 +94,27 @@ def _station_at(stations, x):
     raise ValueError(f"no body at x={x}")
 
 
-def add_horse(at, heading=0.0, coat="HorseCoat", scale=1.0, tack=RIDING, hair="HorseMane"):
+@contextmanager
+def _walking_leg(animal, stations, y, swing, phase, stride, walks):
+    """Parts built inside form one leg that a unit's Drive loop swings about the top of `stations`."""
+    if not walks:
+        yield
+        return
+    assembly = current_assembly()
+    name = f"Leg{len(assembly.walking_legs)}"
+    top_x, top_z = stations[0][0], stations[0][1]
+    with group(name, animal.point(top_x, y, top_z), parent=assembly.active_group):
+        yield
+    across = Vector((-math.sin(animal.heading), math.cos(animal.heading), 0.0))
+    assembly.walking_legs.append(WalkingLeg(name, across, swing, phase, stride * animal.scale))
+
+
+def _trot_phase(fore, side):
+    """A trot moves the diagonal pairs together: near fore with off hind, off fore with near hind."""
+    return 0.0 if (fore and side > 0) or (not fore and side < 0) else math.pi
+
+
+def add_horse(at, heading=0.0, coat="HorseCoat", scale=1.0, tack=RIDING, hair="HorseMane", walks=True):
     """A standing horse facing +X from `at` (between its hooves), about 1.6 m at the withers."""
     horse = _Standing(Vector(at), heading, scale)
     horse.loft(coat, HORSE_BODY, "HorseBody", segments=14)
@@ -97,12 +123,15 @@ def add_horse(at, heading=0.0, coat="HorseCoat", scale=1.0, tack=RIDING, hair="H
     horse.loft(hair, HORSE_MANE, "Mane", segments=6)
     horse.loft(hair, HORSE_TAIL, "Tail", segments=8)
     for side in (-1, 1):
-        horse.loft(coat, HORSE_FORELEG, "Foreleg", y=side * HORSE_LEG_SPREAD, segments=8)
-        horse.loft(coat, HORSE_HIND_LEG, "HindLeg", y=side * HORSE_LEG_SPREAD, segments=8)
+        y = side * HORSE_LEG_SPREAD
+        for fore, stations, hoof_x, swing, name in ((True, HORSE_FORELEG, HORSE_FORE_HOOF_X, FORELEG_SWING, "Foreleg"),
+                                                    (False, HORSE_HIND_LEG, HORSE_HIND_HOOF_X, HIND_LEG_SWING,
+                                                     "HindLeg")):
+            with _walking_leg(horse, stations, y, swing, _trot_phase(fore, side), HORSE_STRIDE, walks):
+                horse.loft(coat, stations, name, y=y, segments=8)
+                horse.rod("Felt", (hoof_x, y, 0.0), (hoof_x, y, 0.09), 0.062, "Hoof", 8, 0.05)
         horse.rod(coat, (0.9, side * 0.055, 2.02), (0.88, side * 0.075, 2.14), 0.03, "Ear", 5, 0.004)
         horse.rod("Felt", (1.08, side * 0.088, 1.87), (1.085, side * 0.1, 1.87), 0.018, "Eye", 6)
-    for x, y in HORSE_HOOVES:
-        horse.rod("Felt", (x, y, 0.0), (x, y, 0.09), 0.062, "Hoof", 8, 0.05)
     _add_bridle(horse)
     if tack == DRAUGHT:
         _add_draught_harness(horse)
@@ -162,7 +191,7 @@ def _add_barding(horse):
     horse.band("TeamColor", HORSE_BODY, -0.45, 0.42, 0.012, "Crupper")
 
 
-def add_ox(at, heading=0.0, scale=1.0):
+def add_ox(at, heading=0.0, scale=1.0, walks=True):
     """A standing draught ox facing +X from `at`, yoked at the withers."""
     ox = _Standing(Vector(at), heading, scale)
     ox.loft("OxCoat", OX_BODY, "OxBody", segments=14)
@@ -171,15 +200,17 @@ def add_ox(at, heading=0.0, scale=1.0):
     ox.loft("Linen", [(1.28, 0.92, 0.085, 0.07), (1.36, 0.86, 0.06, 0.05), (1.385, 0.845, 0.03, 0.025)], "OxMuzzle",
             segments=8)
     for side in (-1, 1):
-        ox.loft("OxCoat", OX_FORELEG, "OxForeleg", y=side * OX_LEG_SPREAD, segments=8)
-        ox.loft("OxCoat", OX_HIND_LEG, "OxHindLeg", y=side * OX_LEG_SPREAD, segments=8)
+        y = side * OX_LEG_SPREAD
+        for fore, stations, hoof_x, swing, name in ((True, OX_FORELEG, OX_FORE_HOOF_X, FORELEG_SWING, "OxForeleg"),
+                                                    (False, OX_HIND_LEG, OX_HIND_HOOF_X, HIND_LEG_SWING, "OxHindLeg")):
+            with _walking_leg(ox, stations, y, swing * 0.7, _trot_phase(fore, side), OX_STRIDE, walks):
+                ox.loft("OxCoat", stations, name, y=y, segments=8)
+                ox.rod("Felt", (hoof_x, y, 0.0), (hoof_x, y, 0.1), 0.07, "OxHoof", 8, 0.058)
         ox.rod("Ceramic", (0.9, side * 0.13, 1.3), (0.98, side * 0.36, 1.36), 0.04, "Horn", 6, 0.03)
         ox.rod("Ceramic", (0.98, side * 0.36, 1.36), (1.1, side * 0.42, 1.56), 0.03, "HornTip", 6, 0.004)
         ox.rod("OxCoat", (0.86, side * 0.15, 1.2), (0.82, side * 0.3, 1.15), 0.045, "OxEar", 5, 0.01)
         ox.rod("Felt", (1.05, side * 0.14, 1.12), (1.055, side * 0.152, 1.12), 0.02, "OxEye", 6)
         ox.rod("Timber", (0.56, side * 0.2, 1.5), (0.6, side * 0.27, 1.02), 0.022, "YokeBow", 5)
-    for x, y in ((0.52, OX_LEG_SPREAD), (0.52, -OX_LEG_SPREAD), (-0.6, OX_LEG_SPREAD), (-0.6, -OX_LEG_SPREAD)):
-        ox.rod("Felt", (x, y, 0.0), (x, y, 0.1), 0.07, "OxHoof", 8, 0.058)
     ox.box("Timber", (0.16, 0.74, 0.12), (0.6, 0.0, 1.53), bevel=0.04, name="Yoke")
     ox.band("TeamColor", OX_BODY, 0.05, 0.5, 0.012, "OxBlanket")
     return ox

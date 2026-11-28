@@ -1,6 +1,8 @@
 import math
+from dataclasses import dataclass
 
 import bpy
+from mathutils import Quaternion, Vector
 
 from .weathering import REVOLVES
 
@@ -65,6 +67,30 @@ def add_recoil_animation(obj, track_name, recoil_vector, seconds=0.5, kick_secon
         obj.location = rest + recoil_vector * amount
 
     add_object_animation(obj, track_name, frame_count, pose_at, ["location"])
+
+
+@dataclass(frozen=True)
+class WalkingLeg:
+    """A leg group that swings about `axis` through its hip or shoulder; `stride` is the ground one step covers."""
+    group: str
+    axis: Vector
+    swing: float
+    phase: float
+    stride: float
+
+
+def add_gait_animation(legs_with_objects, track_name, seconds, ground_speed):
+    """Swings every leg forward and back, taking whole strides per loop at roughly ground_speed."""
+    frame_count = frames_for(seconds)
+    for obj, leg in legs_with_objects:
+        strides = max(1, round(ground_speed * seconds / leg.stride))
+        obj.rotation_mode = "QUATERNION"
+
+        def pose_at(frame, obj=obj, leg=leg, strides=strides):
+            angle = leg.swing * math.sin(math.tau * strides * frame / frame_count + leg.phase)
+            obj.rotation_quaternion = Quaternion(leg.axis, angle)
+
+        add_object_animation(obj, track_name, frame_count, pose_at, ["rotation_quaternion"])
 
 
 def start_rig_action(armature, track_name):

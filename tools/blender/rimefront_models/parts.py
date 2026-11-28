@@ -37,6 +37,7 @@ class ModelAssembly:
         self.active_group = BODY
         self.finalize_hooks = []
         self.rolling_radii = {}
+        self.walking_legs = []
 
     def register(self, obj):
         self.parts[self.active_group].append(obj)

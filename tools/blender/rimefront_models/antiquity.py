@@ -1694,7 +1694,7 @@ def _add_ox_mill(mill):
     mill.rods("TimberDark", [((x * 0.3, y * 0.3, 0.86), (x * 0.14, y * 0.14, 1.14), 0.02)
                              for x, y, _ in _around(4, 1.0, 0.8)], segments=4, name="HopperLegs")
     ox = mill.at((0.0, 0.0, 0.0), heading=MILL_OX_BEARING).at((OX_WALK_RADIUS, 0.0, 0.0), heading=QUARTER_TURN)
-    add_ox(ox.point(-0.25, 0.0, 0.0), ox.heading, MILL_OX_SCALE)
+    add_ox(ox.point(-0.25, 0.0, 0.0), ox.heading, MILL_OX_SCALE, walks=False)
     yoke = ox.point(*(Vector((-0.25, 0.0, 0.0)) + OX_YOKE * MILL_OX_SCALE))
     hub = mill.point(0.0, 0.0, 0.72)
     cylinder_between("Timber", hub - (yoke - hub) * 0.3, yoke + Vector((0.0, 0.0, -0.06)), 0.05, 8, 0.04,

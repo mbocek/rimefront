@@ -4,7 +4,7 @@ import random
 from mathutils import Vector, noise
 
 from . import geometry as geo
-from .animation import add_recoil_animation, add_rolling_animation, add_spin_animation
+from .animation import add_gait_animation, add_recoil_animation, add_rolling_animation, add_spin_animation
 from .details import (add_ammo_box, add_antenna, add_crate, add_jerrycan, add_outline_band, add_tarp_roll, scaled_outline,
                        add_beacon, add_bolt_circle, add_hazard_stripes, add_ladder, add_lamp,
                       add_pipe_run, add_railing, add_rivets_along, add_smoke_launchers, add_vent_grille,
@@ -32,12 +32,15 @@ WHEEL_AXIS_ROTATION_Y = (math.pi / 2, 0.0, 0.0)
 
 
 def animate_vehicle(ground_speed, recoil=None):
-    """Drive spins every rolling group; with a recoil vector (turret space) Fire kicks the Barrel back."""
+    """Drive spins every rolling group and swings every walking leg; with a recoil vector (turret space) Fire kicks
+    the Barrel back."""
     assembly = current_assembly()
 
     def add_animations(_root, merged):
         rolling = [(merged[name], radius) for name, radius in assembly.rolling_radii.items()]
         add_rolling_animation(rolling, "Drive", 1.0, ground_speed)
+        walking = [(merged[leg.group], leg) for leg in assembly.walking_legs]
+        add_gait_animation(walking, "Drive", 1.0, ground_speed)
         if recoil is not None:
             add_recoil_animation(merged[BARREL], "Fire", recoil)
 

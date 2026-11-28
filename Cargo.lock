@@ -4847,6 +4847,7 @@ name = "rimefront"
 version = "2.2.0"
 dependencies = [
  "bevy",
+ "libc",
  "rand",
  "rimefront_net",
  "rimefront_sim",

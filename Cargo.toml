@@ -25,6 +25,10 @@ ureq = "3"
 # Already in the build through rustls; hashes downloaded updates against SHA256SUMS.txt.
 ring = "0.17"
 
+# Bevy builds sysinfo for the App Store on macOS, which leaves out the game's own CPU and memory.
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
 [profile.dev]
 opt-level = 1
 

@@ -79,7 +79,53 @@ fn gpu_frame_millis(diagnostics: &DiagnosticsStore) -> Option<f64> {
     (!top_level_passes.is_empty()).then(|| top_level_passes.iter().sum())
 }
 
+/// What the game process has used, read from the kernel where Bevy's system information has nothing.
+#[cfg(target_os = "macos")]
+mod own_usage {
+    use std::time::Instant;
+
+    pub struct CpuClock {
+        cpu_secs: f64,
+        at: Instant,
+    }
+
+    fn resource_usage() -> libc::rusage {
+        // SAFETY: getrusage only writes the struct it is given.
+        unsafe {
+            let mut usage: libc::rusage = std::mem::zeroed();
+            libc::getrusage(libc::RUSAGE_SELF, &mut usage);
+            usage
+        }
+    }
+
+    fn seconds(time: libc::timeval) -> f64 {
+        time.tv_sec as f64 + time.tv_usec as f64 / 1e6
+    }
+
+    /// The share of all cores the game used since `last`, in percent, as Bevy reports it elsewhere.
+    pub fn cpu_percent(last: &mut Option<CpuClock>) -> Option<f64> {
+        let usage = resource_usage();
+        let now = CpuClock {
+            cpu_secs: seconds(usage.ru_utime) + seconds(usage.ru_stime),
+            at: Instant::now(),
+        };
+        let cores = std::thread::available_parallelism().map_or(1, |n| n.get()) as f64;
+        let percent = last.as_ref().map(|before| {
+            let wall = now.at.duration_since(before.at).as_secs_f64().max(1e-3);
+            (now.cpu_secs - before.cpu_secs) / wall / cores * 100.0
+        });
+        *last = Some(now);
+        percent
+    }
+
+    /// The most memory the game has held at once; macOS reports it in bytes.
+    pub fn peak_memory_gib() -> f64 {
+        resource_usage().ru_maxrss as f64 / (1024.0 * 1024.0 * 1024.0)
+    }
+}
+
 pub fn refresh_performance_overlay(
+    #[cfg(target_os = "macos")] mut cpu_clock: Local<Option<own_usage::CpuClock>>,
     time: Res<Time<Real>>,
     settings: Res<GameSettings>,
     diagnostics: Res<DiagnosticsStore>,
@@ -110,18 +156,24 @@ pub fn refresh_performance_overlay(
     let fps = smoothed(&diagnostics, &FrameTimeDiagnosticsPlugin::FPS);
     let frame_ms = smoothed(&diagnostics, &FrameTimeDiagnosticsPlugin::FRAME_TIME);
     let gpu_ms = gpu_frame_millis(&diagnostics);
+    #[cfg(not(target_os = "macos"))]
     let process_cpu = smoothed(
         &diagnostics,
         &SystemInformationDiagnosticsPlugin::PROCESS_CPU_USAGE,
     );
+    #[cfg(target_os = "macos")]
+    let process_cpu = own_usage::cpu_percent(&mut cpu_clock);
     let system_cpu = smoothed(
         &diagnostics,
         &SystemInformationDiagnosticsPlugin::SYSTEM_CPU_USAGE,
     );
+    #[cfg(not(target_os = "macos"))]
     let process_memory = smoothed(
         &diagnostics,
         &SystemInformationDiagnosticsPlugin::PROCESS_MEM_USAGE,
     );
+    #[cfg(target_os = "macos")]
+    let process_memory = Some(own_usage::peak_memory_gib());
     let entities = smoothed(&diagnostics, &EntityCountDiagnosticsPlugin::ENTITY_COUNT);
 
     text.0 = [

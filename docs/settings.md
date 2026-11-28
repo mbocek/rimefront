@@ -3,7 +3,7 @@
 ## Settings and saves
 
 Settings (graphics: preset, shadows, AO, bloom, SMAA, vegetation, wind, VSync, frame rate limit, fullscreen;
-gameplay: language, side colour, game speed, edge scrolling, scroll speed, damage numbers, health bars, overlay; key
+gameplay: language, side colour, game speed, edge scrolling, touchpad dragging, scroll speed, damage numbers, health bars, overlay; key
 bindings, stored by key name and only where they differ from the defaults; won missions and field tips
 already read) are saved
 automatically to `~/.config/rimefront/settings.json` (Windows: `%APPDATA%\rimefront`). Saved games live in

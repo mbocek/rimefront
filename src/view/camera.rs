@@ -1,6 +1,7 @@
 use crate::sim::notifications::LastAlert;
 use bevy::anti_alias::smaa::Smaa;
 use bevy::camera::Hdr;
+use bevy::input::gestures::{PinchGesture, RotationGesture};
 use bevy::input::mouse::{AccumulatedMouseMotion, MouseScrollUnit, MouseWheel};
 use bevy::light::{CascadeShadowConfigBuilder, DirectionalLightShadowMap};
 use bevy::pbr::ScreenSpaceAmbientOcclusion;
@@ -30,6 +31,8 @@ const ROTATE_SPEED: f32 = 1.6;
 const ZOOM_PER_NOTCH: f32 = 0.1;
 /// Trackpads report scrolling in pixels, many small events per gesture; this many make one notch.
 const PIXELS_PER_NOTCH: f32 = 60.0;
+/// A pinch reports how much it magnified, a few hundredths per event.
+const NOTCHES_PER_PINCH: f32 = 12.0;
 const ZOOM_SMOOTHING: f32 = 10.0;
 const MIN_DISTANCE: f32 = 12.0;
 const MAX_DISTANCE: f32 = 160.0;
@@ -199,7 +202,11 @@ pub fn control_camera(
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
     mouse_motion: Res<AccumulatedMouseMotion>,
-    mut wheel: MessageReader<MouseWheel>,
+    (mut wheel, mut pinches, mut twists): (
+        MessageReader<MouseWheel>,
+        MessageReader<PinchGesture>,
+        MessageReader<RotationGesture>,
+    ),
     cursor: Res<Cursor>,
     alert: Option<Res<LastAlert>>,
     windows: Query<&Window, With<PrimaryWindow>>,
@@ -227,20 +234,37 @@ pub fn control_camera(
     }
     let turn = |action| f32::from(u8::from(settings.keys.pressed(&keys, action)));
     camera.yaw += yaw_change(turn(Action::RotateLeft), turn(Action::RotateRight), dt);
+    let meters_per_pixel = 2.0 * camera.distance * (VERTICAL_FOV * 0.5).tan() / window.height();
+    let yaw_rotation = Quat::from_rotation_y(camera.yaw);
+    let drag_the_map = |camera: &mut RtsCamera, pixels: Vec2| {
+        let drag = pixels * meters_per_pixel * Vec2::new(1.0, 1.0 / PITCH.sin());
+        camera.focus -= yaw_rotation * Vec3::new(drag.x, 0.0, drag.y);
+    };
+    let mut zoom_notches = 0.0;
     for event in wheel.read() {
-        if !cursor.over_interface {
-            let notches = match event.unit {
-                MouseScrollUnit::Line => event.y,
-                MouseScrollUnit::Pixel => event.y / PIXELS_PER_NOTCH,
-            };
-            camera.target_distance = (camera.target_distance
-                * (1.0 - ZOOM_PER_NOTCH).powf(notches))
-            .clamp(MIN_DISTANCE, MAX_DISTANCE);
+        if cursor.over_interface {
+            continue;
+        }
+        match event.unit {
+            MouseScrollUnit::Line => zoom_notches += event.y,
+            MouseScrollUnit::Pixel if settings.touchpad_pans => {
+                drag_the_map(&mut camera, Vec2::new(event.x, event.y))
+            }
+            MouseScrollUnit::Pixel => zoom_notches += event.y / PIXELS_PER_NOTCH,
         }
     }
+    for pinch in pinches.read() {
+        if !cursor.over_interface {
+            zoom_notches += pinch.0 * NOTCHES_PER_PINCH;
+        }
+    }
+    for twist in twists.read() {
+        camera.yaw -= twist.0.to_radians();
+    }
+    camera.target_distance = (camera.target_distance * (1.0 - ZOOM_PER_NOTCH).powf(zoom_notches))
+        .clamp(MIN_DISTANCE, MAX_DISTANCE);
     camera.distance += (camera.target_distance - camera.distance) * (ZOOM_SMOOTHING * dt).min(1.0);
 
-    let yaw_rotation = Quat::from_rotation_y(camera.yaw);
     let fast = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
     let edge = if settings.edge_scroll {
         edge_pan(window, &cursor)
@@ -256,9 +280,7 @@ pub fn control_camera(
         yaw_rotation * Vec3::new(pan.x, 0.0, pan.y).normalize_or_zero() * pan_speed * dt;
 
     if mouse.pressed(MouseButton::Middle) {
-        let meters_per_pixel = 2.0 * camera.distance * (VERTICAL_FOV * 0.5).tan() / window.height();
-        let drag = mouse_motion.delta * meters_per_pixel * Vec2::new(1.0, 1.0 / PITCH.sin());
-        camera.focus -= yaw_rotation * Vec3::new(drag.x, 0.0, drag.y);
+        drag_the_map(&mut camera, mouse_motion.delta);
     }
 
     let bounds = map_bounds();

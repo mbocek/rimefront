@@ -96,6 +96,8 @@ pub struct GameSettings {
     pub fullscreen: bool,
     pub game_speed: GameSpeed,
     pub edge_scroll: bool,
+    /// Two fingers on a touchpad drag the map and a pinch zooms; off, they zoom as a mouse wheel does.
+    pub touchpad_pans: bool,
     pub scroll_speed: ScrollSpeed,
     pub damage_numbers: bool,
     pub health_bars: HealthBars,
@@ -140,6 +142,7 @@ impl Default for GameSettings {
             fullscreen: false,
             game_speed: GameSpeed::Normal,
             edge_scroll: true,
+            touchpad_pans: true,
             scroll_speed: ScrollSpeed::Normal,
             damage_numbers: true,
             health_bars: HealthBars::DamagedOrSelected,

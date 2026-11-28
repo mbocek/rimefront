@@ -93,6 +93,7 @@ enum Setting {
     Fullscreen,
     GameSpeed,
     EdgeScroll,
+    TouchpadPans,
     ScrollSpeed,
     DamageNumbers,
     CheckForUpdates,
@@ -127,11 +128,12 @@ const AUDIO_SETTINGS: [Setting; 4] = [
 ];
 const VOLUME_STEP: f32 = 0.1;
 
-const GAMEPLAY_SETTINGS: [Setting; 9] = [
+const GAMEPLAY_SETTINGS: [Setting; 10] = [
     Setting::Language,
     Setting::SideColor,
     Setting::GameSpeed,
     Setting::EdgeScroll,
+    Setting::TouchpadPans,
     Setting::ScrollSpeed,
     Setting::DamageNumbers,
     Setting::HealthBars,
@@ -192,6 +194,7 @@ impl Setting {
             Setting::Fullscreen => tr("Fullscreen"),
             Setting::GameSpeed => tr("Game speed"),
             Setting::EdgeScroll => tr("Edge scrolling"),
+            Setting::TouchpadPans => tr("Touchpad drags the map"),
             Setting::ScrollSpeed => tr("Scroll speed"),
             Setting::DamageNumbers => tr("Damage numbers"),
             Setting::CheckForUpdates => tr("Check for updates"),
@@ -223,6 +226,7 @@ impl Setting {
             Setting::Fullscreen => on_off(settings.fullscreen),
             Setting::GameSpeed => format!("{:.2}x", settings.game_speed_factor()),
             Setting::EdgeScroll => on_off(settings.edge_scroll),
+            Setting::TouchpadPans => on_off(settings.touchpad_pans),
             Setting::ScrollSpeed => tr_owned(&format!("{:?}", settings.scroll_speed)),
             Setting::DamageNumbers => on_off(settings.damage_numbers),
             Setting::CheckForUpdates => on_off(settings.check_for_updates),
@@ -309,6 +313,7 @@ impl Setting {
                 settings.game_speed = step(&speeds, settings.game_speed, forward);
             }
             Setting::EdgeScroll => settings.edge_scroll = !settings.edge_scroll,
+            Setting::TouchpadPans => settings.touchpad_pans = !settings.touchpad_pans,
             Setting::ScrollSpeed => {
                 let speeds = [ScrollSpeed::Slow, ScrollSpeed::Normal, ScrollSpeed::Fast];
                 settings.scroll_speed = step(&speeds, settings.scroll_speed, forward);

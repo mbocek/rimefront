@@ -3090,6 +3090,20 @@ const LASER_TURRET: BuildingSpec = BuildingSpec {
     faction: None,
 };
 
+const PROJECT_GUARD: WeaponSpec = WeaponSpec {
+    range: 15.0,
+    damage: 50.0,
+    reload_secs: 0.8,
+    projectile_speed: 70.0,
+    splash_radius: 2.5,
+    style: ProjectileStyle::Bullet,
+    versus_infantry: 1.0,
+    versus_vehicle: 1.0,
+    versus_structure: 0.25,
+    versus_aircraft: 1.0,
+    report: Sound::PulseShot,
+};
+
 /// What a world's final age races to finish and hold; see docs/eras.md.
 const PROJECT: BuildingSpec = BuildingSpec {
     era: Eras::Only(Era::Future),
@@ -3101,10 +3115,10 @@ const PROJECT: BuildingSpec = BuildingSpec {
     cost: 12_000,
     build_secs: 600.0,
     max_health: 20_000.0,
-    power: -50,
+    power: -200,
     prerequisites: &[BuildingKind::TechCenter],
-    weapon: None,
-    sight: 10.0,
+    weapon: Some(PROJECT_GUARD),
+    sight: 17.0,
     faction: None,
 };
 

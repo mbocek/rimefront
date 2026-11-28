@@ -644,3 +644,39 @@ fn the_future_army_is_fielded_and_the_project_stands_only_in_a_world() {
     assert!(production.allows(Team::Azure, BuildItem::Structure(BuildingKind::LaserTurret)));
     assert!(production.allows(Team::Azure, BuildItem::Unit(UnitKind::HoverTank)));
 }
+
+#[test]
+fn a_project_beats_off_a_raid_from_the_ground_and_the_air() {
+    let level = SkirmishOptions {
+        era: Era::Future,
+        ..default()
+    }
+    .to_level();
+    let mut battle = Battle::new(BattleSetup {
+        enemy_ai: false,
+        starting_forces: false,
+        level: Some(level),
+    });
+    battle.construct(BuildingKind::Project, Team::Azure, FIELD);
+    let project = battle.building(Team::Azure, BuildingKind::Project).unwrap();
+    let raid_site = FIELD + IVec2::new(20, 0);
+    let mut raiders = block_attacking(
+        &mut battle,
+        UnitKind::HoverBike,
+        Team::Crimson,
+        raid_site,
+        6,
+        FIELD,
+    );
+    raiders.extend(block_attacking(
+        &mut battle,
+        UnitKind::Gunship,
+        Team::Crimson,
+        raid_site,
+        2,
+        FIELD,
+    ));
+    battle.run_for(60.0);
+    assert_eq!(survivors(&mut battle, &raiders), 0);
+    assert!(battle.alive(project));
+}

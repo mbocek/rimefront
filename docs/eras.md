@@ -32,8 +32,11 @@ bunker and wall.
 | Wall | Palisade | Palisade | Wall | Wall | Wall |
 
 The future's hover craft run as wheeled vehicles do. The **Project** (12 000 credits, 10 minutes to build,
-20 000 health, Tech Center first) stands only in the future and only in a persistent world: it is what the
-world's final age races for.
+20 000 health, 200 power, Tech Center first) stands only in the future and only in a persistent world: it is what
+the world's final age races for. It guards itself against ground and air (`PROJECT_GUARD`, range 15), so a raid
+cannot take it while its side sleeps: alone it beats off six hover bikes with two gunships and twelve hover
+tanks (12 000 credits), but twenty hover tanks bring it down in a minute and six rail cannons, outranging it,
+in about four (`tests/eras.rs`, probes on 2026-11-28).
 
 A line with no member in an age keeps what it has: a supply wagon stays a supply wagon through the age of
 gunpowder and becomes a troop carrier in the modern one, and the palisade stands in both early ages

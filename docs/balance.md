@@ -94,6 +94,18 @@ their waves, so modern battles are unchanged. Two lessons from it: a pairing of 
 from 9:11 to 19:5 between ages, so difficulty orders are now judged on 96, and the industrial "out of order"
 found on 24 was real at 96 (Hard against Normal 40:51 and 42:50).
 
+### A gentler Normal
+
+Normal is meant to be the difficulty a player still learning the game can beat, so it gets 85 % of the income
+(Easy 75 %, Hard 130 %) and its waves, like Easy's, grow by one unit each instead of two; Hard and Brutal keep
+theirs. Against a player who only sits in their base, the Balanced commander Normal plays now wins in 8.5
+minutes on average over six maps instead of 7.9 (`tests/personalities.rs`). 48 matches per pairing with fog,
+Hard against Normal as challenger and as defender: antiquity 39:9 and 33:15, gunpowder 30:18 and 39:8,
+industrial 40:8 and 39:9, modern 41:5 and 44:4, future 37:7 and 37:2; Easy won 5, 5, 10, 8 and 10 of 48 against
+Normal. Two other ways were tried and dropped: thinking every 1.5 s instead of 1 s made several maps lost in
+2.5 minutes instead of 8, and keeping the peace for the first four minutes only let the commander gather one
+big wave that beat a passive player in 5.3 minutes.
+
 ## The age of gunpowder
 
 `--era gunpowder`, 24 matches per pairing: musketeers stop cuirassiers (+58), cuirassiers ride down bombardiers

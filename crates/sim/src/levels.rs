@@ -143,11 +143,13 @@ impl Difficulty {
         }
     }
 
-    /// How many more units each attack wave brings than the one before.
+    /// How many more units each attack wave brings than the one before; Easy and Normal grow slowly so a
+    /// player who is still learning gets to hold the later waves.
     pub fn wave_growth(self, era: Era) -> usize {
-        match self.attacking_in(era) {
-            Difficulty::Easy | Difficulty::Normal | Difficulty::Hard => 2,
-            Difficulty::Brutal => 3,
+        match (self, self.attacking_in(era)) {
+            (Difficulty::Easy | Difficulty::Normal, _) => 1,
+            (_, Difficulty::Brutal) => 3,
+            _ => 2,
         }
     }
 
@@ -155,7 +157,7 @@ impl Difficulty {
     pub fn income_rate(self) -> f32 {
         match self {
             Difficulty::Easy => 0.75,
-            Difficulty::Normal => 1.0,
+            Difficulty::Normal => 0.85,
             Difficulty::Hard => 1.3,
             Difficulty::Brutal => 1.6,
         }
@@ -703,6 +705,7 @@ mod tests {
         assert_eq!(first_waves(Era::Gunpowder), [6, 6, 6, 6]);
         assert_eq!(first_waves(Era::Antiquity), [4, 6, 6, 6]);
         assert_eq!(Difficulty::Brutal.wave_growth(Era::Industrial), 2);
+        assert_eq!(Difficulty::Normal.wave_growth(Era::Modern), 1);
         assert_eq!(Difficulty::Brutal.wave_growth(Era::Modern), 3);
     }
 

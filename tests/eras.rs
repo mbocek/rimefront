@@ -233,7 +233,7 @@ fn the_computer_fields_an_ancient_army_and_promotes_it_when_the_age_turns() {
     let mut battle = ancient_battle(true, true);
     battle.run_for(240.0);
     let before = eras_of(&mut battle, Team::Crimson);
-    assert!(before.len() > 5, "the computer built no army: {before:?}");
+    assert!(before.len() >= 5, "the computer built no army: {before:?}");
     assert!(
         before.iter().all(|&era| era == Era::Antiquity),
         "{before:?}"

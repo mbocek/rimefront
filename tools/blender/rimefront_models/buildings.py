@@ -3,7 +3,7 @@ import math
 from mathutils import Euler, Matrix, Vector
 
 from . import geometry as geo
-from .details import (add_antenna, add_outline_band, add_beacon, add_bolt_circle, add_crate, add_drum, add_flag, add_hazard_stripes,
+from .details import (add_ammo_box, add_antenna, add_jerrycan, add_outline_band, add_tarp_roll, add_beacon, add_bolt_circle, add_crate, add_drum, add_flag, add_hazard_stripes,
                       add_ladder, add_lamp, add_pipe_run, add_railing, add_rivets_along, add_sandbag_wall,
                       add_vent_grille)
 from .animation import add_recoil_animation
@@ -715,11 +715,29 @@ def build_gun_turret():
     add_beacon((0.55, -0.55, 0.47), radius=0.04)
     add_outline_band(chamfered_rect(1.72, 1.72, 0.44), chamfered_rect(1.5, 1.5, 0.39), 0.55, 0.565, "TeamColor",
                      name="PlinthTeamBorder")
+    _add_gun_turret_plinth_details()
     pivot = Vector((0.0, 0.0, 1.4))
     with group(TURRET, pivot):
         _build_defense_turret_head(pivot)
     current_assembly().on_finalize(
         lambda root, merged: add_recoil_animation(merged[BARREL], "Fire", Vector((-GUN_TURRET_RECOIL, 0.0, 0.0))))
+
+
+def _add_gun_turret_plinth_details():
+    """Shuttering lines, an access hatch with a ladder, ammunition and sandbags round the plinth."""
+    for z in (0.2, 0.38):
+        scale = 1.0 - 0.1 * z / 0.55
+        add_outline_band(chamfered_rect(1.96 * scale + 0.01, 1.96 * scale + 0.01, 0.5 * scale),
+                         chamfered_rect(1.9 * scale, 1.9 * scale, 0.48 * scale), z, z + 0.015, "ConcreteStained",
+                         name="ShutteringLine")
+    box("Iron", (0.4, 0.4, 0.03), (0.42, 0.42, 0.565), (0, 0, math.pi / 4), bevel=0.01, name="AccessHatch")
+    add_rivets_along((0.3, 0.3, 0.585), (0.54, 0.54, 0.585), 4, radius=0.012)
+    add_ladder((0.0, -0.98, 0.08), 0.55, -math.pi / 2, width=0.3, rung_spacing=0.12)
+    add_sandbag_wall((-0.98, -0.6, 0.08), (-0.98, 0.15, 0.08), layers=2, bag_length=0.3, bag_width=0.18,
+                     bag_height=0.1)
+    for k, (x, y) in enumerate(((0.75, -0.62), (0.6, -0.74))):
+        add_ammo_box((x, y, 0.55), size=(0.24, 0.13, 0.12), heading=0.6 + k * 0.4)
+    add_lamp((-0.55, -0.55, 0.62), (math.radians(-60), 0.0, math.radians(-45)), radius=0.05, depth=0.06)
 
 
 def _build_defense_turret_head(pivot):
@@ -1001,6 +1019,61 @@ def build_repair_bay():
     for corner in ((1.6, -1.6), (-1.6, -1.6)):
         add_beacon((corner[0], corner[1], gantry_top + 0.11), radius=0.05)
     add_lamp((0.0, 0.3, gantry_top + 0.06), (math.pi, 0.0, 0.0), radius=0.09, depth=0.08)
+    for x in (-1.6, 1.6):
+        for y in (-1.0, 1.0):
+            add_lamp((x * 0.94, y, gantry_top - 0.14), (math.pi, 0.0, 0.0), radius=0.06, depth=0.06)
+    cylinder_between("Rubber", (-1.5, 0.42, gantry_top + 0.12), (0.25, 0.42, gantry_top + 0.12), 0.025, 6,
+                     name="FestoonCable")
+    _add_vehicle_lift(Vector((0.0, 0.1, base_z + 0.05)))
+    _add_engine_stand(Vector((1.15, 1.2, base_z + 0.05)))
+    _add_air_compressor(Vector((-1.0, 1.5, base_z + 0.05)))
+    for k, (x, y, r) in enumerate(((0.3, -0.6, 0.3), (-0.5, 0.9, 0.22), (0.7, 0.6, 0.18))):
+        cylinder("Coal", r, 0.006, (x, y, base_z + 0.053), segments=12, name="OilStain")
+
+
+def _add_vehicle_lift(centre):
+    """Two runways for a vehicle's wheels on hydraulic rams, raised a little, with ramps at the open end."""
+    for x in (-0.45, 0.45):
+        for y in (-0.75, 0.75):
+            cylinder("Steel", 0.05, 0.3, centre + Vector((x, y, 0.15)), segments=10, name="LiftRam")
+            cylinder("ArmorDark", 0.09, 0.05, centre + Vector((x, y, 0.025)), segments=10, name="RamFoot")
+        box("Gunmetal", (0.32, 1.9, 0.08), centre + Vector((x, 0.0, 0.34)), bevel=0.01, name="LiftRunway")
+        box("PlatingDark", (0.3, 1.86, 0.01), centre + Vector((x, 0.0, 0.385)), bevel=0.0, name="RunwayTread")
+        prism("Gunmetal", [(-0.16, 0.0), (0.16, 0.0), (0.16, 0.06), (-0.16, 0.06)], 0.32,
+              centre + Vector((x, -1.05, 0.3)), (0.35, 0, 0), bevel=0.0, name="LiftRamp")
+        for side in (-1, 1):
+            add_hazard_stripes(centre + Vector((x + side * 0.165, 0.0, 0.34)), 1.8, 0.06,
+                               rotation=(math.pi / 2, 0.0, math.pi / 2), stripe_width=0.1)
+    box("HazardYellow", (1.2, 0.08, 0.06), centre + Vector((0.0, 0.8, 0.33)), bevel=0.005, name="LiftCrossbeam")
+    box("ArmorDark", (0.22, 0.18, 0.4), centre + Vector((0.75, -0.95, 0.2)), bevel=0.02, name="LiftControl")
+    box("SignalGreen", (0.02, 0.06, 0.04), centre + Vector((0.75, -1.045, 0.3)), bevel=0.0, name="LiftButton")
+    box("WarningLight", (0.02, 0.06, 0.04), centre + Vector((0.75, -1.045, 0.22)), bevel=0.0, name="LiftButton")
+
+
+def _add_engine_stand(base):
+    for x in (-0.18, 0.18):
+        cylinder_between("Steel", base + Vector((x, -0.15, 0.0)), base + Vector((x, 0.0, 0.3)), 0.02, 6,
+                         name="StandLeg")
+        cylinder_between("Steel", base + Vector((x, 0.15, 0.0)), base + Vector((x, 0.0, 0.3)), 0.02, 6,
+                         name="StandLeg")
+    box("ArmorDark", (0.42, 0.3, 0.26), base + Vector((0, 0, 0.44)), bevel=0.02, name="EngineBlock")
+    for k in range(3):
+        cylinder("Gunmetal", 0.045, 0.08, base + Vector((-0.12 + k * 0.12, 0.0, 0.6)), segments=8,
+                 name="CylinderHead")
+    cylinder("Gunmetal", 0.1, 0.05, base + Vector((0.23, 0.0, 0.42)), (0, math.pi / 2, 0), segments=12,
+             name="Flywheel")
+
+
+def _add_air_compressor(base):
+    cylinder("HazardYellow", 0.15, 0.55, base + Vector((0, 0, 0.2)), (0, math.pi / 2, 0), segments=14,
+             name="AirTank")
+    for x in (-0.18, 0.18):
+        box("ArmorDark", (0.06, 0.24, 0.06), base + Vector((x, 0, 0.03)), bevel=0.0, name="TankSaddle")
+    box("Gunmetal", (0.22, 0.18, 0.14), base + Vector((0.05, 0, 0.42)), bevel=0.015, name="CompressorPump")
+    cylinder("ArmorLight", 0.05, 0.02, base + Vector((-0.12, -0.1, 0.38)), (math.pi / 2, 0, 0), segments=10,
+             name="PressureGauge")
+    add_pipe_run([(base.x - 0.25, base.y, base.z + 0.2), (base.x - 0.45, base.y - 0.4, base.z + 0.02),
+                  (base.x + 0.2, base.y - 0.8, base.z + 0.02)], 0.015, material_name="Rubber")
 
 
 def _add_welding_arm(base, side):
@@ -1024,30 +1097,109 @@ def _add_tool_rack(base):
                  material_name="Rubber")
 
 
+ROCKET_BUNKER_DOME = [(0.95, 0.0), (0.93, 0.25), (0.82, 0.55), (0.6, 0.75), (0.0, 0.8)]
+ROCKET_BUNKER_BASE_Z = 0.1
+
+
 def build_rocket_bunker():
-    """A low concrete dome with firing slits and a rocket launcher turret on top."""
-    slab("ConcreteDark", chamfered_rect(2.0, 2.0, 0.5), 0.0, 0.1, bevel=0.0, name="BunkerFooting")
-    dome = [(0.95, 0.0), (0.93, 0.25), (0.82, 0.55), (0.6, 0.75), (0.0, 0.8)]
-    lathe("Concrete", dome, (0, 0, 0.1), segments=24, name="BunkerDome")
-    add_band_around(Vector((0, 0, 0.1)), dome, 0.18, 0.3, "TeamColor", segments=24)
-    for k in range(4):
-        angle = k * math.pi / 2 + math.pi / 4
-        box("HazardBlack", (0.05, 0.4, 0.08), (math.cos(angle) * 0.86, math.sin(angle) * 0.86, 0.45),
-            (0, 0, angle), bevel=0.0, name="FiringSlit")
-    add_sandbag_wall((-0.95, -0.95, 0.1), (-0.95, 0.2, 0.1), layers=2, bag_length=0.36, bag_width=0.22,
-                     bag_height=0.11)
+    """A low concrete dome poured in lifts, with hooded firing slits, a blast porch and a rocket launcher on top."""
+    _add_rocket_bunker_footing()
+    _add_rocket_bunker_dome()
+    for k in range(3):
+        _add_bunker_firing_slit(k * math.pi / 2 + math.pi / 4 - math.pi / 2)
+    _add_rocket_bunker_porch()
     pivot = Vector((0.0, 0.0, 0.9))
     with group(TURRET, pivot):
-        cylinder("ArmorDark", 0.32, 0.08, pivot + Vector((0, 0, 0.04)), segments=16, name="LauncherRing")
-        box("Armor", (0.5, 0.5, 0.3), pivot + Vector((0, 0, 0.23)), bevel=0.03, name="LauncherHousing")
-        with group(BARREL, pivot + Vector((0.1, 0, 0.35)), parent=TURRET):
-            for side in (-1, 1):
-                cylinder_between("Gunmetal", pivot + Vector((-0.2, side * 0.17, 0.42)),
-                                 pivot + Vector((0.55, side * 0.17, 0.48)), 0.09, 12, name="RocketPod")
-                cylinder("TeamColor", 0.092, 0.08, pivot + Vector((0.2, side * 0.17, 0.45)),
-                         (0, math.pi / 2, 0), segments=12, name="PodTeamBand")
+        _add_rocket_launcher(pivot)
     current_assembly().on_finalize(
         lambda root, merged: add_recoil_animation(merged[BARREL], "Fire", Vector((-0.15, 0.0, 0.0))))
+
+
+def _add_rocket_bunker_footing():
+    slab("ConcreteDark", chamfered_rect(2.0, 2.0, 0.5), 0.0, 0.06, bevel=0.0, name="BunkerApron")
+    slab("ConcreteStained", chamfered_rect(1.94, 1.94, 0.48), 0.06, ROCKET_BUNKER_BASE_Z, top_scale=0.98, bevel=0.01,
+         name="BunkerFooting")
+    add_sandbag_wall((-0.98, -0.95, ROCKET_BUNKER_BASE_Z), (-0.98, 0.25, ROCKET_BUNKER_BASE_Z), layers=2,
+                     bag_length=0.36, bag_width=0.22, bag_height=0.11)
+    add_sandbag_wall((-0.2, 0.98, ROCKET_BUNKER_BASE_Z), (0.75, 0.98, ROCKET_BUNKER_BASE_Z), layers=2,
+                     bag_length=0.34, bag_width=0.2, bag_height=0.1)
+    for k, (x, y) in enumerate(((0.78, 0.78), (0.86, 0.6))):
+        add_ammo_box((x, y, ROCKET_BUNKER_BASE_Z), size=(0.26, 0.14, 0.12), heading=0.4 + k * 0.5)
+    add_crate((-0.8, 0.8, ROCKET_BUNKER_BASE_Z), (0.3, 0.22, 0.2), 0.3, material_name="Olive")
+
+
+def _add_rocket_bunker_dome():
+    base = Vector((0, 0, ROCKET_BUNKER_BASE_Z))
+    dome = ROCKET_BUNKER_DOME
+    lathe("Concrete", dome, base, segments=32, name="BunkerDome")
+    for z0, z1 in ((0.08, 0.1), (0.4, 0.42), (0.62, 0.635)):
+        add_band_around(base, dome, z0, z1, "ConcreteStained", segments=32, standoff=0.006)
+    add_band_around(base, dome, 0.18, 0.3, "TeamColor", segments=32)
+    collar = [(0.4, 0.0), (0.4, 0.06), (0.36, 0.1), (0.0, 0.1)]
+    lathe("ConcreteDark", collar, (0, 0, 0.84), segments=24, name="TurretCollar")
+    add_bolt_circle((0, 0, 0.945), 0.37, 12, bolt_radius=0.014)
+    for k in range(2):
+        angle = math.radians(200 + k * 50)
+        radius = radius_at(dome, 0.55) - 0.02
+        foot = Vector((math.cos(angle) * radius, math.sin(angle) * radius, ROCKET_BUNKER_BASE_Z + 0.55))
+        cylinder("Gunmetal", 0.05, 0.24, foot + Vector((0, 0, 0.12)), segments=10, name="VentStack")
+        cylinder("ArmorDark", 0.085, 0.05, foot + Vector((0, 0, 0.26)), segments=10, name="VentCap")
+
+
+def _add_bunker_firing_slit(angle):
+    """A dark slit under a concrete hood, cut into the dome's shoulder."""
+    z = ROCKET_BUNKER_BASE_Z + 0.36
+    radius = radius_at(ROCKET_BUNKER_DOME, 0.36)
+    out = Vector((math.cos(angle), math.sin(angle), 0.0))
+    rotation = (0, 0, angle)
+    box("ConcreteDark", (0.16, 0.5, 0.16), out * (radius - 0.02) + Vector((0, 0, z)), rotation, bevel=0.02,
+        name="SlitSurround")
+    box("Coal", (0.04, 0.38, 0.07), out * (radius + 0.06) + Vector((0, 0, z - 0.01)), rotation, bevel=0.0,
+        name="FiringSlit")
+    box("ConcreteDark", (0.2, 0.56, 0.05), out * (radius + 0.02) + Vector((0, 0, z + 0.1)), rotation, bevel=0.01,
+        name="SlitHood")
+
+
+def _add_rocket_bunker_porch():
+    """A blast porch on the rear with an armoured door and a striped threshold."""
+    x = -0.86
+    box("Concrete", (0.42, 0.62, 0.52), (x, -0.25, ROCKET_BUNKER_BASE_Z + 0.26), bevel=0.02, name="BlastPorch")
+    box("ConcreteDark", (0.48, 0.7, 0.06), (x, -0.25, ROCKET_BUNKER_BASE_Z + 0.55), bevel=0.01, name="PorchLintel")
+    box("Iron", (0.03, 0.36, 0.42), (x - 0.215, -0.25, ROCKET_BUNKER_BASE_Z + 0.21), bevel=0.005, name="ArmouredDoor")
+    add_rivets_along((x - 0.235, -0.4, ROCKET_BUNKER_BASE_Z + 0.38), (x - 0.235, -0.1, ROCKET_BUNKER_BASE_Z + 0.38),
+                     4, normal=(-1, 0, 0), radius=0.012)
+    box("Steel", (0.03, 0.04, 0.08), (x - 0.235, -0.12, ROCKET_BUNKER_BASE_Z + 0.22), bevel=0.0, name="DoorHandle")
+    add_lamp((x - 0.22, -0.25, ROCKET_BUNKER_BASE_Z + 0.5), (0, -math.pi / 2, 0), radius=0.035, depth=0.04,
+             lens="WarningLight")
+
+
+def _add_rocket_launcher(pivot):
+    cylinder("ArmorDark", 0.32, 0.08, pivot + Vector((0, 0, 0.04)), segments=20, name="LauncherRing")
+    add_bolt_circle(pivot + Vector((0, 0, 0.085)), 0.27, 10, bolt_radius=0.012)
+    box("Armor", (0.5, 0.46, 0.26), pivot + Vector((0, 0, 0.21)), bevel=0.03, name="LauncherHousing")
+    for side in (-1, 1):
+        box("PlatingDark", (0.44, 0.04, 0.2), pivot + Vector((0.0, side * 0.25, 0.22)), bevel=0.01,
+            name="HousingSidePlate")
+        add_rivets_along(pivot + Vector((-0.18, side * 0.275, 0.3)), pivot + Vector((0.18, side * 0.275, 0.3)), 4,
+                         normal=(0, side, 0), radius=0.011)
+    box("ArmorDark", (0.14, 0.12, 0.12), pivot + Vector((-0.12, -0.12, 0.4)), bevel=0.01, name="SightBox")
+    cylinder("Glass", 0.03, 0.02, pivot + Vector((-0.05, -0.12, 0.41)), (0, math.pi / 2, 0), segments=10,
+             name="SightLens")
+    add_antenna(pivot + Vector((-0.2, 0.15, 0.34)), 0.7)
+    with group(BARREL, pivot + Vector((0.1, 0, 0.35)), parent=TURRET):
+        box("Gunmetal", (0.36, 0.5, 0.06), pivot + Vector((0.12, 0, 0.36)), bevel=0.01, name="PodCradle")
+        for side in (-1, 1):
+            start = pivot + Vector((-0.2, side * 0.17, 0.42))
+            end = pivot + Vector((0.55, side * 0.17, 0.48))
+            cylinder_between("Gunmetal", start, end, 0.09, 14, name="RocketPod")
+            cylinder_between("Coal", end - (end - start).normalized() * 0.02, end + (end - start).normalized() * 0.005,
+                             0.07, 14, name="PodMuzzle")
+            for t in (0.15, 0.85):
+                ring = start.lerp(end, t)
+                cylinder_between("ArmorDark", ring - Vector((0.02, 0, 0)), ring + Vector((0.02, 0, 0)), 0.097, 14,
+                                 name="PodRing")
+            cylinder("TeamColor", 0.092, 0.08, pivot + Vector((0.2, side * 0.17, 0.45)),
+                     (0, math.pi / 2, 0), segments=14, name="PodTeamBand")
 
 
 def build_supply_depot():
@@ -1080,6 +1232,73 @@ def build_supply_depot():
                      name="CraneCable")
     box("Gunmetal", (0.14, 0.2, 0.12), mast + Vector((0, 1.6, 1.1)), bevel=0.01, name="CraneHook")
     add_beacon(mast + Vector((0, 0, 2.27)), radius=0.05)
+    _add_container_ribs(base_z, container)
+    _add_fuel_stand(Vector((0.1, -0.25, base_z + 0.04)))
+    _add_forklift(Vector((1.0, 0.05, base_z + 0.04)), math.radians(100))
+    _add_sack_pallet(Vector((0.55, -1.25, base_z + 0.04)))
+    pole = Vector((-1.55, 0.35, base_z + 0.04))
+    cylinder("Steel", 0.04, 2.0, pole + Vector((0, 0, 1.0)), segments=8, name="FloodlightPole")
+    box("ArmorDark", (0.32, 0.06, 0.06), pole + Vector((0, 0, 1.98)), bevel=0.0, name="FloodlightBar")
+    for x in (-0.12, 0.12):
+        add_lamp(pole + Vector((x, 0.05, 1.92)), (math.radians(60), 0.0, 0.0), radius=0.05, depth=0.06)
+
+
+def _add_container_ribs(base_z, container):
+    ribs = []
+    for row, y in enumerate((0.85, 1.45)):
+        for level in range(2 - row):
+            z = base_z + 0.04 + container[2] * (level + 0.5)
+            for k in range(7):
+                x = 0.6 - container[0] / 2 + 0.15 + k * 0.167
+                for face in (-1, 1):
+                    m = geo.placement((x, y + face * (container[1] / 2 + 0.008), z))
+                    ribs.append(lambda bm, m=m: geo.add_box(bm, (0.04, 0.016, container[2] - 0.08), m))
+    batch("CladdingEdge", ribs, name="ContainerRibs")
+
+
+def _add_fuel_stand(base):
+    """A pump island under a flat canopy on two posts."""
+    slab("ConcreteDark", chamfered_rect(0.9, 0.36, 0.08), base.z, base.z + 0.06, location=(base.x, base.y, 0.0),
+         bevel=0.01, name="PumpIsland")
+    for k, x in enumerate((-0.22, 0.22)):
+        box("TeamColor" if k else "ArmorLight", (0.18, 0.16, 0.42), base + Vector((x, 0, 0.27)), bevel=0.02,
+            name="FuelPump")
+        box("ArmorDark", (0.14, 0.01, 0.1), base + Vector((x, -0.085, 0.38)), bevel=0.0, name="PumpDisplay")
+        add_pipe_run([(base.x + x + 0.09, base.y - 0.04, base.z + 0.3), (base.x + x + 0.16, base.y - 0.2, base.z + 0.1)],
+                     0.012, material_name="Rubber")
+    for x in (-0.5, 0.5):
+        box("Steel", (0.06, 0.06, 1.1), base + Vector((x, 0.0, 0.55)), bevel=0.0, name="CanopyPost")
+    box("ArmorLight", (1.2, 0.7, 0.08), base + Vector((0.0, 0.0, 1.14)), bevel=0.02, name="Canopy")
+    box("TeamColor", (1.22, 0.72, 0.04), base + Vector((0.0, 0.0, 1.08)), bevel=0.0, name="CanopyTeamFascia")
+
+
+def _add_forklift(base, heading):
+    turn = Matrix.Rotation(heading, 3, "Z")
+    at = lambda x, y, z: base + turn @ Vector((x, y, z))
+    rotation = (0, 0, heading)
+    box("HazardYellow", (0.5, 0.3, 0.22), at(0.0, 0.0, 0.18), rotation, bevel=0.03, name="ForkliftBody")
+    box("ArmorDark", (0.16, 0.3, 0.2), at(-0.2, 0.0, 0.38), rotation, bevel=0.02, name="Counterweight")
+    box("Rubber", (0.14, 0.2, 0.06), at(0.0, 0.0, 0.32), rotation, bevel=0.01, name="ForkliftSeat")
+    for x in (-0.1, 0.12):
+        for y in (-0.14, 0.14):
+            cylinder_between("Steel", at(x, y, 0.29), at(x, y, 0.62), 0.012, 6, name="CagePost")
+    box("ArmorDark", (0.3, 0.32, 0.02), at(0.01, 0.0, 0.63), rotation, bevel=0.0, name="CageRoof")
+    for y in (-0.1, 0.1):
+        box("Gunmetal", (0.04, 0.04, 0.7), at(0.28, y, 0.38), rotation, bevel=0.0, name="ForkMast")
+        box("Gunmetal", (0.36, 0.05, 0.02), at(0.46, y, 0.05), rotation, bevel=0.0, name="Fork")
+    for x in (-0.15, 0.16):
+        for y in (-0.16, 0.16):
+            cylinder("Rubber", 0.08, 0.06, at(x, y, 0.08), (math.pi / 2, 0, heading), segments=12, name="ForkliftWheel")
+    add_beacon(at(0.01, 0.0, 0.66), radius=0.03)
+
+
+def _add_sack_pallet(base):
+    box("Wood", (0.6, 0.5, 0.08), base + Vector((0, 0, 0.04)), bevel=0.005, name="Pallet")
+    for layer in range(2):
+        for k in range(3 - layer):
+            x = -0.18 + k * 0.18 + layer * 0.09
+            box("Sandbag", (0.17, 0.42, 0.1), base + Vector((x, 0.0, 0.13 + layer * 0.1)), (0, 0, 0.03 * k),
+                bevel=0.03, name="SupplySack")
 
 
 def build_observation_post():
@@ -1109,22 +1328,98 @@ def build_observation_post():
     add_flag((-2.3, -2.3, base_z + 0.05), 2.6)
 
 
+HOSPITAL_TENT_X = -0.4
+HOSPITAL_TENT_LENGTH = 2.8
+HOSPITAL_TENT = [(-0.95, 0.0), (0.95, 0.0), (0.95, 0.75), (0.0, 1.45), (-0.95, 0.75)]
+
+
 def build_field_hospital():
-    """A neutral field hospital: a long canvas ward tent with a glowing cross, an ambulance bay and supplies."""
+    """A neutral field hospital: a long canvas ward tent marked with crosses, a generator, water and stretchers."""
     add_foundation(4.0, 4.0)
     base_z = FOUNDATION_HEIGHT
     slab("Concrete", chamfered_rect(3.6, 3.6, 0.2), base_z, base_z + 0.04, bevel=0.0, name="HospitalPad")
-    tent = [(-0.95, 0.0), (0.95, 0.0), (0.95, 0.75), (0.0, 1.45), (-0.95, 0.75)]
-    prism("ArmorLight", tent, 2.8, (-0.4, 0.0, base_z + 0.04), bevel=0.02, name="WardTent")
-    for x in (-1.37, 0.57):
-        box("TeamColor", (0.04, 2.6, 0.12), (x, 0.0, base_z + 0.7), bevel=0.0, name="TentTeamStripe")
-    cross_z = base_z + 0.42
-    box("SignalGreen", (0.05, 0.5, 0.14), (0.58, 0.0, cross_z), bevel=0.0, name="CrossBar")
-    box("SignalGreen", (0.05, 0.14, 0.5), (0.58, 0.0, cross_z), bevel=0.0, name="CrossPost")
-    add_door((0.56, -0.8, base_z + 0.04), 0.0, width=0.5, height=0.75)
-    add_hazard_stripes((1.35, 0.6, base_z + 0.045), 1.1, 0.12, rotation=(0, 0, math.pi / 2), stripe_width=0.12)
-    for k, y in enumerate((1.0, 1.35)):
-        add_crate((1.45, -y, base_z + 0.04), (0.34, 0.3, 0.3), 0.1, material_name="Ceramic")
-    add_drum((-1.55, 1.5, base_z + 0.04), radius=0.14, height=0.42, material_name="Ceramic")
-    add_antenna((-1.5, -1.5, base_z + 0.04), 1.6)
-    add_lamp((0.62, 0.0, base_z + 1.4), (0, math.pi / 2, 0.0), radius=0.06, depth=0.06)
+    floor_z = base_z + 0.04
+    _add_ward_tent(floor_z)
+    _add_hospital_entrance(floor_z)
+    _add_hospital_yard(floor_z)
+
+
+def _add_ward_tent(floor_z):
+    prism("Canvas", HOSPITAL_TENT, HOSPITAL_TENT_LENGTH, (HOSPITAL_TENT_X, 0.0, floor_z), bevel=0.02, name="WardTent")
+    ribs = [(-0.97, 0.0), (0.97, 0.0), (0.97, 0.77), (0.0, 1.48), (-0.97, 0.77)]
+    half = HOSPITAL_TENT_LENGTH / 2
+    for k in range(5):
+        y = -half + 0.05 + k * (HOSPITAL_TENT_LENGTH - 0.1) / 4
+        prism("ArmorDark", ribs, 0.05, (HOSPITAL_TENT_X, y, floor_z), bevel=0.0, name="TentFrame")
+    slope = math.atan2(0.7, 0.95)
+    for side in (-1, 1):
+        normal = Vector((side * math.sin(slope), 0.0, math.cos(slope)))
+        on_roof = Vector((HOSPITAL_TENT_X + side * 0.475, 0.0, floor_z + 1.1))
+        rotation = (0.0, side * slope, 0.0)
+        box("MedicalWhite", (0.78, 1.0, 0.02), on_roof + normal * 0.02, rotation, bevel=0.0, name="RoofCrossPanel")
+        box("SignalGreen", (0.62, 0.18, 0.02), on_roof + normal * 0.03, rotation, bevel=0.0, name="RoofCrossBar")
+        box("SignalGreen", (0.18, 0.62, 0.02), on_roof + normal * 0.03, rotation, bevel=0.0, name="RoofCrossPost")
+        wall_x = HOSPITAL_TENT_X + side * 0.965
+        box("TeamColor", (0.02, HOSPITAL_TENT_LENGTH - 0.2, 0.1), (wall_x, 0.0, floor_z + 0.68), bevel=0.0,
+            name="TentTeamStripe")
+        for y in (-0.8, 0.0, 0.8):
+            box("WindowGlowWarm", (0.02, 0.34, 0.22), (wall_x + side * 0.005, y, floor_z + 0.42), bevel=0.0,
+                name="TentWindow")
+        for y in (-1.2, 0.0, 1.2):
+            eave = Vector((HOSPITAL_TENT_X + side * 0.95, y, floor_z + 0.75))
+            peg = Vector((HOSPITAL_TENT_X + side * 1.35, y, floor_z))
+            cylinder_between("Linen", eave, peg, 0.008, 4, name="GuyRope")
+            cylinder("Iron", 0.02, 0.08, peg + Vector((0, 0, 0.03)), segments=6, name="TentPeg")
+    cylinder_between("Wood", (HOSPITAL_TENT_X, -half - 0.05, floor_z + 1.47),
+                     (HOSPITAL_TENT_X, half + 0.05, floor_z + 1.47), 0.03, 8, name="RidgePole")
+    add_beacon((HOSPITAL_TENT_X, half, floor_z + 1.5), radius=0.04, lens="SignalGreen")
+
+
+def _add_hospital_entrance(floor_z):
+    """A smaller tent porch at the ward's south end, with the lit cross over its flap."""
+    porch = [(-0.45, 0.0), (0.45, 0.0), (0.45, 0.6), (0.0, 0.95), (-0.45, 0.6)]
+    front_y = -HOSPITAL_TENT_LENGTH / 2 - 0.25
+    prism("Canvas", porch, 0.5, (HOSPITAL_TENT_X, front_y, floor_z), bevel=0.02, name="EntrancePorch")
+    face_y = front_y - 0.255
+    box("Coal", (0.42, 0.02, 0.55), (HOSPITAL_TENT_X, face_y, floor_z + 0.28), bevel=0.0, name="DoorFlapOpening")
+    box("Canvas", (0.16, 0.03, 0.55), (HOSPITAL_TENT_X + 0.18, face_y - 0.01, floor_z + 0.28), (0, 0, 0.3),
+        bevel=0.0, name="DoorFlap")
+    box("MedicalWhite", (0.3, 0.02, 0.3), (HOSPITAL_TENT_X, face_y, floor_z + 0.75), bevel=0.0, name="CrossSign")
+    box("SignalGreen", (0.22, 0.025, 0.07), (HOSPITAL_TENT_X, face_y, floor_z + 0.75), bevel=0.0, name="CrossBar")
+    box("SignalGreen", (0.07, 0.025, 0.22), (HOSPITAL_TENT_X, face_y, floor_z + 0.75), bevel=0.0, name="CrossPost")
+    add_lamp((HOSPITAL_TENT_X - 0.3, face_y, floor_z + 0.62), (math.pi / 2, 0.0, 0.0), radius=0.04, depth=0.05)
+
+
+def _add_hospital_yard(floor_z):
+    """Ambulance bay, generator, water tank, stretchers and supplies around the ward."""
+    for x in (0.95, 1.35):
+        add_hazard_stripes((x, 0.6, floor_z + 0.005), 1.1, 0.12, rotation=(0, 0, math.pi / 2), stripe_width=0.12)
+    generator = Vector((1.3, 1.35, floor_z))
+    box("Olive", (0.5, 0.36, 0.34), generator + Vector((0, 0, 0.2)), bevel=0.02, name="Generator")
+    box("ArmorDark", (0.54, 0.4, 0.05), generator + Vector((0, 0, 0.025)), bevel=0.01, name="GeneratorSkid")
+    add_vent_grille(generator + Vector((0.0, -0.185, 0.22)), 0.3, 0.18, 4, rotation=(math.pi / 2, 0, 0))
+    cylinder_between("Gunmetal", generator + Vector((0.18, 0.08, 0.37)), generator + Vector((0.18, 0.08, 0.6)), 0.025,
+                     8, name="Exhaust")
+    add_pipe_run([(1.05, 1.35, floor_z + 0.1), (0.62, 1.2, floor_z + 0.02), (0.6, 0.9, floor_z + 0.3)], 0.015,
+                 material_name="Rubber")
+    tank = Vector((-1.5, 1.25, floor_z))
+    for x in (-0.15, 0.15):
+        box("Steel", (0.05, 0.05, 0.3), tank + Vector((x, 0, 0.15)), bevel=0.0, name="TankStand")
+    cylinder("ArmorLight", 0.22, 0.5, tank + Vector((0, 0, 0.55)), segments=16, name="WaterTank")
+    cylinder("TeamColor", 0.225, 0.06, tank + Vector((0, 0, 0.62)), segments=16, name="TankTeamBand")
+    for y in (-0.25, 0.15):
+        stretcher = Vector((1.35, y, floor_z))
+        for dx in (-0.25, 0.25):
+            for dy in (-0.11, 0.11):
+                box("Steel", (0.02, 0.02, 0.16), stretcher + Vector((dx, dy, 0.08)), bevel=0.0, name="StretcherLeg")
+        box("Linen", (0.66, 0.24, 0.03), stretcher + Vector((0, 0, 0.17)), bevel=0.005, name="Stretcher")
+    for k in range(3):
+        cylinder("MedicalWhite", 0.05, 0.42, (-1.6 + k * 0.12, -1.45, floor_z + 0.21), segments=10,
+                 name="OxygenBottle")
+        cylinder("SignalGreen", 0.03, 0.05, (-1.6 + k * 0.12, -1.45, floor_z + 0.45), segments=8, name="BottleValve")
+    for k, y in enumerate((-1.0, -1.35)):
+        add_crate((1.45, y, floor_z), (0.34, 0.3, 0.3), 0.1 + k * 0.2, material_name="MedicalWhite")
+    add_jerrycan((0.95, -1.5, floor_z), heading=0.3)
+    add_tarp_roll((0.75, -1.25, floor_z + 0.07), (0.75, -0.75, floor_z + 0.07))
+    add_flag((-1.6, -0.6, floor_z), 2.0)
+    add_antenna((-1.5, 0.6, floor_z), 1.6)

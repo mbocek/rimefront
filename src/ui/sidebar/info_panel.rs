@@ -190,7 +190,7 @@ pub fn refresh_info_panel(
         [(unit, building, health, harvester, stance, passengers)] => {
             let name = unit
                 .map(|u| tr(u.0.spec().name))
-                .or(building.map(|b| tr(b.kind.spec().name)))
+                .or(building.map(|b| tr(b.kind.name_in(era))))
                 .unwrap_or_default();
             let path = unit
                 .map(|u| format!("icons/{}.png", u.0.spec().model_id))

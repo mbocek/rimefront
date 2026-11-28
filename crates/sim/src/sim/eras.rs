@@ -267,6 +267,40 @@ impl BuildingKind {
         self.spec().era
     }
 
+    /// Production and economy structures stand in every age but change their look and name with it.
+    pub fn name_in(self, era: Era) -> &'static str {
+        use BuildingKind::*;
+        match (self, era) {
+            (CommandCenter, Era::Antiquity) => "Citadel",
+            (CommandCenter, Era::Gunpowder) => "Governor's House",
+            (CommandCenter, Era::Industrial) => "Staff Headquarters",
+            (CommandCenter, Era::Future) => "Command Nexus",
+            (PowerPlant, Era::Antiquity) => "Ox Mill",
+            (PowerPlant, Era::Gunpowder) => "Windmill",
+            (PowerPlant, Era::Industrial) => "Power Station",
+            (PowerPlant, Era::Future) => "Fusion Reactor",
+            (Refinery, Era::Antiquity) => "Crystal Kilns",
+            (Refinery, Era::Gunpowder) => "Crystal Works",
+            (Refinery, Era::Industrial) => "Crystal Plant",
+            (Refinery, Era::Future) => "Crystal Synthesizer",
+            (Barracks, Era::Antiquity) => "Longhouse",
+            (Barracks, Era::Future) => "Training Center",
+            (Factory, Era::Antiquity) => "Siege Workshop",
+            (Factory, Era::Gunpowder) => "Arsenal",
+            (Factory, Era::Industrial) => "Vehicle Works",
+            (Factory, Era::Future) => "Fabrication Plant",
+            (TechCenter, Era::Antiquity) => "Temple of Learning",
+            (TechCenter, Era::Gunpowder) => "Academy",
+            (TechCenter, Era::Industrial) => "Laboratory",
+            (TechCenter, Era::Future) => "Research Spire",
+            (RepairBay, Era::Antiquity) => "Wheelwright's Yard",
+            (RepairBay, Era::Gunpowder) => "Smithy",
+            (RepairBay, Era::Industrial) => "Repair Shop",
+            (RepairBay, Era::Future) => "Service Gantry",
+            _ => self.spec().name,
+        }
+    }
+
     pub fn defence_line(self) -> Option<DefenceLine> {
         self.spec().line
     }
@@ -298,6 +332,28 @@ impl BuildingKind {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_structure_of_an_age_has_a_name_of_its_own_and_the_modern_ones_keep_theirs() {
+        for era in Era::ALL {
+            let standing: Vec<BuildingKind> = std::iter::once(BuildingKind::CommandCenter)
+                .chain(BuildingKind::CONSTRUCTIBLE)
+                .filter(|kind| kind.exists_in(era))
+                .collect();
+            for (index, kind) in standing.iter().enumerate() {
+                let name = kind.name_in(era);
+                assert!(
+                    standing[..index]
+                        .iter()
+                        .all(|other| other.name_in(era) != name),
+                    "{era:?}: {name}"
+                );
+            }
+        }
+        for kind in BuildingKind::CONSTRUCTIBLE {
+            assert_eq!(kind.name_in(Era::Modern), kind.spec().name);
+        }
+    }
 
     #[test]
     fn every_line_has_one_unit_per_era_at_most() {

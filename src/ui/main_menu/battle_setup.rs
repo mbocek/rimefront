@@ -178,7 +178,7 @@ impl EditorField {
             EditorField::Credits => format!("${}", options.credits),
             EditorField::Objective => match options.objective {
                 ObjectiveKind::Annihilate => tr("Destroy everything").into(),
-                ObjectiveKind::Decapitate => tr("Destroy Command Centers").into(),
+                ObjectiveKind::Decapitate => tr("Destroy headquarters").into(),
                 ObjectiveKind::Survive => tr("Survive 10 minutes").into(),
                 ObjectiveKind::Economy => tr("Stockpile credits").into(),
             },

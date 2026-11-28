@@ -80,13 +80,13 @@ impl Lane {
 }
 
 impl BuildItem {
-    pub fn name(self) -> &'static str {
+    pub fn name(self, era: Era) -> &'static str {
         match self {
-            BuildItem::Structure(kind) => tr(kind.spec().name),
+            BuildItem::Structure(kind) => tr(kind.name_in(era)),
             BuildItem::Unit(kind) => tr(kind.spec().name),
             BuildItem::Research(upgrade) => tr(upgrade.spec().name),
             BuildItem::Promotion { into, .. } => tr(into.spec().name),
-            BuildItem::Fortification { into, .. } => tr(into.spec().name),
+            BuildItem::Fortification { into, .. } => tr(into.name_in(era)),
         }
     }
 

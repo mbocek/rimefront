@@ -77,11 +77,11 @@ fn briefing(objective: Objective, faction: Faction) -> String {
             &[&enemy],
         ),
         Objective::DestroyCommandCenters => tr_fmt(
-            "Intelligence has found the {} headquarters. Cut off the head: destroy every enemy Command Center.",
+            "Intelligence has found the {} headquarters. Cut off the head: destroy every enemy headquarters.",
             &[&enemy],
         ),
         Objective::CaptureCommandCenter => tr_fmt(
-            "We need the {} command network intact. Fight your way in and capture their Command Center with an engineer.",
+            "We need the {} command network intact. Fight your way in and capture their headquarters with an engineer.",
             &[&enemy],
         ),
         Objective::Survive { minutes } => tr_fmt(

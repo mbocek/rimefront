@@ -6,7 +6,8 @@ use crate::missions::levels::ActiveLevel;
 use crate::sim::catalog::{BuildingKind, Team};
 use crate::sim::components::{Building, Mobile, Order, Orders, Selected, Unit};
 use crate::sim::cues::{Sound, SoundCue};
-use crate::sim::eras::UnitLine;
+use crate::sim::eras::{Era, UnitLine};
+use crate::sim::production::Production;
 use crate::ui::key_bindings::{Action, KeyBindings};
 use crate::ui::sidebar::{ACCENT, FRAME_BRIGHT, GOOD, PANEL, TEXT_DIM, TEXT_MAIN, UiFonts};
 
@@ -39,7 +40,8 @@ pub const TUTORIAL_STEPS: [TutorialStep; 8] = [
 ];
 
 impl TutorialStep {
-    pub fn instruction(self, keys: &KeyBindings) -> String {
+    pub fn instruction(self, keys: &KeyBindings, era: Era) -> String {
+        let named = |kind: BuildingKind| tr(kind.name_in(era));
         let fixed = match self {
             TutorialStep::SelectUnits => {
                 tr("Select your troops: drag a box around them with the left mouse button.")
@@ -47,13 +49,24 @@ impl TutorialStep {
             TutorialStep::MoveUnits => {
                 tr("Right-click the ground to send the selected troops there.")
             }
-            TutorialStep::BuildPowerPlant => tr(
-                "Open the BASE tab, click Power Plant, and place it next to your Command Center when it is ready.",
-            ),
-            TutorialStep::BuildRefinery => tr(
-                "Build a Refinery near the crystals. It comes with a harvester that earns credits.",
-            ),
-            TutorialStep::BuildBarracks => tr("Build Barracks to train infantry."),
+            TutorialStep::BuildPowerPlant => {
+                return tr_fmt(
+                    "Open the BASE tab, click {}, and place it next to your headquarters when it is ready.",
+                    &[&named(BuildingKind::PowerPlant)],
+                );
+            }
+            TutorialStep::BuildRefinery => {
+                return tr_fmt(
+                    "Build the {} near the crystals. It comes with a harvester that earns credits.",
+                    &[&named(BuildingKind::Refinery)],
+                );
+            }
+            TutorialStep::BuildBarracks => {
+                return tr_fmt(
+                    "Build the {} to train infantry.",
+                    &[&named(BuildingKind::Barracks)],
+                );
+            }
             TutorialStep::TrainInfantry => tr("Open the INFANTRY tab and train a foot soldier."),
             TutorialStep::AttackMove => tr(
                 "Select your troops and Ctrl + right-click across the river: they fight anything on the way.",
@@ -224,6 +237,7 @@ pub fn follow_tutorial(
 pub fn refresh_tutorial_panel(
     tutorial: Option<Res<Tutorial>>,
     settings: Res<GameSettings>,
+    production: Res<Production>,
     mut panels: Query<(&mut Visibility, &mut BorderColor), With<TutorialPanel>>,
     mut texts: Query<&mut Text, (With<TutorialText>, Without<TutorialCounter>)>,
     mut counters: Query<&mut Text, (With<TutorialCounter>, Without<TutorialText>)>,
@@ -255,7 +269,7 @@ pub fn refresh_tutorial_panel(
         }
     }
     for mut text in &mut texts {
-        let instruction = step.instruction(&settings.keys);
+        let instruction = step.instruction(&settings.keys, production.era());
         if text.0 != instruction {
             text.0 = instruction.clone();
         }

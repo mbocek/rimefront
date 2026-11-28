@@ -217,9 +217,9 @@ impl Objective {
     pub fn describe(self) -> String {
         match self {
             Objective::DestroyAllEnemies => tr("Destroy every enemy unit and structure").into(),
-            Objective::DestroyCommandCenters => tr("Destroy all enemy Command Centers").into(),
+            Objective::DestroyCommandCenters => tr("Destroy all enemy headquarters").into(),
             Objective::CaptureCommandCenter => {
-                tr("Capture an enemy Command Center with an engineer").into()
+                tr("Capture an enemy headquarters with an engineer").into()
             }
             Objective::Survive { minutes } => {
                 tr_fmt("Hold out for {} minutes", &[&format!("{minutes:.0}")])

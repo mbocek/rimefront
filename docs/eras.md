@@ -1,7 +1,9 @@
 # Ages
 
 A battle is fought in one age. Every side builds that age's army and that age's defences; the other structures
-are the same buildings in every age, only in its look. The game knows five ages, antiquity, gunpowder, the
+are the same buildings in every age, only in its look and under its name (`BuildingKind::name_in`: an ox mill,
+windmill, coal power station, power plant or fusion reactor all give power). Briefings and objectives say
+"headquarters" for whatever the age calls its Command Center. The game knows five ages, antiquity, gunpowder, the
 industrial age, the modern age and the future, and has an army for every one: antiquity, the age of gunpowder,
 the industrial age, the modern age and the future, a world's final age. The *Age* setting of the quick battle, the mission generator, the random battle and the battle editor picks one (the first three can also roll it, from dice of its own so the map stays). Each campaign goes through the ages in order (see [levels.md](levels.md)).
 
@@ -34,7 +36,8 @@ bunker and wall.
 Horses and oxen trot in a unit's `Drive` loop, the diagonal pairs of legs together, each leg its own node
 swung at the shoulder or hip (`mounts.py`). Nothing before the industrial age explodes: a horse, cart, catapult
 or field gun falls in a cloud of dust with a thud and splintering timber, and lies on its side in its side's
-colours instead of a burnt-out hull (`UnitKind::burns_when_destroyed`, `BlastSize::DustCloud`, `Sound::WreckFall`).
+colours instead of a burnt-out hull (`UnitKind::burns_when_destroyed`, `BlastSize::DustCloud`, `Sound::WreckFall`). For the same
+reason only structures and machines smoke and burn as they are damaged; soldiers and animals do not.
 
 The future's hover craft run as wheeled vehicles do. The **Project** (12 000 credits, 10 minutes to build,
 20 000 health, 200 power, Tech Center first) stands only in the future and only in a persistent world: it is what

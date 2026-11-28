@@ -26,6 +26,9 @@ pub struct TileBadge(BuildItem);
 pub struct TileIcon(BuildItem);
 
 #[derive(Component)]
+pub struct TileName(BuildItem);
+
+#[derive(Component)]
 pub struct TabButton(Lane);
 
 pub(super) fn lane_items(lane: Lane, faction: Faction) -> Vec<BuildItem> {
@@ -139,7 +142,8 @@ pub(super) fn spawn_build_tile(
             },
         ));
         tile.spawn((
-            fonts.heading(item.name(), 12.0, TEXT_MAIN),
+            TileName(item),
+            fonts.heading(item.name(Era::default()), 12.0, TEXT_MAIN),
             TextLayout::justify(Justify::Center),
         ));
         tile.spawn((
@@ -312,7 +316,7 @@ pub(super) fn click_build_tile(
             Some(EnqueueRefusal::NotInMission.message())
         } else {
             item.missing_requirement(&owned)
-                .map(|missing| tr_fmt("Requires {}", &[&tr(missing.spec().name)]))
+                .map(|missing| tr_fmt("Requires {}", &[&tr(missing.name_in(production.era()))]))
         };
         match refusal {
             Some(message) => {
@@ -324,7 +328,10 @@ pub(super) fn click_build_tile(
         return;
     }
     if let Some(missing) = item.missing_requirement(&owned) {
-        notifications.push(tr_fmt("Requires {}", &[&tr(missing.spec().name)]));
+        notifications.push(tr_fmt(
+            "Requires {}",
+            &[&tr(missing.name_in(production.era()))],
+        ));
         return;
     }
     let batch = if keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]) {
@@ -408,6 +415,7 @@ pub fn refresh_build_tiles(
     mut shades: Query<(&TileShade, &mut Node), Without<BuildTile>>,
     mut badges: Query<(&TileBadge, &mut Text, &mut TextColor)>,
     mut icons: Query<(&TileIcon, &mut ImageNode)>,
+    mut names: Query<(&TileName, &mut Text), Without<TileBadge>>,
     mut tabs: Query<
         (&TabButton, &Hovered, &mut BackgroundColor, &mut BorderColor),
         Without<BuildTile>,
@@ -474,6 +482,11 @@ pub fn refresh_build_tiles(
     }
     let era = production.era();
     let redraw_icons = icons_drawn_for.replace(era) != Some(era);
+    if redraw_icons {
+        for (name, mut text) in &mut names {
+            text.0 = name.0.name(era).to_string();
+        }
+    }
     for (icon, mut image) in &mut icons {
         if redraw_icons {
             image.image = asset_server.load(icon_path(icon.0, era));
@@ -551,18 +564,24 @@ pub(super) fn describe_item(
         "\nNot available in this mission".to_string()
     } else {
         item.missing_requirement(owned)
-            .map(|missing| format!("\n{}", tr_fmt("Requires {}", &[&tr(missing.spec().name)])))
+            .map(|missing| {
+                let name = tr(missing.name_in(production.era()));
+                format!("\n{}", tr_fmt("Requires {}", &[&name]))
+            })
             .unwrap_or_default()
     };
     let built_at = match item {
         BuildItem::Unit(kind) => format!(
             "\n{}",
-            tr_fmt("Built at {}", &[&tr(kind.spec().producer.spec().name)])
+            tr_fmt(
+                "Built at {}",
+                &[&tr(kind.spec().producer.name_in(production.era()))]
+            )
         ),
         _ => String::new(),
     };
     (
-        format!("{}  ${}", item.name(), item.cost()),
+        format!("{}  ${}", item.name(production.era()), item.cost()),
         tr_fmt(
             "{}\n{}s build, {}{}",
             &[

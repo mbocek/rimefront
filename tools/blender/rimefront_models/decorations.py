@@ -90,7 +90,7 @@ def build_flowers():
     batch("Grass", scatter_blades(rng, 16, 0.26, (0.12, 0.26), 0.03, (0.3, 0.7)), name="FlowerLeaves")
     colours = ["PetalRed", "PetalYellow", "PetalWhite", "PetalViolet", "PetalWhite", "PetalRed", "PetalYellow"]
     stems, centres = [], []
-    blossoms = {name: [] for name in set(colours)}
+    blossoms = {name: [] for name in colours}
     for index, colour in enumerate(colours):
         angle = index * math.tau / len(colours) + rng.uniform(-0.3, 0.3)
         distance = 0.08 + 0.18 * rng.random()

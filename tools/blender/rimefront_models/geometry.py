@@ -41,9 +41,27 @@ def add_cylinder_between(bm, start, end, radius, segments=12, end_radius=None):
 
 
 def add_uv_sphere(bm, radius, matrix, segments=16, rings=8):
-    return bmesh.ops.create_uvsphere(
+    verts = bmesh.ops.create_uvsphere(
         bm, u_segments=segments, v_segments=rings, radius=radius, matrix=matrix
     )["verts"]
+    _renew_faces_in_vertex_order(bm, verts)
+    return verts
+
+
+def _renew_faces_in_vertex_order(bm, verts):
+    """create_uvsphere orders its faces differently on every run, which changed every exported model; its
+    vertices come in a steady order, so the faces are made again in theirs."""
+    bm.verts.index_update()
+    faces = list(dict.fromkeys(face for vert in verts for face in vert.link_faces))
+    outlines = []
+    for face in faces:
+        outline = list(face.verts)
+        first = min(range(len(outline)), key=lambda k: outline[k].index)
+        outlines.append(outline[first:] + outline[:first])
+    outlines.sort(key=lambda outline: [vert.index for vert in outline])
+    bmesh.ops.delete(bm, geom=faces, context="FACES_ONLY")
+    for outline in outlines:
+        bm.faces.new(outline)
 
 
 def add_icosphere(bm, radius, matrix, subdivisions=1):
@@ -220,4 +238,4 @@ def add_noisy_blob(bm, centre, radius, seed, subdivisions=3, amplitude=0.28, squ
     for vert in verts:
         local = blob_surface_point((0, 0, 0), radius, seed, vert.co, amplitude, squash_bottom, squash_top)
         vert.co = centre + Vector((local.x * scale[0], local.y * scale[1], local.z * scale[2]))
-    return list({face for vert in verts for face in vert.link_faces})
+    return list(dict.fromkeys(face for vert in verts for face in vert.link_faces))

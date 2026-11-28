@@ -16,6 +16,10 @@ make server           # the dedicated network battle server (PORT=47300), see do
 make help             # every target
 ```
 
+The model export is byte-for-byte repeatable: running `make models-fast` without changing `tools/blender` leaves
+`assets/models` untouched, so a changed model in git is a real change. Keep it so: no iteration over sets of
+mesh elements or names, and nothing from `bmesh.ops.create_uvsphere` without `geometry.add_uv_sphere`.
+
 Capture runs (`RIMEFRONT_CAPTURE=shot.png`, options in `src/app/capture.rs`) can also play a mouse script through
 the real input path, interface picking included, without moving the desktop cursor. It is how menu clicks, box
 selection, minimap orders, wall dragging and clicking aircraft in the air are checked without a person at the

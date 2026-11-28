@@ -1,19 +1,20 @@
 {
   "name": "2. Hold the Ford",
-  "briefing": "Two Syndicate columns converge on our forward base. Reinforcements are eight minutes out. New: Gun Turrets guard the approaches, Rocketeers from the barracks punch through armour, Field Medics keep your infantry standing.",
+  "briefing": "Two Syndicate columns converge on our forward base. Reinforcements are eight minutes out. New: Watchtowers guard the approaches, Archers from the barracks shoot spearmen down from afar, Healers keep your infantry standing. Spearmen stop horsemen and chariots.",
   "map_seed": 2002,
+  "era": "Antiquity",
   "player": {
     "site": "SouthWest",
-    "credits": 3500,
-    "buildings": ["PowerPlant", "Barracks", "GunTurret", "GunTurret"],
-    "units": ["Rifleman", "Rifleman", "Rocketeer", "Rocketeer", "Medic", "Tank"]
+    "credits": 2500,
+    "buildings": ["PowerPlant", "Barracks", "Watchtower", "Watchtower"],
+    "units": ["Spearman", "Spearman", "Archer", "Archer", "Healer", "Chariot"]
   },
   "enemies": [
-    { "site": "NorthEast", "credits": 5000, "units": ["Rifleman", "Rifleman", "Tank", "Scout"], "difficulty": "Normal" },
-    { "site": "SouthEast", "credits": 4000, "units": ["Rifleman", "Rifleman", "Scout"], "difficulty": "Normal" }
+    { "site": "NorthEast", "credits": 5000, "units": ["Spearman", "Spearman", "Spearman", "Chariot", "Horseman"], "difficulty": "Normal" },
+    { "site": "SouthEast", "credits": 4000, "units": ["Spearman", "Spearman", "Horseman", "Chariot"], "difficulty": "Normal" }
   ],
   "objective": { "Survive": { "minutes": 8.0 } },
-  "available_units": ["Rifleman", "Rocketeer", "Medic", "Scout", "Tank", "Artillery", "Harvester"],
+  "available_units": ["Spearman", "Archer", "Healer", "Horseman", "Chariot", "Catapult", "OreCart"],
   "available_buildings": [],
   "weather": "Rain"
 }

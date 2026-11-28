@@ -3,9 +3,10 @@ use bevy::prelude::*;
 use crate::app::i18n::{tr, tr_fmt};
 use crate::app::settings::GameSettings;
 use crate::missions::levels::ActiveLevel;
-use crate::sim::catalog::{BuildingKind, Team, UnitKind};
+use crate::sim::catalog::{BuildingKind, Team};
 use crate::sim::components::{Building, Mobile, Order, Orders, Selected, Unit};
 use crate::sim::cues::{Sound, SoundCue};
+use crate::sim::eras::UnitLine;
 use crate::ui::key_bindings::{Action, KeyBindings};
 use crate::ui::sidebar::{ACCENT, FRAME_BRIGHT, GOOD, PANEL, TEXT_DIM, TEXT_MAIN, UiFonts};
 
@@ -21,7 +22,7 @@ pub enum TutorialStep {
     BuildPowerPlant,
     BuildRefinery,
     BuildBarracks,
-    TrainRifleman,
+    TrainInfantry,
     AttackMove,
     DestroyOutpost,
 }
@@ -32,7 +33,7 @@ pub const TUTORIAL_STEPS: [TutorialStep; 8] = [
     TutorialStep::BuildPowerPlant,
     TutorialStep::BuildRefinery,
     TutorialStep::BuildBarracks,
-    TutorialStep::TrainRifleman,
+    TutorialStep::TrainInfantry,
     TutorialStep::AttackMove,
     TutorialStep::DestroyOutpost,
 ];
@@ -53,7 +54,7 @@ impl TutorialStep {
                 "Build a Refinery near the crystals. It comes with a harvester that earns credits.",
             ),
             TutorialStep::BuildBarracks => tr("Build Barracks to train infantry."),
-            TutorialStep::TrainRifleman => tr("Open the INFANTRY tab and train a Rifleman."),
+            TutorialStep::TrainInfantry => tr("Open the INFANTRY tab and train a foot soldier."),
             TutorialStep::AttackMove => tr(
                 "Select your troops and Ctrl + right-click across the river: they fight anything on the way.",
             ),
@@ -76,15 +77,15 @@ pub struct TutorialFacts {
     pub power_plant: bool,
     pub refinery: bool,
     pub barracks: bool,
-    pub riflemen: usize,
+    pub foot_soldiers: usize,
     pub attack_moving: bool,
 }
 
-/// Tracks the current step; riflemen are counted against how many the mission started with.
+/// Tracks the current step; foot soldiers are counted against how many the mission started with.
 #[derive(Resource)]
 pub struct Tutorial {
     pub step: usize,
-    starting_riflemen: Option<usize>,
+    starting_foot_soldiers: Option<usize>,
     hidden: bool,
     flash_secs: f32,
 }
@@ -93,7 +94,7 @@ impl Tutorial {
     fn new() -> Self {
         Self {
             step: 0,
-            starting_riflemen: None,
+            starting_foot_soldiers: None,
             hidden: false,
             flash_secs: 0.0,
         }
@@ -105,7 +106,9 @@ impl Tutorial {
 
     /// Moves past every step the facts already satisfy; returns whether anything was completed.
     pub fn advance(&mut self, facts: &TutorialFacts) -> bool {
-        let starting_riflemen = *self.starting_riflemen.get_or_insert(facts.riflemen);
+        let starting_foot_soldiers = *self
+            .starting_foot_soldiers
+            .get_or_insert(facts.foot_soldiers);
         let mut advanced = false;
         while let Some(step) = self.current() {
             let done = match step {
@@ -114,7 +117,7 @@ impl Tutorial {
                 TutorialStep::BuildPowerPlant => facts.power_plant,
                 TutorialStep::BuildRefinery => facts.refinery,
                 TutorialStep::BuildBarracks => facts.barracks,
-                TutorialStep::TrainRifleman => facts.riflemen > starting_riflemen,
+                TutorialStep::TrainInfantry => facts.foot_soldiers > starting_foot_soldiers,
                 TutorialStep::AttackMove => facts.attack_moving,
                 TutorialStep::DestroyOutpost => false,
             };
@@ -197,8 +200,8 @@ pub fn follow_tutorial(
         facts.attack_moving |= orders
             .and_then(|orders| orders.current)
             .is_some_and(|order| matches!(order, Order::AttackMove(_)));
-        if unit.0 == UnitKind::Rifleman {
-            facts.riflemen += 1;
+        if unit.0.line() == UnitLine::Infantry {
+            facts.foot_soldiers += 1;
         }
     }
     for (building, &team) in &buildings {
@@ -267,7 +270,7 @@ mod tests {
     fn steps_complete_in_order_and_the_last_one_waits_for_victory() {
         let mut tutorial = Tutorial::new();
         let mut facts = TutorialFacts {
-            riflemen: 3,
+            foot_soldiers: 3,
             ..default()
         };
         assert!(!tutorial.advance(&facts));
@@ -289,9 +292,9 @@ mod tests {
         facts.refinery = true;
         facts.barracks = true;
         tutorial.advance(&facts);
-        assert_eq!(tutorial.current(), Some(TutorialStep::TrainRifleman));
+        assert_eq!(tutorial.current(), Some(TutorialStep::TrainInfantry));
 
-        facts.riflemen = 4;
+        facts.foot_soldiers = 4;
         facts.attack_moving = true;
         tutorial.advance(&facts);
         assert_eq!(tutorial.current(), Some(TutorialStep::DestroyOutpost));

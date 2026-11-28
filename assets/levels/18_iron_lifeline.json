@@ -1,12 +1,13 @@
 {
   "name": "12. Iron Lifeline",
-  "briefing": "Our armour holds the last crossing, but it is far from any factory and Crimson knows it. Keep the Repair Trucks behind the Bulwarks, mend what can be mended and hold out for fourteen minutes. Raiders will go for the harvesters; stealth armour will come for the rest. A repair column is trying to break through to you.",
+  "briefing": "The last age of the war. Our hover armour holds the last crossing, but it is far from any factory and Crimson knows it. Keep the rail cannon behind the hover tanks and hold out for fourteen minutes. Hover bikes will go for the harvesters; heavy hover armour will come for the rest. A relief column is trying to break through to you.",
   "map_seed": 18018,
+  "era": "Future",
   "player": {
     "site": "SouthWest",
-    "credits": 4000,
-    "buildings": ["PowerPlant", "PowerPlant", "Refinery", "Barracks", "Factory", "RepairBay", "GunTurret"],
-    "units": ["Bulwark", "Bulwark", "RepairTruck", "RepairTruck", "Tank", "Tank", "Rocketeer", "Rocketeer", "Rocketeer"]
+    "credits": 5000,
+    "buildings": ["PowerPlant", "PowerPlant", "Refinery", "Barracks", "Factory", "RepairBay", "LaserTurret"],
+    "units": ["HoverTank", "HoverTank", "HoverTank", "HoverTank", "RailCannon", "Lancer", "Lancer", "Lancer", "Medtech"]
   },
   "enemies": [
     {
@@ -14,7 +15,7 @@
       "credits": 6000,
       "difficulty": "Hard",
       "buildings": ["PowerPlant", "PowerPlant", "Refinery", "Barracks", "Factory", "TechCenter"],
-      "units": ["Tank", "Tank", "MissileTruck", "Rifleman", "Rifleman"]
+      "units": ["HoverTank", "HoverTank", "RailCannon", "ExoTrooper", "ExoTrooper"]
     },
     { "site": "SouthEast", "credits": 4000, "difficulty": "Normal" }
   ],
@@ -27,22 +28,22 @@
     {
       "when": { "AfterMinutes": { "minutes": 3.0 } },
       "then": [
-        { "Message": { "text": "Raider Bikes are racing for our harvesters from the south-east!" } },
-        { "Reinforcements": { "team": "Amber", "units": ["RaiderBike", "RaiderBike", "RaiderBike", "RaiderBike"], "from": "SouthEast" } }
+        { "Message": { "text": "Hover bikes are racing for our harvesters from the south-east!" } },
+        { "Reinforcements": { "team": "Amber", "units": ["HoverBike", "HoverBike", "HoverBike", "HoverBike"], "from": "SouthEast" } }
       ]
     },
     {
       "when": { "AfterMinutes": { "minutes": 6.0 } },
       "then": [
-        { "Message": { "text": "The repair column has broken through from the north-west and is heading for the base." } },
-        { "Reinforcements": { "team": "Player", "units": ["RepairTruck", "Bulwark", "Bulwark"], "from": "NorthWest" } }
+        { "Message": { "text": "The relief column has broken through from the north-west and is heading for the base." } },
+        { "Reinforcements": { "team": "Player", "units": ["HoverTank", "HoverTank", "Lancer", "Lancer"], "from": "NorthWest" } }
       ]
     },
     {
       "when": { "AfterMinutes": { "minutes": 9.0 } },
       "then": [
-        { "Message": { "text": "Stealth armour on the move from the north-east. Watch for tanks that are not there." } },
-        { "Reinforcements": { "team": "Crimson", "units": ["StealthTank", "StealthTank", "StealthTank", "MissileTruck", "MissileTruck"], "from": "NorthEast" } }
+        { "Message": { "text": "Heavy hover armour and a rail cannon on the move from the north-east." } },
+        { "Reinforcements": { "team": "Crimson", "units": ["HoverTank", "HoverTank", "HoverTank", "RailCannon"], "from": "NorthEast" } }
       ]
     },
     {

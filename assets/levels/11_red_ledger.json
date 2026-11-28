@@ -1,21 +1,22 @@
 {
   "name": "S1. Red Ledger",
-  "briefing": "Syndicate campaign. The Coalition has planted a listening post on our crystal fields and bills us for every harvester it lets through. Burn it out: Flame Troopers clear trenches and barracks alike, but keep them away from its tank.",
+  "briefing": "Syndicate campaign, in the age of spears and horses. The Coalition has planted a watch post on our crystal fields and bills us for every ore cart it lets through. Burn it out: archers cut its spearmen down from afar, spearmen stop its chariot.",
   "map_seed": 11011,
+  "era": "Antiquity",
   "player_faction": "Syndicate",
   "player": {
     "site": "SouthWest",
     "credits": 5000,
     "buildings": ["PowerPlant", "Barracks", "Refinery"],
-    "units": ["FlameTrooper", "FlameTrooper", "FlameTrooper", "Rifleman", "Rifleman", "Rocketeer", "Scout"]
+    "units": ["Archer", "Archer", "Archer", "Spearman", "Spearman", "Spearman", "Horseman"]
   },
   "enemies": [
     {
       "site": "NorthEast",
       "credits": 1500,
       "difficulty": "Easy",
-      "buildings": ["PowerPlant", "Barracks", "GunTurret"],
-      "units": ["Rifleman", "Rifleman", "Rifleman", "Sniper", "Tank"]
+      "buildings": ["PowerPlant", "Barracks", "Watchtower"],
+      "units": ["Spearman", "Spearman", "Spearman", "Archer", "Chariot"]
     }
   ],
   "objective": "DestroyAllEnemies",

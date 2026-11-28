@@ -1,28 +1,29 @@
 {
   "name": "S3. Rocket Rain",
-  "briefing": "Syndicate campaign. The Coalition headquarters sit behind turrets on a wide snowy plain. Build a Tech Center, bring up Missile Trucks to shell the defences from beyond their reach, and level both Command Centers.",
+  "briefing": "Syndicate campaign, in the age of steam and steel. The Coalition headquarters sit behind pillboxes on a wide snowy plain. Bring up the Siege Guns to shell the defences from beyond their reach, and level both Command Centers.",
   "map_seed": 13013,
+  "era": "Industrial",
   "player_faction": "Syndicate",
   "player": {
     "site": "SouthWest",
     "credits": 8000,
-    "buildings": ["PowerPlant", "PowerPlant", "Refinery", "Barracks", "Factory", "RocketBunker", "RocketBunker"],
-    "units": ["MissileTruck", "MissileTruck", "Tank", "Tank", "Tank", "FlameTrooper", "FlameTrooper", "Rocketeer", "Rocketeer", "Engineer"]
+    "buildings": ["PowerPlant", "PowerPlant", "Refinery", "Barracks", "Factory", "Pillbox", "Pillbox"],
+    "units": ["SiegeGun", "SiegeGun", "Landship", "Landship", "Fusilier", "Fusilier", "MortarTeam", "MortarTeam", "Pioneer"]
   },
   "enemies": [
     {
       "site": "NorthEast",
       "credits": 5000,
       "difficulty": "Normal",
-      "buildings": ["PowerPlant", "PowerPlant", "Refinery", "Barracks", "Factory", "GunTurret", "GunTurret", "GunTurret"],
-      "units": ["Bulwark", "Tank", "Sniper", "Rifleman", "Rifleman"]
+      "buildings": ["PowerPlant", "PowerPlant", "Refinery", "Barracks", "Factory", "Pillbox", "Pillbox", "Pillbox"],
+      "units": ["Landship", "Landship", "Fusilier", "Fusilier", "Fusilier"]
     },
     {
       "site": "SouthEast",
       "credits": 4000,
       "difficulty": "Easy",
-      "buildings": ["PowerPlant", "Barracks", "GunTurret", "GunTurret"],
-      "units": ["Tank", "Rocketeer", "Rifleman", "Rifleman"]
+      "buildings": ["PowerPlant", "Barracks", "Pillbox", "Pillbox"],
+      "units": ["Landship", "MortarTeam", "Fusilier", "Fusilier"]
     }
   ],
   "objective": "DestroyCommandCenters",

@@ -2,11 +2,12 @@
   "name": "4. Three Fronts",
   "briefing": "All three Syndicate cartels have united against us. They are well funded and aggressive. Secure the crystal fields, fortify, and destroy everything they have.",
   "map_seed": 4004,
+  "era": "Gunpowder",
   "player": {
     "site": "SouthWest",
     "credits": 7000,
     "buildings": ["PowerPlant", "Refinery"],
-    "units": ["Rifleman", "Rifleman", "Rifleman", "Rocketeer", "Medic", "Tank", "Tank"]
+    "units": ["Musketeer", "Musketeer", "Musketeer", "Bombardier", "Surgeon", "Cuirassier", "Cuirassier"]
   },
   "enemies": [
     { "site": "NorthEast", "credits": 6000, "difficulty": "Hard" },

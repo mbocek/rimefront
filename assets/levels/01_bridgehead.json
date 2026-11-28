@@ -1,18 +1,19 @@
 {
   "name": "1. Bridgehead",
-  "briefing": "A Syndicate outpost guards the northern bank. Build a refinery to fund the push, cross at the fords and wipe the outpost out. The Syndicate commander here is cautious.",
+  "briefing": "The war begins in the age of spears and horses. A Syndicate outpost guards the northern bank. Build a refinery to fund the push, cross at the fords and wipe the outpost out. The Syndicate commander here is cautious.",
   "map_seed": 1001,
+  "era": "Antiquity",
   "player": {
     "site": "SouthWest",
     "credits": 4000,
     "buildings": [],
-    "units": ["Rifleman", "Rifleman", "Rifleman", "Scout"]
+    "units": ["Spearman", "Spearman", "Spearman", "Horseman"]
   },
   "enemies": [
-    { "site": "NorthEast", "credits": 3000, "units": ["Rifleman", "Rifleman", "Scout"], "difficulty": "Easy" }
+    { "site": "NorthEast", "credits": 3000, "units": ["Spearman", "Spearman", "Horseman"], "difficulty": "Easy" }
   ],
   "objective": "DestroyAllEnemies",
-  "available_units": ["Rifleman", "Scout", "Tank", "Harvester"],
+  "available_units": ["Spearman", "Horseman", "Chariot", "OreCart"],
   "available_buildings": ["PowerPlant", "Refinery", "Barracks", "Factory"],
   "tutorial": true
 }

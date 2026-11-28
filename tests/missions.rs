@@ -3,12 +3,15 @@ mod common;
 use bevy::prelude::*;
 use common::Battle;
 use rimefront::app::savegame::{SaveDirectory, SaveRequests, slot_summary};
+use rimefront::missions::campaigns::built_in_campaigns;
+use rimefront::missions::level_events::EventAction;
 use rimefront::missions::levels::{
-    BaseSite, Difficulty, LevelDefinition, Objective, SkirmishOptions, campaign,
+    BaseSite, Difficulty, ForceSetup, LevelDefinition, Objective, SkirmishOptions, campaign,
 };
 use rimefront::sim::catalog::{Alliance, BuildingKind, Diplomacy, Team, UnitKind};
 use rimefront::sim::components::*;
 use rimefront::sim::engineers::{EngineerJob, EngineerTask};
+use rimefront::sim::eras::Era;
 use rimefront::sim::outcome::GameOutcome;
 use rimefront::sim::production::BuildItem;
 use rimefront::world::map::GameMap;
@@ -340,4 +343,67 @@ fn the_campaign_passes_through_the_seasons() {
     assert_eq!(seasons[0], Season::Summer);
     assert!(seasons.contains(&Season::Autumn));
     assert!(seasons.contains(&Season::Winter));
+}
+
+#[test]
+fn each_campaign_goes_through_the_ages_in_order_with_armies_of_its_own_age() {
+    for campaign in built_in_campaigns() {
+        let ages: Vec<Era> = campaign
+            .missions
+            .iter()
+            .map(|mission| mission.era)
+            .collect();
+        assert!(
+            ages.windows(2).all(|pair| pair[0] <= pair[1]),
+            "{}: {ages:?}",
+            campaign.title
+        );
+        assert!(
+            Era::playable().all(|era| ages.contains(&era)),
+            "{}: {ages:?}",
+            campaign.title
+        );
+        for mission in &campaign.missions {
+            let reinforcements = mission
+                .events
+                .iter()
+                .flat_map(|event| &event.then)
+                .flat_map(|action| match action {
+                    EventAction::Reinforcements { units, .. } => units.clone(),
+                    _ => Vec::new(),
+                });
+            let listed: Vec<UnitKind> = mission
+                .player
+                .units
+                .iter()
+                .chain(
+                    mission
+                        .enemies
+                        .iter()
+                        .filter(|enemy| enemy.force.units != ForceSetup::default().units)
+                        .flat_map(|enemy| &enemy.force.units),
+                )
+                .chain(&mission.available_units)
+                .copied()
+                .chain(reinforcements)
+                .collect();
+            for kind in listed {
+                assert_eq!(kind.era(), mission.era, "{}: {kind:?}", mission.name);
+            }
+            let structures = mission.player.buildings.iter().chain(
+                mission
+                    .enemies
+                    .iter()
+                    .flat_map(|enemy| &enemy.force.buildings),
+            );
+            for &kind in structures {
+                assert_eq!(
+                    kind.in_era(mission.era),
+                    Some(kind),
+                    "{}: {kind:?}",
+                    mission.name
+                );
+            }
+        }
+    }
 }

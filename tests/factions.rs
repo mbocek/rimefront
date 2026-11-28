@@ -104,8 +104,11 @@ fn a_syndicate_campaign_level_swaps_the_armouries() {
     let level = rimefront::missions::levels::campaign()
         .into_iter()
         .map(|entry| entry.level)
-        .find(|level| level.player_faction == rimefront::sim::catalog::Faction::Syndicate)
-        .expect("the campaign has Syndicate missions");
+        .find(|level| {
+            level.player_faction == rimefront::sim::catalog::Faction::Syndicate
+                && level.era == rimefront::sim::eras::Era::Modern
+        })
+        .expect("the campaign has modern Syndicate missions");
     let mut battle = Battle::on_level(level);
     battle.set_credits(Team::Azure, 20_000);
     battle.set_credits(Team::Crimson, 20_000);

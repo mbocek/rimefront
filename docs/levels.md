@@ -5,7 +5,13 @@ The game opens on a start screen of large tiles: *Campaigns*, *Skirmish* (random
 gameplay, the same pages as in the pause menu), with *Continue* above them when there is a quick save. Each tile
 opens a screen with a *Back* button; Esc goes back too.
 - **Campaigns:** the Coalition campaign of twelve missions and the Syndicate campaign of eight (S1-S8)
-  (`assets/levels/*.json`), each mission with its own objective. A campaign is played in order: a mission unlocks
+  (`assets/levels/*.json`), each mission with its own objective. Each campaign goes through the ages: the
+  Coalition plays missions 1-2 in antiquity, 3-4 with gunpowder, 5-6 in the industrial age, 7-11 in the modern age
+  and 12 in the future; the Syndicate plays S1 to S3 in the first three ages, S4-S7 in the modern age and S8 in
+  the future. A mission of another age names the units of its age in its file (`"era"` and the unit and
+  structure lists), and `tests/missions.rs` keeps them in step. Their armies and credits were set so that a
+  computer playing the player's side wins about as often as in the mission's modern version (ten games each,
+  every personality at Normal and Hard; 2026-11-28). A campaign is played in order: a mission unlocks
   once the one before it is won, and the start screen offers to *Continue campaign* with the next mission of the
   campaign played last. The campaign screen shows the route of missions (won, next and locked) beside the
   briefing of the chosen one: story, objective, map, sides and units. The campaign difficulty (Easy to Brutal)

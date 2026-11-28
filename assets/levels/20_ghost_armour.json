@@ -1,7 +1,8 @@
 {
   "name": "S8. Ghost Armour",
-  "briefing": "Syndicate campaign. The Coalition's forward headquarters holds the codes to its whole southern front, so we want it standing. A Stealth Tank that keeps still vanishes from enemy sight: set ambushes, pick off their armour and walk an engineer into their Command Center. A Bulwark column is expected to come looking for us.",
+  "briefing": "Syndicate campaign, in the last age of the war. The Coalition's forward headquarters holds the codes to its whole southern front, so we want it standing. Hover tanks strike and are gone before the gunners turn: pick off their armour and walk a fabricator into their Command Center. A heavy column is expected to come looking for us.",
   "map_seed": 20020,
+  "era": "Future",
   "player_faction": "Syndicate",
   "player": {
     "site": "SouthWest",
@@ -14,21 +15,21 @@
       "Barracks",
       "Factory",
       "TechCenter",
-      "GunTurret",
-      "GunTurret"
+      "LaserTurret",
+      "LaserTurret"
     ],
     "units": [
-      "StealthTank",
-      "StealthTank",
-      "StealthTank",
-      "StealthTank",
-      "Engineer",
-      "Engineer",
-      "Rifleman",
-      "Rifleman",
-      "Rifleman",
-      "Rocketeer",
-      "Rocketeer"
+      "HoverTank",
+      "HoverTank",
+      "HoverTank",
+      "HoverTank",
+      "Fabricator",
+      "Fabricator",
+      "ExoTrooper",
+      "ExoTrooper",
+      "ExoTrooper",
+      "Lancer",
+      "Lancer"
     ]
   },
   "enemies": [
@@ -43,17 +44,17 @@
         "Barracks",
         "Factory",
         "RepairBay",
-        "GunTurret",
-        "GunTurret"
+        "LaserTurret",
+        "LaserTurret"
       ],
       "units": [
-        "Bulwark",
-        "Tank",
-        "Tank",
-        "RepairTruck",
-        "Rifleman",
-        "Rifleman",
-        "Sniper"
+        "HoverTank",
+        "HoverTank",
+        "HoverTank",
+        "Medtech",
+        "ExoTrooper",
+        "ExoTrooper",
+        "Lancer"
       ]
     }
   ],
@@ -72,16 +73,16 @@
       "then": [
         {
           "Message": {
-            "text": "A Bulwark column with a Repair Truck is coming for our base from the south-east."
+            "text": "A heavy hover column with a rail cannon is coming for our base from the south-east."
           }
         },
         {
           "Reinforcements": {
             "team": "Crimson",
             "units": [
-              "Bulwark",
-              "Bulwark",
-              "RepairTruck"
+              "HoverTank",
+              "HoverTank",
+              "RailCannon"
             ],
             "from": "SouthEast"
           }
@@ -97,17 +98,17 @@
       "then": [
         {
           "Message": {
-            "text": "More engineers and two Stealth Tanks have arrived from the north-west."
+            "text": "Two more fabricators and two hover tanks have arrived from the north-west."
           }
         },
         {
           "Reinforcements": {
             "team": "Player",
             "units": [
-              "Engineer",
-              "Engineer",
-              "StealthTank",
-              "StealthTank"
+              "Fabricator",
+              "Fabricator",
+              "HoverTank",
+              "HoverTank"
             ],
             "from": "NorthWest"
           }

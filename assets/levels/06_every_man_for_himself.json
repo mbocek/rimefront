@@ -2,11 +2,12 @@
   "name": "6. Every Man for Himself",
   "briefing": "The three cartels have turned on each other around the lake, and the rain hides their columns. Let them bleed each other dry, hold the causeway, and be the last commander standing.",
   "map_seed": 6006,
+  "era": "Industrial",
   "player": {
     "site": "SouthWest",
     "credits": 7000,
     "buildings": ["PowerPlant", "Refinery"],
-    "units": ["Rifleman", "Rifleman", "Rifleman", "Rocketeer", "Engineer", "Tank", "Tank"]
+    "units": ["Fusilier", "Fusilier", "Fusilier", "MortarTeam", "Pioneer", "Landship", "Landship"]
   },
   "enemies": [
     { "site": "NorthEast", "credits": 6000, "difficulty": "Hard" },

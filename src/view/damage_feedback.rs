@@ -2,8 +2,9 @@ use bevy::prelude::*;
 use rand::RngExt;
 
 use crate::app::settings::GameSettings;
+use crate::sim::catalog::ArmorClass;
 use crate::sim::combat::{DamageDealt, Targets};
-use crate::sim::components::{BodyRadius, Health};
+use crate::sim::components::{BodyRadius, Health, Unit};
 use crate::sim::cues::BlastSize;
 use crate::sim::player_commands::LocalTeam;
 use crate::ui::sidebar::UiFonts;
@@ -156,7 +157,8 @@ pub fn float_damage_numbers(
     }
 }
 
-/// Damaged units and structures smoke, and burn once they are close to destruction.
+/// Damaged structures and machines smoke, and burn once they are close to destruction; soldiers and animals
+/// only bleed health.
 pub fn emit_damage_smoke(
     mut commands: Commands,
     time: Res<Time>,
@@ -167,11 +169,18 @@ pub fn emit_damage_smoke(
         &Health,
         &Transform,
         &BodyRadius,
+        Option<&Unit>,
         Option<&mut DamageSmoke>,
     )>,
 ) {
     let mut rng = rand::rng();
-    for (entity, health, transform, radius, smoke) in &mut damaged {
+    for (entity, health, transform, radius, unit, smoke) in &mut damaged {
+        let smokes = unit.is_none_or(|unit| {
+            unit.0.burns_when_destroyed() && unit.0.spec().armor != ArmorClass::Infantry
+        });
+        if !smokes {
+            continue;
+        }
         let fraction = health.fraction();
         if fraction >= SMOKING_BELOW || !view.sight().is_visible(transform.translation) {
             continue;

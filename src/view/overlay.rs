@@ -11,6 +11,7 @@ use crate::ui::orders::{MarkerKind, OrderMarker};
 use crate::view::camera::RtsCamera;
 use crate::view::local_view::LocalView;
 use crate::world::map::cell_center;
+use crate::world::terrain::Landscape;
 
 const RANK_COLOR: Color = Color::srgb(1.0, 0.82, 0.25);
 const CHEVRON_SPACING: f32 = 0.22;
@@ -37,6 +38,9 @@ pub fn configure_gizmos(mut config_store: ResMut<GizmoConfigStore>) {
     let (bars, _) = config_store.config_mut::<HealthBarGizmos>();
     bars.line.width = HEALTH_BAR_WIDTH_PX;
     bars.depth_bias = -1.0;
+    let (routes, _) = config_store.config_mut::<RouteGizmos>();
+    routes.line.width = ROUTE_WIDTH_PX;
+    routes.depth_bias = -0.5;
 }
 
 fn ground_circle(position: Vec3, radius: f32) -> (Isometry3d, f32) {
@@ -66,33 +70,152 @@ fn marker_color(kind: MarkerKind) -> Color {
     }
 }
 
-fn order_color(order: Order) -> Color {
-    match order {
-        Order::Move(_) => MOVE_COLOR,
-        Order::AttackMove(_) => ATTACK_COLOR,
-        Order::Patrol { .. } => PATROL_COLOR,
+/// The route a selected group follows draws thicker than other markers.
+#[derive(Default, Reflect, GizmoConfigGroup)]
+pub struct RouteGizmos;
+
+const ROUTE_COLOR: Color = Color::srgba(1.0, 1.0, 1.0, 0.85);
+const ROUTE_WIDTH_PX: f32 = 5.0;
+const ROUTE_DASH: f32 = 1.1;
+const ROUTE_GAP: f32 = 0.7;
+/// How fast the dashes march towards the destination, in metres a second.
+const ROUTE_MARCH_SPEED: f32 = 1.6;
+const ROUTE_WAYPOINT_RADIUS: f32 = 0.5;
+/// Units whose next destinations lie this close together are one group with one route.
+const ROUTE_GROUP_RADIUS: f32 = 6.0;
+
+/// Units that were sent the same way, drawn as one route from where they stand on average.
+#[derive(Default)]
+struct RouteGroup {
+    positions: Vec<Vec3>,
+    stops: Vec<Vec<Vec3>>,
+    patrol_start: Option<Vec3>,
+}
+
+impl RouteGroup {
+    fn leads_to(&self, first_stop: Vec3) -> bool {
+        self.stops
+            .first()
+            .and_then(|stop| stop.first())
+            .is_some_and(|stop| stop.xz().distance(first_stop.xz()) < ROUTE_GROUP_RADIUS)
+    }
+
+    fn add(&mut self, position: Vec3, plan: &[Vec3], patrol_start: Option<Vec3>) {
+        self.positions.push(position);
+        for (step, &stop) in plan.iter().enumerate() {
+            if self.stops.len() <= step {
+                self.stops.push(Vec::new());
+            }
+            self.stops[step].push(stop);
+        }
+        self.patrol_start = self.patrol_start.or(patrol_start);
+    }
+
+    fn waypoints(&self) -> Vec<Vec3> {
+        std::iter::once(average(&self.positions))
+            .chain(self.stops.iter().map(|stops| average(stops)))
+            .collect()
     }
 }
 
-/// Selected units show their queued route; selected production buildings show their rally flag.
+fn average(points: &[Vec3]) -> Vec3 {
+    points.iter().sum::<Vec3>() / points.len().max(1) as f32
+}
+
+fn group_routes(units: &Query<(&Transform, &Orders), With<Selected>>) -> Vec<RouteGroup> {
+    let mut groups: Vec<RouteGroup> = Vec::new();
+    for (transform, orders) in units {
+        let planned: Vec<Order> = orders
+            .current
+            .iter()
+            .chain(orders.queued.iter())
+            .copied()
+            .collect();
+        let plan: Vec<Vec3> = planned
+            .iter()
+            .map(|order| cell_center(order.destination()))
+            .collect();
+        let Some(&first_stop) = plan.first() else {
+            continue;
+        };
+        let patrol_start = planned.iter().find_map(|order| match *order {
+            Order::Patrol { from, .. } => Some(cell_center(from)),
+            _ => None,
+        });
+        let position = transform.translation;
+        match groups.iter_mut().find(|group| group.leads_to(first_stop)) {
+            Some(group) => group.add(position, &plan, patrol_start),
+            None => {
+                let mut group = RouteGroup::default();
+                group.add(position, &plan, patrol_start);
+                groups.push(group);
+            }
+        }
+    }
+    groups
+}
+
+/// A dashed line over the ground from `from` to `to`; `march` slides the dashes along it.
+fn draw_dashed_leg(
+    gizmos: &mut Gizmos<RouteGizmos>,
+    landscape: Landscape,
+    from: Vec3,
+    to: Vec3,
+    march: f32,
+) {
+    let on_ground = |point: Vec2| {
+        Vec3::new(
+            point.x,
+            landscape.height(point.x, point.y).max(0.0) + ROUTE_HEIGHT,
+            point.y,
+        )
+    };
+    let (start, end) = (from.xz(), to.xz());
+    let length = start.distance(end);
+    if length < f32::EPSILON {
+        return;
+    }
+    let period = ROUTE_DASH + ROUTE_GAP;
+    let mut dash_start = march.rem_euclid(period) - period;
+    while dash_start < length {
+        let a = dash_start.max(0.0);
+        let b = (dash_start + ROUTE_DASH).min(length);
+        if b > a {
+            let along = |distance: f32| on_ground(start.lerp(end, distance / length));
+            let middle = (a + b) * 0.5;
+            gizmos.linestrip([along(a), along(middle), along(b)], ROUTE_COLOR);
+        }
+        dash_start += period;
+    }
+}
+
+/// Each group of selected units shows the one route it takes; selected production buildings show their
+/// rally flag.
 pub fn draw_planned_routes(
     mut gizmos: Gizmos,
+    mut routes: Gizmos<RouteGizmos>,
+    level: Res<ActiveLevel>,
+    time: Res<Time>,
     units: Query<(&Transform, &Orders), With<Selected>>,
     rally_points: Query<(&Transform, &RallyPoint), (With<Selected>, With<Building>)>,
 ) {
-    let lifted = |cell: IVec2| cell_center(cell) + Vec3::Y * ROUTE_HEIGHT;
-    for (transform, orders) in &units {
-        let mut from = transform.translation + Vec3::Y * ROUTE_HEIGHT;
-        let planned = orders.current.iter().chain(orders.queued.iter());
-        for &order in planned {
-            let to = lifted(order.destination());
-            gizmos.line(from, to, order_color(order).with_alpha(0.7));
-            if let Order::Patrol { from: start, .. } = order {
-                gizmos.line(to, lifted(start), PATROL_COLOR.with_alpha(0.35));
-            }
-            from = to;
+    let landscape = level.0.landscape;
+    let march = time.elapsed_secs() * ROUTE_MARCH_SPEED;
+    for group in group_routes(&units) {
+        let waypoints = group.waypoints();
+        for leg in waypoints.windows(2) {
+            draw_dashed_leg(&mut routes, landscape, leg[0], leg[1], march);
+        }
+        for &stop in &waypoints[1..] {
+            let ground = stop.with_y(landscape.height(stop.x, stop.z).max(0.0));
+            let (isometry, radius) = ground_circle(ground, ROUTE_WAYPOINT_RADIUS);
+            routes.circle(isometry, radius, ROUTE_COLOR);
+        }
+        if let (Some(start), Some(&last)) = (group.patrol_start, waypoints.last()) {
+            draw_dashed_leg(&mut routes, landscape, last, start, march);
         }
     }
+    let lifted = |cell: IVec2| cell_center(cell) + Vec3::Y * ROUTE_HEIGHT;
     for (transform, rally) in &rally_points {
         let flag = lifted(rally.0);
         gizmos.line(

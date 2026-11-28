@@ -61,6 +61,7 @@ impl Plugin for BattleViewPlugin {
             .init_resource::<placement::Placement>()
             .init_resource::<control_groups::ControlGroups>()
             .init_gizmo_group::<overlay::HealthBarGizmos>()
+            .init_gizmo_group::<overlay::RouteGizmos>()
             .add_systems(
                 Update,
                 (

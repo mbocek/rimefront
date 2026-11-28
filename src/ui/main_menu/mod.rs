@@ -4,7 +4,7 @@ use crate::missions::campaigns::{
 };
 use crate::missions::mission_generator::generate_mission;
 use crate::missions::random_battle::{
-    self, CREDIT_CHOICES, DifficultyChoice, FactionChoice, RandomBattleOptions,
+    self, CREDIT_CHOICES, DifficultyChoice, EraChoice, FactionChoice, RandomBattleOptions,
 };
 use crate::net::network::NetSession;
 use crate::sim::outcome::GameOutcome;
@@ -33,6 +33,7 @@ use crate::net::lobby::{MOST_PLAYERS, NetLobby, network_level};
 use crate::net::world_client::{OwnWorld, WorldClient};
 use crate::sim::catalog::{Alliance, Faction};
 use crate::sim::catalog::{SideColor, Team};
+use crate::sim::eras::Era;
 use crate::ui::sidebar::{
     ACCENT, FRAME, FRAME_BRIGHT, GOOD, PANEL, TEXT_DIM, TEXT_MAIN, UiFonts, set_field,
 };
@@ -224,6 +225,7 @@ pub struct MainMenu {
     campaign_difficulty: Difficulty,
     quick_faction: FactionChoice,
     quick_difficulty: Difficulty,
+    quick_era: EraChoice,
     screen: Screen,
     needs_new_screen: bool,
     entries: Vec<LevelEntry>,
@@ -273,6 +275,7 @@ pub fn build_main_menu(
         campaign_difficulty: settings.campaign_difficulty,
         quick_faction: FactionChoice::Fixed(Faction::Coalition),
         quick_difficulty: Difficulty::Normal,
+        quick_era: EraChoice::Fixed(Era::Modern),
         screen: Screen::Hub,
         needs_new_screen: true,
         entries: all_levels(),
@@ -933,7 +936,12 @@ impl MainMenu {
     }
 
     fn generated_mission(&self) -> LevelDefinition {
-        generate_mission(self.random_seed, self.quick_faction, self.quick_difficulty)
+        generate_mission(
+            self.random_seed,
+            self.quick_faction,
+            self.quick_difficulty,
+            self.quick_era,
+        )
     }
 
     /// The battle the editor-like pages describe right now.

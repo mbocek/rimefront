@@ -3,7 +3,9 @@ use rand::{RngExt, SeedableRng};
 
 use crate::app::i18n::{tr, tr_fmt};
 use crate::missions::levels::{Difficulty, LevelDefinition, Objective};
-use crate::missions::random_battle::{self, DifficultyChoice, FactionChoice, RandomBattleOptions};
+use crate::missions::random_battle::{
+    self, DifficultyChoice, EraChoice, FactionChoice, RandomBattleOptions,
+};
 use crate::sim::catalog::Faction;
 
 /// Keeps the generator's dice apart from the map's, which also start from the seed.
@@ -35,10 +37,12 @@ pub fn generate_mission(
     seed: u64,
     faction: FactionChoice,
     difficulty: Difficulty,
+    era: EraChoice,
 ) -> LevelDefinition {
     let options = RandomBattleOptions {
         faction,
         difficulty: DifficultyChoice::Fixed(difficulty),
+        era,
         ..RandomBattleOptions::default()
     };
     let mut level = random_battle::generate(&options, seed);
@@ -102,11 +106,13 @@ mod tests {
             7,
             FactionChoice::Fixed(Faction::Coalition),
             Difficulty::Normal,
+            EraChoice::Random,
         );
         let again = generate_mission(
             7,
             FactionChoice::Fixed(Faction::Coalition),
             Difficulty::Normal,
+            EraChoice::Random,
         );
         assert_eq!(one, again);
         let objectives: Vec<_> = (0..40)
@@ -116,6 +122,7 @@ mod tests {
                         seed,
                         FactionChoice::Fixed(Faction::Coalition),
                         Difficulty::Normal,
+                        EraChoice::Random,
                     )
                     .objective,
                 )
@@ -132,7 +139,12 @@ mod tests {
     #[test]
     fn generated_missions_are_playable_levels() {
         for seed in 0..20 {
-            let level = generate_mission(seed, FactionChoice::Random, Difficulty::Hard);
+            let level = generate_mission(
+                seed,
+                FactionChoice::Random,
+                Difficulty::Hard,
+                EraChoice::Random,
+            );
             assert!(
                 level.problems().is_empty(),
                 "seed {seed}: {:?}",

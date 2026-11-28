@@ -3,7 +3,7 @@
 A battle is fought in one age. Every side builds that age's army and that age's defences; the other structures
 are the same buildings in every age, only in its look. The game knows five ages, antiquity, gunpowder, the
 industrial age, the modern age and the future, and has an army for every one: antiquity, the age of gunpowder,
-the industrial age, the modern age (the units of the campaign) and the future, a world's final age. The battle editor's *Age* setting picks one; missions are modern.
+the industrial age, the modern age (the units of the campaign) and the future, a world's final age. The *Age* setting of the quick battle, the mission generator, the random battle and the battle editor picks one (the first three can also roll it, from dice of its own so the map stays); the campaign is modern.
 
 The plan the ages come from, a persistent world that goes through them towards a final race, is
 [brainstorm-vekysveta-2026-11-26.md](../brainstorm-vekysveta-2026-11-26.md) (Czech).

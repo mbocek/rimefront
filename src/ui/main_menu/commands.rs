@@ -5,6 +5,7 @@ pub enum MenuCommand {
     StartSelected,
     QuickFaction(FactionChoice),
     QuickDifficulty(Difficulty),
+    QuickEra(EraChoice),
     StartQuickBattle,
     StartEditorBattle,
     SaveEditorLevel,
@@ -96,10 +97,15 @@ pub(super) fn run_command(
             menu.quick_difficulty = difficulty;
             menu.needs_rebuild = true;
         }
+        MenuCommand::QuickEra(era) => {
+            menu.quick_era = era;
+            menu.needs_rebuild = true;
+        }
         MenuCommand::StartQuickBattle => {
             let options = RandomBattleOptions {
                 faction: menu.quick_faction,
                 difficulty: DifficultyChoice::Fixed(menu.quick_difficulty),
+                era: menu.quick_era,
                 ..default()
             };
             let level = random_battle::generate(&options, rand::rng().random());

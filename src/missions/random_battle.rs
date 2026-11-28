@@ -7,6 +7,7 @@ use crate::missions::levels::{
     BaseSite, Difficulty, EnemySetup, ForceSetup, LevelDefinition, Objective, Personality, Weather,
 };
 use crate::sim::catalog::{Alliance, Faction};
+use crate::sim::eras::Era;
 use crate::world::map::{
     MapSize, map_bounds, near_base, near_crystal_field, opposite_cell, set_map_size,
 };
@@ -40,6 +41,21 @@ impl DifficultyChoice {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EraChoice {
+    Fixed(Era),
+    Random,
+}
+
+impl EraChoice {
+    pub fn all() -> Vec<EraChoice> {
+        Era::playable()
+            .map(EraChoice::Fixed)
+            .chain([EraChoice::Random])
+            .collect()
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FactionChoice {
     Fixed(Faction),
     Random,
@@ -53,6 +69,7 @@ pub struct RandomBattleOptions {
     pub map_size: MapSize,
     pub credits: i32,
     pub faction: FactionChoice,
+    pub era: EraChoice,
 }
 
 impl Default for RandomBattleOptions {
@@ -63,6 +80,7 @@ impl Default for RandomBattleOptions {
             map_size: MapSize::Standard,
             credits: 5000,
             faction: FactionChoice::Fixed(Faction::Coalition),
+            era: EraChoice::Fixed(Era::Modern),
         }
     }
 }
@@ -71,6 +89,8 @@ impl Default for RandomBattleOptions {
 const SIDES_DICE: u64 = 0x5eed_51de;
 /// The commanders' personalities have their own dice too, so adding them changed no map or side.
 const PERSONALITY_DICE: u64 = 0x5717_e5ed;
+/// A random age has its own dice too, so choosing one changes no map, side or commander.
+const ERA_DICE: u64 = 0xe7a_d1ce;
 
 /// The same options and seed always give the same battle, so a map can be kept while the credits change.
 pub fn generate(options: &RandomBattleOptions, seed: u64) -> LevelDefinition {
@@ -144,7 +164,18 @@ pub fn generate(options: &RandomBattleOptions, seed: u64) -> LevelDefinition {
         terrain_seed: Some(seed),
         events: Vec::new(),
         neutral_sites: true,
+        era: rolled_era(options.era, seed),
         ..default()
+    }
+}
+
+fn rolled_era(choice: EraChoice, seed: u64) -> Era {
+    match choice {
+        EraChoice::Fixed(era) => era,
+        EraChoice::Random => {
+            let playable: Vec<Era> = Era::playable().collect();
+            pick(&mut StdRng::seed_from_u64(seed ^ ERA_DICE), &playable)
+        }
     }
 }
 
@@ -207,6 +238,32 @@ fn scatter_clumps(rng: &mut StdRng, map_size: MapSize, terrain_seed: u64) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_age_is_chosen_or_rolled_without_moving_the_map() {
+        let in_the_age = |era| RandomBattleOptions {
+            era,
+            ..RandomBattleOptions::default()
+        };
+        let industrial = generate(&in_the_age(EraChoice::Fixed(Era::Industrial)), 11);
+        assert_eq!(industrial.era, Era::Industrial);
+        let modern = generate(&RandomBattleOptions::default(), 11);
+        assert_eq!(modern.era, Era::Modern);
+        assert_eq!(
+            LevelDefinition {
+                era: Era::Modern,
+                ..industrial
+            },
+            modern
+        );
+        let rolled: Vec<Era> = (0..40)
+            .map(|seed| generate(&in_the_age(EraChoice::Random), seed).era)
+            .collect();
+        assert!(
+            Era::playable().all(|era| rolled.contains(&era)),
+            "{rolled:?}"
+        );
+    }
 
     #[test]
     fn the_same_seed_rolls_the_same_battle_and_another_one_differs() {

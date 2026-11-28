@@ -15,15 +15,17 @@ pub enum RandomField {
     MapSize,
     Credits,
     Faction,
+    Era,
 }
 
 impl RandomField {
-    const ALL: [RandomField; 5] = [
+    const ALL: [RandomField; 6] = [
         RandomField::Opponents,
         RandomField::Difficulty,
         RandomField::MapSize,
         RandomField::Credits,
         RandomField::Faction,
+        RandomField::Era,
     ];
 
     pub(super) fn label(self) -> &'static str {
@@ -33,6 +35,7 @@ impl RandomField {
             RandomField::MapSize => tr("Map size"),
             RandomField::Credits => tr("Starting credits"),
             RandomField::Faction => tr("Your faction"),
+            RandomField::Era => tr("Age"),
         }
     }
 
@@ -56,6 +59,7 @@ impl RandomField {
                 FactionChoice::Fixed(faction) => tr_owned(&Team::Azure.name_in(faction)),
                 FactionChoice::Random => tr("Random").into(),
             },
+            RandomField::Era => era_choice_label(options.era).into(),
         }
     }
 
@@ -81,6 +85,7 @@ impl RandomField {
                 ];
                 options.faction = cycle(&choices, options.faction, forward);
             }
+            RandomField::Era => options.era = cycle(&EraChoice::all(), options.era, forward),
         }
     }
 }
@@ -304,11 +309,11 @@ pub(super) fn spawn_quick_battle(
 ) {
     panel.spawn(fonts.heading(tr("Quick battle"), 30.0, ACCENT));
     panel.spawn(fonts.text(
-        tr("Pick a side and a difficulty. One opponent on a standard map; the land, season, weather and corners are rolled every time."),
+        tr("Pick a side, a difficulty and an age. One opponent on a standard map; the land, season, weather and corners are rolled every time."),
         16.0,
         TEXT_DIM,
     ));
-    spawn_side_and_difficulty(panel, fonts, menu);
+    spawn_quick_choices(panel, fonts, menu);
     panel.spawn(Node {
         height: Val::Px(12.0),
         ..default()
@@ -321,8 +326,8 @@ pub(super) fn spawn_quick_battle(
     );
 }
 
-/// The side and difficulty choices the quick battle and the mission generator share.
-pub(super) fn spawn_side_and_difficulty(
+/// The side, difficulty and age choices the quick battle and the mission generator share.
+pub(super) fn spawn_quick_choices(
     panel: &mut ChildSpawnerCommands,
     fonts: &UiFonts,
     menu: &MainMenu,
@@ -362,6 +367,25 @@ pub(super) fn spawn_side_and_difficulty(
             )
         }),
     );
+    spawn_choice_row(
+        panel,
+        fonts,
+        tr("Age"),
+        EraChoice::all().into_iter().map(|era| {
+            (
+                era_choice_label(era).to_string(),
+                MenuCommand::QuickEra(era),
+                era == menu.quick_era,
+            )
+        }),
+    );
+}
+
+fn era_choice_label(choice: EraChoice) -> &'static str {
+    match choice {
+        EraChoice::Fixed(era) => era.label(),
+        EraChoice::Random => tr("Random"),
+    }
 }
 
 /// A whole mission rolled from one seed: the battle, an objective, an operation name and its briefing.
@@ -372,7 +396,7 @@ pub(super) fn spawn_generated_mission(
     preview: Option<Handle<Image>>,
 ) {
     panel.spawn(fonts.heading(tr("Mission generator"), 30.0, ACCENT));
-    spawn_side_and_difficulty(panel, fonts, menu);
+    spawn_quick_choices(panel, fonts, menu);
     let level = menu.generated_mission();
     beside_preview(panel, preview, SMALL_PREVIEW, |column| {
         column.spawn(fonts.heading(&level.name, 20.0, TEXT_MAIN));

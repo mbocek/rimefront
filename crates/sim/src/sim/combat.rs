@@ -820,6 +820,7 @@ pub fn remove_destroyed(
             (None, Some(unit)) if unit.0.spec().armor == ArmorClass::Infantry => {
                 BlastSize::BulletImpact
             }
+            (None, Some(unit)) if !unit.0.burns_when_destroyed() => BlastSize::DustCloud,
             _ => BlastSize::VehicleWreck,
         };
         let scorch_radius = match (blast, building) {
@@ -840,6 +841,7 @@ pub fn remove_destroyed(
         let destruction_sound = match blast {
             BlastSize::BuildingCollapse => Some(Sound::BuildingCollapse),
             BlastSize::VehicleWreck => Some(Sound::VehicleExplosion),
+            BlastSize::DustCloud => Some(Sound::WreckFall),
             _ => None,
         };
         if let Some(sound) = destruction_sound {

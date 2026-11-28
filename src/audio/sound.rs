@@ -52,6 +52,7 @@ fn files(sound: Sound) -> &'static [&'static str] {
         Sound::BladeStrike => &["blade_strike_1", "blade_strike_2"],
         Sound::MusketShot => &["musket_shot_1", "musket_shot_2"],
         Sound::PulseShot => &["pulse_shot_1", "pulse_shot_2"],
+        Sound::WreckFall => &["wreck_fall"],
     }
 }
 
@@ -83,7 +84,7 @@ fn carry(sound: Sound) -> f32 {
     match sound {
         Sound::BulletImpact | Sound::BladeStrike => 0.15,
         Sound::BowShot => 0.4,
-        Sound::CatapultThrow => 1.2,
+        Sound::CatapultThrow | Sound::WreckFall => 1.2,
         Sound::FlameBurst | Sound::GrenadeLaunch => 0.4,
         Sound::RifleShot | Sound::MachineGunShot | Sound::MusketShot | Sound::PulseShot => 0.6,
         Sound::FlakShot | Sound::MissileLaunch | Sound::SniperShot => 1.0,
@@ -111,6 +112,7 @@ fn fury_raised_by(sound: Sound) -> f32 {
         Sound::CannonShot | Sound::HeavyCannonShot | Sound::HowitzerShot => 0.1,
         Sound::ShellExplosion => 0.08,
         Sound::VehicleExplosion | Sound::BuildingCollapse => 0.25,
+        Sound::WreckFall => 0.15,
         _ => 0.0,
     }
 }

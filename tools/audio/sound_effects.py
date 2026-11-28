@@ -517,6 +517,26 @@ def blade_strike(variant):
     return finished_effect(soft_clip(strike, 1.3), duration, reverb_seconds=0.4, reverb_wet=0.12, end_fade=0.06)
 
 
+def wreck_fall():
+    """A horse, cart or catapult going down: a heavy body hitting the ground, timber cracking, earth and splinters."""
+    rng = random.Random(2400)
+    duration = 1.6
+    length = samples(duration)
+    thump = summed(pitch_drop(95.0, 38.0, 0.06, 0.22, length),
+                   scaled(one_pole_lowpass(decaying_noise(rng, length, 0.12, kind="brown"), 260.0), 5.0))
+    fall = silence(length)
+    mix_into(fall, thump, samples(0.08), 1.0)
+    for when, loudness in ((0.06, 0.8), (0.11, 0.5), (0.19, 0.35)):
+        crack = biquad(decaying_noise(rng, samples(0.12), rng.uniform(0.008, 0.02)), "bandpass",
+                       rng.uniform(1400.0, 2600.0), 1.4)
+        mix_into(fall, scaled(crack, 2.5), samples(when), loudness)
+    earth_envelope = segments([(0.0, 0.0), (0.1, 1.0), (0.45, 0.15), (1.0, 0.0), (1.6, 0.0)], length)
+    earth = multiplied(one_pole_lowpass(brown_noise(length, rng), 500.0), earth_envelope)
+    mix_into(fall, scaled(earth, 0.6), 0, 1.0)
+    mix_into(fall, debris_shower(rng, length, 10, 0.15, 0.9, 0.18))
+    return finished_effect(soft_clip(fall, 1.4), duration, reverb_seconds=0.8, reverb_wet=0.15, end_fade=0.2)
+
+
 SOUND_EFFECTS = {
     "sfx/rifle_shot_1": lambda: rifle_shot(0),
     "sfx/rifle_shot_2": lambda: rifle_shot(1),
@@ -562,6 +582,7 @@ SOUND_EFFECTS = {
     "sfx/musket_shot_2": lambda: musket_shot(1),
     "sfx/pulse_shot_1": lambda: pulse_shot(0),
     "sfx/pulse_shot_2": lambda: pulse_shot(1),
+    "sfx/wreck_fall": wreck_fall,
 }
 
 # Every weapon and blast also has a version heard from far away; the game picks it for sounds off screen.

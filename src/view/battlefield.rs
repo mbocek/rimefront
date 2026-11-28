@@ -30,6 +30,9 @@ const WRECK_SINK_DEPTH: f32 = 1.6;
 const WRECK_TILT: std::ops::Range<f32> = 0.1..0.26;
 /// A burnt-out hull sits lower, its running gear gone.
 const WRECK_SQUASH: f32 = 0.82;
+/// A fallen horse, cart or catapult lies on its side, lifted so its body is not buried in the ground.
+const OVERTURNED_ROLL: f32 = 1.4;
+const OVERTURNED_LIFT: f32 = 0.25;
 const TURRET_FLIGHT_SECS: f32 = 0.7;
 const TURRET_THROW_DISTANCE: std::ops::Range<f32> = 2.8..3.8;
 const TURRET_THROW_HEIGHT: f32 = 3.0;
@@ -191,11 +194,29 @@ pub fn leave_wrecks(
             continue;
         }
         let ground = level.0.landscape.on_ground(loss.position);
+        let (facing, _, _) = loss.rotation.to_euler(EulerRot::YXZ);
+        let (model, paint) = models.unit(kind, loss.team);
+        if !kind.burns_when_destroyed() {
+            let side = if rng.random_bool(0.5) { 1.0 } else { -1.0 };
+            let rest_height = ground.y + OVERTURNED_LIFT;
+            commands.spawn((
+                Wreck {
+                    age: 0.0,
+                    smoke_timer: 0.0,
+                    rest_height,
+                    burns: false,
+                },
+                model,
+                paint,
+                Transform::from_xyz(ground.x, rest_height, ground.z).with_rotation(
+                    Quat::from_rotation_y(facing) * Quat::from_rotation_x(side * OVERTURNED_ROLL),
+                ),
+            ));
+            continue;
+        }
         let mut tilt =
             || rng.random_range(WRECK_TILT) * if rng.random_bool(0.5) { 1.0 } else { -1.0 };
         let slump = Quat::from_rotation_z(tilt()) * Quat::from_rotation_x(tilt());
-        let (facing, _, _) = loss.rotation.to_euler(EulerRot::YXZ);
-        let (unpainted_model, _charred_over_any_paint) = models.unit(kind, loss.team);
         commands.spawn((
             Wreck {
                 age: 0.0,
@@ -203,7 +224,7 @@ pub fn leave_wrecks(
                 rest_height: ground.y - 0.12,
                 burns: true,
             },
-            unpainted_model,
+            model,
             Transform::from_translation(ground)
                 .with_rotation(slump * Quat::from_rotation_y(facing))
                 .with_scale(Vec3::new(1.0, WRECK_SQUASH, 1.0)),
@@ -306,11 +327,11 @@ pub fn fly_thrown_turrets(
 pub fn char_wrecks(
     mut commands: Commands,
     assets: Res<BattlefieldAssets>,
-    wrecks: Query<Entity, (With<Wreck>, Without<Charred>)>,
+    wrecks: Query<(Entity, &Wreck), Without<Charred>>,
     children: Query<&Children>,
     mut parts: Query<&mut MeshMaterial3d<StandardMaterial>>,
 ) {
-    for wreck in &wrecks {
+    for (wreck, _) in wrecks.iter().filter(|(_, wreck)| wreck.burns) {
         let mut charred_any = false;
         for part in children.iter_descendants(wreck) {
             if let Ok(mut material) = parts.get_mut(part) {

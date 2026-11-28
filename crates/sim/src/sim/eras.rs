@@ -224,6 +224,11 @@ impl UnitKind {
         self.spec().era
     }
 
+    /// Engines and fuel go up in flames; horses, oxen and timber before the industrial age only fall.
+    pub fn burns_when_destroyed(self) -> bool {
+        self.era() >= Era::Industrial
+    }
+
     pub fn line(self) -> UnitLine {
         self.spec().line
     }

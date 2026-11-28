@@ -38,10 +38,11 @@ pub enum Sound {
     BladeStrike,
     MusketShot,
     PulseShot,
+    WreckFall,
 }
 
 impl Sound {
-    pub const ALL: [Sound; 34] = [
+    pub const ALL: [Sound; 35] = [
         Sound::RifleShot,
         Sound::MachineGunShot,
         Sound::CannonShot,
@@ -76,6 +77,7 @@ impl Sound {
         Sound::BladeStrike,
         Sound::MusketShot,
         Sound::PulseShot,
+        Sound::WreckFall,
     ];
 }
 
@@ -124,4 +126,5 @@ pub enum BlastSize {
     BuildingCollapse,
     DamageSmoke,
     DamageFire,
+    DustCloud,
 }

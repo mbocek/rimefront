@@ -31,6 +31,11 @@ bunker and wall.
 | Anti-aircraft | - | - | Flak Cannon | Flak Cannon | Flak Cannon |
 | Wall | Palisade | Palisade | Wall | Wall | Wall |
 
+Horses and oxen trot in a unit's `Drive` loop, the diagonal pairs of legs together, each leg its own node
+swung at the shoulder or hip (`mounts.py`). Nothing before the industrial age explodes: a horse, cart, catapult
+or field gun falls in a cloud of dust with a thud and splintering timber, and lies on its side in its side's
+colours instead of a burnt-out hull (`UnitKind::burns_when_destroyed`, `BlastSize::DustCloud`, `Sound::WreckFall`).
+
 The future's hover craft run as wheeled vehicles do. The **Project** (12 000 credits, 10 minutes to build,
 20 000 health, 200 power, Tech Center first) stands only in the future and only in a persistent world: it is what
 the world's final age races for. It guards itself against ground and air (`PROJECT_GUARD`, range 15), so a raid

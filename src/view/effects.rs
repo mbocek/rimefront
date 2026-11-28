@@ -1,3 +1,4 @@
+use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use rand::RngExt;
 
@@ -20,6 +21,7 @@ pub struct EffectAssets {
     fire_material: Handle<StandardMaterial>,
     flash_material: Handle<StandardMaterial>,
     smoke_material: Handle<StandardMaterial>,
+    dust_material: Handle<StandardMaterial>,
     sparkle_mesh: Handle<Mesh>,
     sparkle_material: Handle<StandardMaterial>,
 }
@@ -91,6 +93,12 @@ pub fn create_effect_assets(
         perceptual_roughness: 1.0,
         ..default()
     });
+    let dust_material = materials.add(StandardMaterial {
+        base_color: Color::srgba(0.56, 0.48, 0.37, 0.5),
+        alpha_mode: AlphaMode::Blend,
+        perceptual_roughness: 1.0,
+        ..default()
+    });
     let arrow_material = materials.add(StandardMaterial {
         base_color: Color::srgb(0.32, 0.22, 0.12),
         perceptual_roughness: 0.8,
@@ -114,6 +122,7 @@ pub fn create_effect_assets(
         fire_material,
         flash_material,
         smoke_material,
+        dust_material,
         sparkle_mesh: meshes.add(Sphere::new(1.0).mesh().ico(0).unwrap()),
         sparkle_material,
     });
@@ -283,6 +292,7 @@ pub fn spawn_blast(
         BlastSize::BuildingCollapse => (9, 2.6, 10, 1_500_000.0),
         BlastSize::DamageSmoke => (0, 0.55, 1, 0.0),
         BlastSize::DamageFire => (1, 0.45, 1, 0.0),
+        BlastSize::DustCloud => (0, 1.3, 6, 0.0),
     };
     let spread = scale * 0.8;
     let random_offset = |rng: &mut rand::rngs::ThreadRng, spread: f32| {
@@ -312,8 +322,13 @@ pub fn spawn_blast(
                 .with_scale(Vec3::splat(0.01)),
         ));
     }
+    let puff_material = if size == BlastSize::DustCloud {
+        effects.dust_material.clone()
+    } else {
+        effects.smoke_material.clone()
+    };
     for _ in 0..smoke_puffs {
-        commands.spawn((
+        let mut puff = commands.spawn((
             Blast {
                 age: 0.0,
                 lifetime: rng.random_range(1.2..2.6),
@@ -321,10 +336,14 @@ pub fn spawn_blast(
                 rise_speed: rng.random_range(0.8..1.8),
             },
             Mesh3d(effects.blast_mesh.clone()),
-            MeshMaterial3d(effects.smoke_material.clone()),
+            MeshMaterial3d(puff_material.clone()),
             Transform::from_translation(position + random_offset(&mut rng, spread * 1.5))
                 .with_scale(Vec3::splat(0.01)),
         ));
+        if size == BlastSize::DustCloud {
+            // Dust hangs low and thick enough that its shadow drew dark discs on the ground.
+            puff.insert(NotShadowCaster);
+        }
     }
     if light_intensity > 0.0 {
         commands.spawn((

@@ -78,18 +78,30 @@ unfinished.
 [eras.md](eras.md)): the duels take every armed fighting unit of the age. The ancient lines form a circle: spears
 stop horsemen (+59) and chariots (+64), horsemen ride down archers (+71) and catapults, archers shoot spearmen
 (+38), chariots beat archers (+29) and catapults (+47), and catapults crush massed infantry (+25 against
-spearmen, +84 against archers). With 24 matches per pairing Hard beats Normal 14:6 and 11:8 (from either base
-site), Brutal beats Hard 15:7, Easy wins 0 of 24 against Normal; a match takes 8-11 minutes.
+spearmen, +84 against archers). With 96 matches per pairing Hard beats Normal 76:18 and 81:15 (as challenger and
+as defender), Brutal beats Hard 76:19, Easy wins 1 of 96 against Normal; a match takes 8-11 minutes.
+
+### Attack waves before the modern age
+
+Hard differs from Normal by 30 % more income and a first wave of eight instead of six. Measured apart, 96
+matches each against Normal: the income alone wins in every age (73:22 in the industrial one), but the bigger
+waves alone won only in the modern age (75:15) and the future (61:23); they lost in antiquity (19:48) and the
+industrial age (24:67) and came out even with gunpowder (47:42). Easy's small waves of four beat Normal 63:29
+in the age of gunpowder. So before the modern age every difficulty attacks with Normal's waves and differs only
+in income and how often it thinks (`Difficulty::attacking_in`), except Easy in antiquity, where its small waves
+are what keeps it below Normal (with Normal's waves it held Normal 49:43). The modern age and the future keep
+their waves, so modern battles are unchanged. Two lessons from it: a pairing of 24 matches swung a mirror match
+from 9:11 to 19:5 between ages, so difficulty orders are now judged on 96, and the industrial "out of order"
+found on 24 was real at 96 (Hard against Normal 40:51 and 42:50).
 
 ## The age of gunpowder
 
 `--era gunpowder`, 24 matches per pairing: musketeers stop cuirassiers (+58), cuirassiers ride down bombardiers
 (+18), dragoons (+38) and field guns (+43), bombardiers scatter musketeers (+53), and field guns shell musketeers
 (+50) and bombardiers (+73). The dragoon is the weakest in a stand-up fight, as the scout is in the modern age;
-it is fast and beats bombardiers. Hard beats Normal 17:5 and 18:6 (from either base site), Brutal beats Hard
-22:2, but Easy holds Normal 12:11: its smaller first wave of four comes early, and in this age an early raid on
-the ore wagons pays (a probe of four matches showed the beaten Normal side with one ore wagon). A match takes
-8-11 minutes.
+it is fast and beats bombardiers. With 96 matches per pairing and Normal's waves for every difficulty, Hard
+beats Normal 74:22 and 69:25 (as challenger and as defender), Brutal beats Hard 71:22 and Easy wins 4 of 96
+against Normal; with its own early waves of four Easy had held Normal 12:11. A match takes 7-9 minutes.
 
 ## The industrial age
 
@@ -97,16 +109,16 @@ the ore wagons pays (a probe of four matches showed the beaten Normal side with 
 armoured cars, mortars break fusiliers (+68), the armoured car hunts infantry and mortars (+46, +65), the
 landship beats cars, mortars and siege guns, and the siege gun shells everything on the ground but the
 landship. Biplanes only fight aircraft; the bomber is the counter to the landship and siege gun and loses to
-biplanes and flak. **The difficulties are out of order in this age**: Hard against Normal comes out even over
-both base sites (15:7 as challenger, 7:16 as defender) and Brutal loses to Hard 8:14, while Easy wins none of
-24. Fewer bombs, weaker mortars and splitting waves or not did not change it; it is left open for play.
+biplanes and flak. With Normal's waves for every difficulty (see above), 96 matches per pairing: Hard beats
+Normal 73:22 and 69:25, Brutal beats Hard 72:19, Easy wins 8 of 96 against Normal. With their own waves Hard
+had come out even with Normal (40:51, 42:50) and Brutal with Hard (45:47).
 
 ## The future
 
 `--era future`, 24 matches per pairing: exo troopers beat lancers (+89), lancers beat hover tanks (+38) and rail
 cannons (+27), hover bikes beat troopers (+74), lancers and rail cannons, the hover tank beats troopers, bikes and
-rail cannons, and the rail cannon shells troopers (+57). The interceptor only fights aircraft. Hard beats Normal
-20:2 and 18:1 (from either base site), Easy wins 5 of 23 against Normal.
+rail cannons, and the rail cannon shells troopers (+57). The interceptor only fights aircraft. With 96 matches
+per pairing Hard beats Normal 61:21 and 69:13, Brutal beats Hard 59:29, Easy wins 19 of 96 against Normal.
 
 ## Commander personalities
 

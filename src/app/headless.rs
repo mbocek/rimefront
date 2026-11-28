@@ -365,10 +365,11 @@ impl Battle {
         difficulty: Difficulty,
         personality: Personality,
     ) {
+        let era = self.world().resource::<Production>().era();
         self.world()
             .resource_mut::<AiCommanders>()
             .0
-            .push(AiCommander::new(team, base, difficulty).with_personality(personality));
+            .push(AiCommander::new(team, base, difficulty, era).with_personality(personality));
     }
 
     /// Gives a command as a player of `team` would; it is carried out on a later tick.

@@ -1290,10 +1290,11 @@ impl WorldHost {
             return;
         };
         let world = self.app.world_mut();
+        let era = world.resource::<Production>().era();
         world
             .resource_mut::<AiCommanders>()
             .0
-            .push(AiCommander::new(team, computer_site, difficulty));
+            .push(AiCommander::new(team, computer_site, difficulty, era));
         world.resource_mut::<Economies>().of_mut(team).income_rate = difficulty.income_rate();
         self.computer_sides.insert(team, computer_site);
         self.paint(team, None);

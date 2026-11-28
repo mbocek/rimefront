@@ -123,8 +123,19 @@ impl Difficulty {
         }
     }
 
-    pub fn first_wave_size(self) -> usize {
-        match self {
+    /// Before the modern age a bigger first wave lost Hard more matches than it won, so there the
+    /// difficulties attack as Normal does and differ in income; Easy keeps its small waves in antiquity,
+    /// where they are what keeps it below Normal (docs/balance.md).
+    fn attacking_in(self, era: Era) -> Difficulty {
+        match (self, era) {
+            (Difficulty::Easy, Era::Antiquity) => self,
+            (_, era) if era < Era::Modern => Difficulty::Normal,
+            _ => self,
+        }
+    }
+
+    pub fn first_wave_size(self, era: Era) -> usize {
+        match self.attacking_in(era) {
             Difficulty::Easy => 4,
             Difficulty::Normal => 6,
             Difficulty::Hard => 8,
@@ -133,8 +144,8 @@ impl Difficulty {
     }
 
     /// How many more units each attack wave brings than the one before.
-    pub fn wave_growth(self) -> usize {
-        match self {
+    pub fn wave_growth(self, era: Era) -> usize {
+        match self.attacking_in(era) {
             Difficulty::Easy | Difficulty::Normal | Difficulty::Hard => 2,
             Difficulty::Brutal => 3,
         }
@@ -682,6 +693,18 @@ impl SkirmishOptions {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn difficulties_attack_as_normal_before_the_modern_age_but_easy_in_antiquity() {
+        let first_waves = |era| Difficulty::ALL.map(|difficulty| difficulty.first_wave_size(era));
+        assert_eq!(first_waves(Era::Modern), [4, 6, 8, 9]);
+        assert_eq!(first_waves(Era::Future), [4, 6, 8, 9]);
+        assert_eq!(first_waves(Era::Industrial), [6, 6, 6, 6]);
+        assert_eq!(first_waves(Era::Gunpowder), [6, 6, 6, 6]);
+        assert_eq!(first_waves(Era::Antiquity), [4, 6, 6, 6]);
+        assert_eq!(Difficulty::Brutal.wave_growth(Era::Industrial), 2);
+        assert_eq!(Difficulty::Brutal.wave_growth(Era::Modern), 3);
+    }
 
     #[test]
     fn every_campaign_level_is_playable() {

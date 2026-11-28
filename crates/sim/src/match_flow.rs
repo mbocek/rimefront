@@ -292,7 +292,7 @@ pub fn deploy_level_forces(
         economy.income_rate = enemy.difficulty.income_rate();
         if rules.enemy_ai {
             commanders.0.push(
-                AiCommander::new(team, enemy.force.site.origin(), enemy.difficulty)
+                AiCommander::new(team, enemy.force.site.origin(), enemy.difficulty, level.era)
                     .with_personality(enemy.personality),
             );
         }

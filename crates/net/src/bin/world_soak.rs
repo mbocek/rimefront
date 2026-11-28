@@ -27,6 +27,7 @@ use rimefront_sim::sim::ai::{AiCommander, AiCommanders};
 use rimefront_sim::sim::catalog::{BuildingKind, Team};
 use rimefront_sim::sim::components::{Building, Unit};
 use rimefront_sim::sim::eras::{AgeSchedule, Era};
+use rimefront_sim::sim::production::Production;
 use rimefront_sim::sim::sides::side_stands;
 use rimefront_sim::world::map::{CrystalVisual, map_bounds, world_to_cell};
 
@@ -150,7 +151,8 @@ impl SoakPlayer {
             self.bytes += encode(&message).map_or(0, |bytes| bytes.len());
             if let Message::Entered { team, .. } = message {
                 self.team = Some(team);
-                let commander = AiCommander::new(team, IVec2::ZERO, self.difficulty)
+                let era = host.world().resource::<Production>().era();
+                let commander = AiCommander::new(team, IVec2::ZERO, self.difficulty, era)
                     .with_personality(self.personality);
                 take_over_side(host, commander);
             }

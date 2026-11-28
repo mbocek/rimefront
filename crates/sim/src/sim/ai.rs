@@ -13,7 +13,7 @@ use crate::sim::components::*;
 use crate::sim::determinism::{SimId, SimulationRng, in_simulation_order};
 use crate::sim::economy::Economies;
 use crate::sim::engineers::{EngineerJob, EngineerTask};
-use crate::sim::eras::{DefenceLine, UnitLine};
+use crate::sim::eras::{DefenceLine, Era, UnitLine};
 use crate::sim::fog::FogOfWar;
 use crate::sim::intel::Intel;
 use crate::sim::movement::order_move;
@@ -97,14 +97,14 @@ pub struct AiCommander {
 }
 
 impl AiCommander {
-    pub fn new(team: Team, base: IVec2, difficulty: Difficulty) -> Self {
+    pub fn new(team: Team, base: IVec2, difficulty: Difficulty, era: Era) -> Self {
         Self {
             team,
             base,
             difficulty,
             personality: Personality::Balanced,
             think_timer: difficulty.think_interval_secs(),
-            wave_size: difficulty.first_wave_size(),
+            wave_size: difficulty.first_wave_size(era),
             secs_since_enemy_army_seen: 0.0,
             scout: None,
             sightings: Sightings::default(),
@@ -115,8 +115,7 @@ impl AiCommander {
     pub fn with_personality(mut self, personality: Personality) -> Self {
         self.personality = personality;
         self.wave_size = self
-            .difficulty
-            .first_wave_size()
+            .wave_size
             .saturating_add_signed(first_wave_change(personality))
             .max(MIN_FIRST_WAVE);
         self
@@ -370,7 +369,15 @@ pub fn command_enemies(
             intel: &intel,
             claimed_sites: claimed_sites(&starting_sites),
         };
-        direct_army(ai, &knowledge, &map, &buildings, &mut army, &mut commands);
+        direct_army(
+            ai,
+            &knowledge,
+            &map,
+            production.era(),
+            &buildings,
+            &mut army,
+            &mut commands,
+        );
     }
 }
 
@@ -888,6 +895,7 @@ fn direct_army(
     ai: &mut AiCommander,
     knowledge: &Knowledge,
     map: &GameMap,
+    era: Era,
     buildings: &Query<(&Building, &Team)>,
     army: &mut Query<ArmyUnit>,
     commands: &mut Commands,
@@ -1014,7 +1022,7 @@ fn direct_army(
     }
     seats.fill_from(commands, &mut waiting_at_home);
     if let Some(objective) = assault_objective {
-        launch_a_wave_when_ready(ai, waiting_at_home, map, home, objective);
+        launch_a_wave_when_ready(ai, waiting_at_home, map, era, home, objective);
     }
 }
 
@@ -1157,6 +1165,7 @@ fn launch_a_wave_when_ready(
     ai: &mut AiCommander,
     waiting_at_home: Vec<WaitingUnit>,
     map: &GameMap,
+    era: Era,
     home: Vec3,
     objective: Vec3,
 ) {
@@ -1185,7 +1194,7 @@ fn launch_a_wave_when_ready(
             None => send(orders, objective),
         }
     }
-    let growth = ai.difficulty.wave_growth() + wave_growth_bonus(ai.personality);
+    let growth = ai.difficulty.wave_growth(era) + wave_growth_bonus(ai.personality);
     ai.wave_size = (ai.wave_size + growth).min(MAX_WAVE_SIZE);
 }
 

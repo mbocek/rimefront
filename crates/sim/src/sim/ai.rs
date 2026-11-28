@@ -86,6 +86,10 @@ pub struct AiCommander {
     wave_size: usize,
     #[serde(default)]
     secs_since_enemy_army_seen: f32,
+    #[serde(default = "long_ago")]
+    secs_in_command: f32,
+    #[serde(default = "long_ago")]
+    secs_since_last_wave: f32,
     #[serde(skip)]
     scout: Option<Entity>,
     #[serde(default)]
@@ -106,6 +110,8 @@ impl AiCommander {
             think_timer: difficulty.think_interval_secs(),
             wave_size: difficulty.first_wave_size(era),
             secs_since_enemy_army_seen: 0.0,
+            secs_in_command: 0.0,
+            secs_since_last_wave: 0.0,
             scout: None,
             sightings: Sightings::default(),
             planned_vehicle: None,
@@ -123,6 +129,11 @@ impl AiCommander {
 }
 
 const MIN_FIRST_WAVE: usize = 3;
+
+/// A game saved before commanders kept these clocks is well past any quiet opening or pause.
+fn long_ago() -> f32 {
+    f32::MAX
+}
 
 /// The fastest way to an army and its first strike, with defences left for later.
 const RUSHER_PLAN: [BuildingKind; 16] = [
@@ -352,6 +363,25 @@ pub fn command_enemies(
             .iter()
             .filter(|(_, unit, team, ..)| **team == ai.team && unit.0.is_harvester())
             .count();
+        let base_positions: Vec<Vec3> = buildings
+            .iter()
+            .filter(|(_, owner)| **owner == ai.team)
+            .map(|(building, _)| footprint_center(building.origin, building.kind.spec().footprint))
+            .collect();
+        let fighters_at_home = army
+            .iter()
+            .filter(|(_, unit, team, transform, ..)| {
+                **team == ai.team
+                    && fights(unit.0)
+                    && base_positions
+                        .iter()
+                        .any(|base| base.distance(transform.translation) < BASE_DEFENSE_RADIUS)
+            })
+            .count();
+        let army_full = ai
+            .difficulty
+            .army_at_home_limit(ai.wave_size)
+            .is_some_and(|limit| fighters_at_home >= limit);
         train_units(
             &mut rng,
             ai,
@@ -360,6 +390,7 @@ pub fn command_enemies(
             &owned,
             harvesters,
             saving_for,
+            army_full,
         );
         if saving_for.is_none() {
             pursue_research(ai.team, &mut production, &mut economies, &owned);
@@ -792,6 +823,7 @@ fn train_units(
     owned: &[BuildingKind],
     harvesters: usize,
     saving_for: Option<i32>,
+    army_full: bool,
 ) {
     let (team, sightings, personality) = (ai.team, &ai.sightings, ai.personality);
     let refineries = owned
@@ -823,7 +855,7 @@ fn train_units(
         let wants_harvester = refineries > 0 && harvesters < refineries * HARVESTERS_PER_REFINERY;
         if let Some(harvester) = harvester.filter(|_| wants_harvester) {
             let _ = production.enqueue(economies, team, BuildItem::Unit(harvester), owned);
-        } else {
+        } else if !army_full {
             let planned = ai.planned_vehicle.take().filter(|&kind| allowed(kind));
             if let Some(kind) = planned.or_else(|| {
                 let mix = mix_for(personality, &VEHICLE_MIX, production);
@@ -840,6 +872,7 @@ fn train_units(
     let saved_for_vehicle = ai.planned_vehicle.map_or(0, |kind| kind.spec().cost);
     let infantry_queue = production.lane(team, Lane::Infantry).queue.len();
     if infantry_queue < 2
+        && !army_full
         && let Some(kind) = pick_weighted(
             rng,
             &mix_for(personality, &INFANTRY_MIX, production),
@@ -948,6 +981,10 @@ fn direct_army(
     } else {
         ai.secs_since_enemy_army_seen += ai.difficulty.think_interval_secs();
     }
+    ai.secs_in_command += ai.difficulty.think_interval_secs();
+    ai.secs_since_last_wave += ai.difficulty.think_interval_secs();
+    let may_attack = ai.secs_in_command >= ai.difficulty.first_attack_after_secs()
+        && ai.secs_since_last_wave >= ai.difficulty.secs_between_waves();
     let scout_alive = ai.scout.is_some_and(|scout| army.contains(scout));
     let needs_scout = known_objective.is_none() && !scout_alive;
 
@@ -1017,11 +1054,11 @@ fn direct_army(
     if needs_scout && let Some(site) = search_site() {
         send_out_a_scout(ai, &mut waiting_at_home, site);
     }
-    if let Some(prey) = prey {
+    if let Some(prey) = prey.filter(|_| may_attack) {
         raid(&mut waiting_at_home, prey);
     }
     seats.fill_from(commands, &mut waiting_at_home);
-    if let Some(objective) = assault_objective {
+    if let Some(objective) = assault_objective.filter(|_| may_attack) {
         launch_a_wave_when_ready(ai, waiting_at_home, map, era, home, objective);
     }
 }
@@ -1176,6 +1213,11 @@ fn launch_a_wave_when_ready(
     if !wave_ready && !finish_them_off {
         return;
     }
+    let mut waiting_at_home = waiting_at_home;
+    if ai.difficulty.army_at_home_limit(ai.wave_size).is_some() {
+        waiting_at_home.truncate(ai.wave_size);
+    }
+    ai.secs_since_last_wave = 0.0;
     let melee = waiting_at_home
         .iter()
         .filter(|(_, kind, _)| fights_hand_to_hand(*kind))

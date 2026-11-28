@@ -230,10 +230,20 @@ fn a_watchtower_is_rebuilt_as_a_gun_turret() {
 
 #[test]
 fn the_computer_fields_an_ancient_army_and_promotes_it_when_the_age_turns() {
-    let mut battle = ancient_battle(true, true);
+    let level = SkirmishOptions {
+        era: Era::Antiquity,
+        difficulty: Difficulty::Hard,
+        ..default()
+    }
+    .to_level();
+    let mut battle = Battle::new(BattleSetup {
+        enemy_ai: true,
+        starting_forces: true,
+        level: Some(level),
+    });
     battle.run_for(240.0);
     let before = eras_of(&mut battle, Team::Crimson);
-    assert!(before.len() >= 5, "the computer built no army: {before:?}");
+    assert!(before.len() > 5, "the computer built no army: {before:?}");
     assert!(
         before.iter().all(|&era| era == Era::Antiquity),
         "{before:?}"

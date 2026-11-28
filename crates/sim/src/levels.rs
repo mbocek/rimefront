@@ -143,6 +143,35 @@ impl Difficulty {
         }
     }
 
+    /// How long a commander leaves the other sides alone at the start, so a player still learning the game
+    /// gets to build a base before the first wave.
+    pub fn first_attack_after_secs(self) -> f32 {
+        match self {
+            Difficulty::Easy => 240.0,
+            Difficulty::Normal => 180.0,
+            Difficulty::Hard | Difficulty::Brutal => 0.0,
+        }
+    }
+
+    /// The least time between two attack waves, so a player gets to rebuild after holding one.
+    pub fn secs_between_waves(self) -> f32 {
+        match self {
+            Difficulty::Easy => 120.0,
+            Difficulty::Normal => 75.0,
+            Difficulty::Hard | Difficulty::Brutal => 0.0,
+        }
+    }
+
+    /// The most fighting units Easy and Normal gather at home, a few beyond the next wave, so a quiet opening
+    /// or a pause between waves does not end in one huge wave; `None` for no limit.
+    pub fn army_at_home_limit(self, wave_size: usize) -> Option<usize> {
+        match self {
+            Difficulty::Easy => Some(wave_size + 1),
+            Difficulty::Normal => Some(wave_size + 2),
+            Difficulty::Hard | Difficulty::Brutal => None,
+        }
+    }
+
     /// How many more units each attack wave brings than the one before; Easy and Normal grow slowly so a
     /// player who is still learning gets to hold the later waves.
     pub fn wave_growth(self, era: Era) -> usize {
@@ -156,8 +185,8 @@ impl Difficulty {
     /// Multiplier on the credits a harvester delivers.
     pub fn income_rate(self) -> f32 {
         match self {
-            Difficulty::Easy => 0.75,
-            Difficulty::Normal => 0.85,
+            Difficulty::Easy => 0.55,
+            Difficulty::Normal => 0.7,
             Difficulty::Hard => 1.3,
             Difficulty::Brutal => 1.6,
         }

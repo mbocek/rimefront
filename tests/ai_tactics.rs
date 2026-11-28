@@ -8,14 +8,19 @@ use rimefront::sim::components::{Building, Health, Order, Orders, Unit};
 use rimefront::sim::engineers::EngineerTask;
 use rimefront::world::map::{footprint_center, world_to_cell};
 
+/// Hard, since Easy and Normal leave the player alone for the first minutes and these tactics come later.
 fn fogless_match() -> Battle {
+    let mut level = LevelDefinition {
+        fog_of_war: false,
+        ..LevelDefinition::default()
+    };
+    for enemy in &mut level.enemies {
+        enemy.difficulty = Difficulty::Hard;
+    }
     Battle::new(BattleSetup {
         enemy_ai: true,
         starting_forces: true,
-        level: Some(LevelDefinition {
-            fog_of_war: false,
-            ..LevelDefinition::default()
-        }),
+        level: Some(level),
     })
 }
 
@@ -141,7 +146,7 @@ const CRIMSON_BASE: IVec2 = IVec2::new(40, 12);
 fn computer_scouts_raid_a_harvester_they_can_see() {
     let mut battle = fogless_sandbox();
     battle.construct(BuildingKind::CommandCenter, Team::Crimson, CRIMSON_BASE);
-    battle.add_ai(Team::Crimson, CRIMSON_BASE, Difficulty::Normal);
+    battle.add_ai(Team::Crimson, CRIMSON_BASE, Difficulty::Hard);
     for offset in 0..3 {
         battle.spawn_unit(
             UnitKind::Scout,
@@ -164,7 +169,7 @@ fn a_big_wave_splits_to_come_from_two_sides() {
     let mut battle = fogless_sandbox();
     battle.construct(BuildingKind::CommandCenter, Team::Crimson, CRIMSON_BASE);
     battle.construct(BuildingKind::PowerPlant, Team::Azure, IVec2::new(12, 50));
-    battle.add_ai(Team::Crimson, CRIMSON_BASE, Difficulty::Normal);
+    battle.add_ai(Team::Crimson, CRIMSON_BASE, Difficulty::Hard);
     let wave: Vec<Entity> = (0..8)
         .map(|index| {
             let cell = CRIMSON_BASE + IVec2::new(-4 - index % 4, 4 + index / 4);

@@ -189,9 +189,11 @@ const PERSONALITY_PAIRINGS: [Pairing; 4] = [
     style_against_balanced(Personality::AirPower),
 ];
 
-const PAIRINGS: [Pairing; 6] = [
+const PAIRINGS: [Pairing; 8] = [
     pairing(Difficulty::Normal, Difficulty::Normal, true),
+    pairing(Difficulty::Hard, Difficulty::Easy, true),
     pairing(Difficulty::Hard, Difficulty::Normal, true),
+    pairing(Difficulty::Hard, Difficulty::Hard, true),
     pairing(Difficulty::Normal, Difficulty::Hard, true),
     pairing(Difficulty::Easy, Difficulty::Normal, true),
     pairing(Difficulty::Brutal, Difficulty::Hard, true),

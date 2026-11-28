@@ -11,7 +11,7 @@ cargo run --release --bin balance -- --matches 40 --personalities   # each comma
 - **Equal-cost duels:** $3000 of one unit type attack-moves into $3000 of another, on both sides of the river.
   The score is the row's remaining army value minus the column's (+100 = the row wins untouched).
 - **AI against AI:** the computer plays the Coalition side too. With fog of war, Normal plays a mirror, then
-  Hard and Easy challenge Normal and Brutal challenges Hard; a last mirror without fog shows what scouting changes. Sides alternate every
+  Hard and Easy challenge Normal, Hard challenges Easy and itself, and Brutal challenges Hard; a last mirror without fog shows what scouting changes. Sides alternate every
   match, so a favoured base site shows up in its own column.
 - **Unit ledger:** how many of each unit the AIs built and lost, and the damage they dealt per credit spent.
 
@@ -96,15 +96,25 @@ found on 24 was real at 96 (Hard against Normal 40:51 and 42:50).
 
 ### A gentler Normal
 
-Normal is meant to be the difficulty a player still learning the game can beat, so it gets 85 % of the income
-(Easy 75 %, Hard 130 %) and its waves, like Easy's, grow by one unit each instead of two; Hard and Brutal keep
-theirs. Against a player who only sits in their base, the Balanced commander Normal plays now wins in 8.5
-minutes on average over six maps instead of 7.9 (`tests/personalities.rs`). 48 matches per pairing with fog,
-Hard against Normal as challenger and as defender: antiquity 39:9 and 33:15, gunpowder 30:18 and 39:8,
-industrial 40:8 and 39:9, modern 41:5 and 44:4, future 37:7 and 37:2; Easy won 5, 5, 10, 8 and 10 of 48 against
-Normal. Two other ways were tried and dropped: thinking every 1.5 s instead of 1 s made several maps lost in
-2.5 minutes instead of 8, and keeping the peace for the first four minutes only let the commander gather one
-big wave that beat a passive player in 5.3 minutes.
+Normal is meant to be the difficulty a player still learning the game can beat. Easy and Normal (Hard and
+Brutal are unchanged):
+
+- leave the other sides alone at the start, Normal for 3 minutes and Easy for 4, and wait at least 75 s
+  (Easy 120 s) between waves (`Difficulty::first_attack_after_secs`, `secs_between_waves`);
+- send a wave of the size they planned and gather at most two more units at home (Easy one), so the quiet
+  time does not end in one big wave (`army_at_home_limit`);
+- grow their waves by one unit each instead of two, and earn 70 % (Easy 55 %) of the income.
+
+Head-to-head pairings of AI commanders reward waiting: the side that attacks later defends with turrets at
+home and wins, so Easy beat Normal there. What a player meets is better measured by one challenger against
+each difficulty, so the tournament also plays Hard against Easy and against Hard. Hard's wins in 48 matches
+with fog, against Easy / Normal / Hard: antiquity 35 / 30 / 21, gunpowder 48 / 39 / 21, industrial 41 / 31 /
+23, modern 39 / 39 / 18, future 34 / 23 / 24. In the future Hard's early waves break on Normal's laser
+turrets and Normal holds it as well as another Hard does. A player who only sits in the base
+(`tests/personalities.rs`) is now beaten sooner, in about 4.5 minutes instead of 8, because the first wave
+comes later with tanks in it instead of the opening riflemen; a player who builds in the quiet three minutes
+meets it with a base. Thinking every 1.5 s instead of 1 s was tried and dropped: it lost several maps in 2.5
+minutes.
 
 ## The age of gunpowder
 

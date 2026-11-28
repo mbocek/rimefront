@@ -180,5 +180,6 @@ Empty `available_*` lists allow everything. `"tutorial": true` shows the step-by
 completes as soon as the player does it, and the panel can be hidden. In every level a field tip explains
 mines, research and camouflage the first time the player selects an engineer, owns a Tech Center or meets a
 sniper; each shows once and is remembered in the settings. Difficulty (Easy, Normal, Hard, Brutal) changes how fast the AI
-thinks, the size of its first attack wave (4 / 6 / 8 / 9), how fast its waves grow and its income (75 % / 100 % /
-130 % / 160 %).
+thinks, the size of its first attack wave (4 / 6 / 8 / 9), how fast its waves grow and its income (55 % / 70 % /
+130 % / 160 %). Easy and Normal also leave the player alone for the first 4 / 3 minutes and pause between waves
+(see [balance.md](balance.md#a-gentler-normal)).

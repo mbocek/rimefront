@@ -265,6 +265,37 @@ pub fn game_data_directory() -> PathBuf {
     data_directories().join(GAME_DIRECTORY)
 }
 
+const CRASH_LOG_FILE: &str = "crash.log";
+
+/// A crash also goes to `crash.log` in the game's data directory, with its backtrace, since a game started from
+/// the desktop has no terminal to print it to.
+pub fn log_crashes() {
+    let print_to_terminal = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        print_to_terminal(panic);
+        let report = format!(
+            "{} {}\n{panic}\n{}\n",
+            env!("CARGO_PKG_VERSION"),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |since| since.as_secs()),
+            std::backtrace::Backtrace::force_capture(),
+        );
+        let path = game_data_directory().join(CRASH_LOG_FILE);
+        let written = std::fs::create_dir_all(game_data_directory()).and_then(|()| {
+            use std::io::Write;
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&path)?
+                .write_all(report.as_bytes())
+        });
+        if written.is_ok() {
+            eprintln!("The crash was written to {}", path.display());
+        }
+    }));
+}
+
 /// The first time the renamed game starts, the settings, saves, replays, levels and worlds kept under its old
 /// name move to the new one, so nobody loses them.
 pub fn bring_over_data_from_before_the_rename() {

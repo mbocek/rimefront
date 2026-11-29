@@ -36,6 +36,7 @@ fn gpu_settings() -> WgpuSettings {
 }
 
 fn main() {
+    rimefront::app::settings::log_crashes();
     rimefront::app::settings::bring_over_data_from_before_the_rename();
     let mut app = App::new();
     app.add_plugins(

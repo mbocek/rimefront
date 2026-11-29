@@ -1,12 +1,14 @@
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::sim::catalog::{ArmorClass, ProjectileStyle, Team, UnitKind, WeaponSpec};
+use crate::sim::catalog::{ArmorClass, ProjectileStyle, ShotLook, Team, UnitKind, WeaponSpec};
 use crate::sim::combat::{DamageSource, Shot, Targets, fire_projectile, surface_distance};
 use crate::sim::components::Mobile;
 use crate::sim::cues::BlastCue;
 use crate::sim::cues::Sound;
 use crate::sim::determinism::SimulationRng;
+use crate::sim::eras::Era;
+use crate::sim::production::Production;
 use crate::world::map::cell_center;
 
 pub const MINE_COST: i32 = 100;
@@ -21,6 +23,7 @@ const MINE_BLAST: WeaponSpec = WeaponSpec {
     projectile_speed: 100.0,
     splash_radius: 1.8,
     style: ProjectileStyle::ArtilleryShell,
+    look: ShotLook::Shell,
     versus_infantry: 1.0,
     versus_vehicle: 1.0,
     versus_structure: 0.3,
@@ -64,14 +67,27 @@ pub fn bury(commands: &mut Commands, mine: Mine) {
     commands.spawn((mine, Transform::from_translation(cell_center(mine.cell))));
 }
 
+/// A mine goes off the way its age would make one: a buried stone trap throwing up earth in antiquity, powder
+/// and explosive until the future, a charged cell in it. It strikes the same in every age.
+pub fn mine_blast_of(era: Era) -> WeaponSpec {
+    let look = match era {
+        Era::Antiquity => ShotLook::Boulder,
+        Era::Gunpowder | Era::Industrial | Era::Modern => ShotLook::Shell,
+        Era::Future => ShotLook::EnergyLance,
+    };
+    WeaponSpec { look, ..MINE_BLAST }
+}
+
 pub fn detonate_mines(
     mut commands: Commands,
     mut rng: ResMut<SimulationRng>,
     time: Res<Time>,
     mut blasts: MessageWriter<BlastCue>,
     targets: Res<Targets>,
+    production: Res<Production>,
     mut mines: Query<(Entity, &mut Mine, &Transform)>,
 ) {
+    let blast = mine_blast_of(production.era());
     let mut in_simulation_order: Vec<_> = mines.iter_mut().collect();
     in_simulation_order.sort_by_key(|(_, mine, _)| (mine.cell.y, mine.cell.x));
     for (entity, mut mine, transform) in in_simulation_order {
@@ -96,7 +112,7 @@ pub fn detonate_mines(
             source: DamageSource::Unit(UnitKind::Engineer),
             shooter: entity,
             muzzle: position + Vec3::Y * 0.2,
-            weapon: MINE_BLAST,
+            weapon: blast,
         };
         fire_projectile(&mut commands, &mut rng, &mut blasts, shot, victim);
         commands.entity(entity).despawn();

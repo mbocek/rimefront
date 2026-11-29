@@ -7,7 +7,6 @@ use crate::audio::hearing::{ear_compensation, hear};
 use crate::audio::sound::EARS_AT;
 use crate::sim::catalog::UnitKind;
 use crate::sim::components::{Building, HarvestState, Harvester, Mobile, Unit};
-use crate::sim::eras::Era;
 use crate::sim::structures::Repairing;
 use crate::view::camera::RtsCamera;
 use crate::view::local_view::LocalView;
@@ -20,6 +19,8 @@ pub enum Noise {
     WheeledEngines,
     Rotors,
     JetEngines,
+    PropellerEngines,
+    HoverDrives,
     Footsteps,
     Hooves,
     Harvesting,
@@ -27,11 +28,13 @@ pub enum Noise {
 }
 
 impl Noise {
-    const ALL: [Noise; 8] = [
+    const ALL: [Noise; 10] = [
         Noise::TrackedEngines,
         Noise::WheeledEngines,
         Noise::Rotors,
         Noise::JetEngines,
+        Noise::PropellerEngines,
+        Noise::HoverDrives,
         Noise::Footsteps,
         Noise::Hooves,
         Noise::Harvesting,
@@ -44,6 +47,8 @@ impl Noise {
             Noise::WheeledEngines => "loop_wheeled_engines",
             Noise::Rotors => "loop_rotors",
             Noise::JetEngines => "loop_jet_engines",
+            Noise::PropellerEngines => "loop_propeller_engines",
+            Noise::HoverDrives => "loop_hover_drives",
             Noise::Footsteps => "loop_footsteps",
             Noise::Hooves => "loop_hooves",
             Noise::Harvesting => "loop_harvesting",
@@ -58,6 +63,8 @@ impl Noise {
             Noise::WheeledEngines => 0.25,
             Noise::Rotors => 0.3,
             Noise::JetEngines => 0.3,
+            Noise::PropellerEngines => 0.3,
+            Noise::HoverDrives => 0.3,
             Noise::Footsteps => 0.4,
             Noise::Hooves => 0.4,
             Noise::Harvesting => 0.2,
@@ -68,7 +75,7 @@ impl Noise {
     /// How many screen widths beyond the edge of the view it is still heard.
     fn carry(self) -> f32 {
         match self {
-            Noise::Rotors | Noise::JetEngines => 0.5,
+            Noise::Rotors | Noise::JetEngines | Noise::PropellerEngines => 0.5,
             Noise::TrackedEngines => 0.3,
             _ => 0.15,
         }
@@ -81,14 +88,20 @@ pub fn noise_of_unit(kind: UnitKind, moving: bool, harvesting: bool) -> Option<(
     match kind {
         _ if harvesting => Some((Noise::Harvesting, 1.0)),
         UnitKind::Gunship => Some((Noise::Rotors, if moving { 1.0 } else { HOVERING_ROTORS })),
-        UnitKind::Bomber | UnitKind::Fighter => {
-            Some((Noise::JetEngines, if moving { 1.0 } else { IDLING_ENGINE }))
-        }
-        UnitKind::Scout | UnitKind::MissileTruck | UnitKind::TroopCarrier => {
-            engine(Noise::WheeledEngines)
-        }
+        UnitKind::Biplane | UnitKind::BiplaneBomber => engine(Noise::PropellerEngines),
+        UnitKind::Bomber | UnitKind::Fighter | UnitKind::Interceptor => engine(Noise::JetEngines),
+        UnitKind::Scout
+        | UnitKind::MissileTruck
+        | UnitKind::TroopCarrier
+        | UnitKind::ArmouredCar
+        | UnitKind::Lorry => engine(Noise::WheeledEngines),
+        UnitKind::HoverBike
+        | UnitKind::HoverTank
+        | UnitKind::HoverCarrier
+        | UnitKind::HarvestDrone
+        | UnitKind::RailCannon => engine(Noise::HoverDrives),
         _ if UnitKind::INFANTRY.contains(&kind) => moving.then_some((Noise::Footsteps, 1.0)),
-        _ if kind.era() == Era::Antiquity => moving.then_some((Noise::Hooves, 1.0)),
+        _ if !kind.burns_when_destroyed() => moving.then_some((Noise::Hooves, 1.0)),
         _ => engine(Noise::TrackedEngines),
     }
 }

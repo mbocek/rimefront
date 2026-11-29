@@ -104,6 +104,7 @@ def announcement(phrase, language):
 UNIT_SPEAKERS = {
     "infantry": ("50", "165", "+m3"),
     "vehicle": ("28", "150", "+m1"),
+    "cavalry": ("40", "160", "+m2"),
     "aircraft": ("62", "175", "+m5"),
 }
 
@@ -128,6 +129,16 @@ UNIT_REPLIES = {
     },
     ("vehicle", "attack"): {
         "en": ("Target acquired.", "Firing!"), "sk": ("Cieľ zameraný.", "Páľ!"), "cs": ("Cíl zaměřen.", "Pal!"),
+    },
+    ("cavalry", "select"): {
+        "en": ("At your command.", "Ready, sir."), "sk": ("Na váš rozkaz.", "Pripravení, pane."),
+        "cs": ("Na váš rozkaz.", "Připraveni, pane."),
+    },
+    ("cavalry", "move"): {
+        "en": ("Forward!", "Moving out."), "sk": ("Vpred!", "Vyrážame."), "cs": ("Vpřed!", "Vyrážíme."),
+    },
+    ("cavalry", "attack"): {
+        "en": ("Charge!", "At them!"), "sk": ("Do útoku!", "Na nich!"), "cs": ("Do útoku!", "Na ně!"),
     },
     ("aircraft", "select"): {
         "en": ("Airborne.", "Pilot here."), "sk": ("Vo vzduchu.", "Pilot počúva."), "cs": ("Ve vzduchu.", "Pilot poslouchá."),

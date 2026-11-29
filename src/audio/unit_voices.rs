@@ -22,17 +22,26 @@ const QUIET_BETWEEN_REPLIES_SECS: f32 = 0.9;
 pub enum Speaker {
     Infantry,
     Vehicle,
+    /// Riders, drivers and gun crews of the ages before engines.
+    Cavalry,
     Aircraft,
 }
 
 impl Speaker {
-    const ALL: [Speaker; 3] = [Speaker::Infantry, Speaker::Vehicle, Speaker::Aircraft];
+    const ALL: [Speaker; 4] = [
+        Speaker::Infantry,
+        Speaker::Vehicle,
+        Speaker::Cavalry,
+        Speaker::Aircraft,
+    ];
 
     pub fn of(kind: UnitKind) -> Speaker {
         if kind.flies() {
             Speaker::Aircraft
         } else if UnitKind::INFANTRY.contains(&kind) {
             Speaker::Infantry
+        } else if !kind.burns_when_destroyed() {
+            Speaker::Cavalry
         } else {
             Speaker::Vehicle
         }
@@ -42,6 +51,7 @@ impl Speaker {
         match self {
             Speaker::Infantry => "infantry",
             Speaker::Vehicle => "vehicle",
+            Speaker::Cavalry => "cavalry",
             Speaker::Aircraft => "aircraft",
         }
     }

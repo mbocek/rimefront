@@ -7,8 +7,8 @@ from dsp import (
     rms, samples, saw, scaled, silence, soft_limit,
 )
 from instruments import (
-    bass_voice, bell_voice, brass_voice, crash_cymbal, hi_hat, kick_drum, lead_voice, pad_voice, pluck_voice,
-    snare_drum, timpani, war_drum,
+    bass_voice, bell_voice, brass_voice, crash_cymbal, fife_voice, flute_voice, frame_drum, hi_hat, kick_drum,
+    lead_voice, lyre_voice, pad_voice, pluck_voice, snare_drum, timpani, tuba_voice, war_drum,
 )
 
 PEAK_CEILING_DBFS = -2.0
@@ -319,6 +319,178 @@ def battle_one_arrangement():
     return arrangement
 
 
+
+# The ages play the first battle theme's motif over its chords, each in the instruments and rhythm of its time.
+AGE_SECTIONS = [
+    ("intro", BATTLE_ONE_MAIN), ("motif", BATTLE_ONE_MAIN), ("bridge", BATTLE_ONE_BRIDGE),
+    ("motif_high", BATTLE_ONE_MAIN), ("breakdown", BATTLE_ONE_MAIN), ("finale", BATTLE_ONE_MAIN),
+]
+DRONE_VOICINGS = {chord: (root, root[:-1] + str(int(root[-1]) + 1)) for chord, root in {
+    "Dm": "D3", "Bb": "Bb2", "Gm": "G2", "A": "A2", "C": "C3", "Eb": "Eb3",
+}.items()}
+OOM_PAH = ((0, 0), (8, 7))
+WALKING_FIFTHS = ((0, 0), (4, 7), (8, 12), (12, 7))
+SLOW_ROOTS = ((0, 0), (8, 0))
+
+
+@dataclass
+class AgeBand:
+    """How an age plays the motif: tempo, the voices of its stems and the patterns of its drums."""
+    tempo_bpm: int
+    seed: int
+    lead: object
+    lead_transpose: int
+    bass: object
+    bass_figure: tuple
+    bass_transpose: int
+    pad_voicings: dict
+    pad_voice: object
+    arp: object
+    arp_steps_per_note: int
+    drums: dict
+    lead_echo_level: float = 0.2
+    reverb_seconds: float = 1.8
+
+
+def lyre_arp(note, seconds):
+    return lyre_voice(note, seconds)
+
+
+def harpsichord_arp(note, seconds):
+    return pluck_voice(note, seconds, decay=0.12)
+
+
+def string_pad(note, seconds):
+    return pad_voice(note, seconds, cutoff=1100.0, attack=0.5, release=1.0, detune_cents=6.0)
+
+
+def drone_pad(note, seconds):
+    return pad_voice(note, seconds, cutoff=700.0, attack=0.8, release=1.2, detune_cents=4.0)
+
+
+def wide_pad(note, seconds):
+    return pad_voice(note, seconds, cutoff=2600.0, attack=0.2, release=1.2, detune_cents=14.0)
+
+
+def low_lyre(note, seconds):
+    return lyre_voice(note, seconds, decay=0.45)
+
+
+def age_bands():
+    return {
+        "antiquity": AgeBand(
+            tempo_bpm=104, seed=2101, lead=flute_voice, lead_transpose=0, bass=low_lyre,
+            bass_figure=SLOW_ROOTS, bass_transpose=12, pad_voicings=DRONE_VOICINGS, pad_voice=drone_pad,
+            arp=lyre_arp, arp_steps_per_note=2, reverb_seconds=2.4,
+            drums={"main": [("low", "X.....x.X..x....", 1.0), ("high", "...x..x....x.xx.", 0.7)],
+                   "intro": [("low", "X.......X.......", 1.0)],
+                   "bridge": [("low", "X..x..X..x..X...", 0.9), ("high", "......x.......x.", 0.6)]},
+        ),
+        "gunpowder": AgeBand(
+            tempo_bpm=112, seed=2201, lead=fife_voice, lead_transpose=12, bass=tuba_voice,
+            bass_figure=WALKING_FIFTHS, bass_transpose=0, pad_voicings=BATTLE_ONE_VOICINGS, pad_voice=string_pad,
+            arp=harpsichord_arp, arp_steps_per_note=2, lead_echo_level=0.0,
+            drums={"main": [("bass", "X.......X.......", 1.0), ("snare", "x.xxX.x.x.xxX.x.", 0.8)],
+                   "intro": [("snare", "X.xxX.xxX.xxXxxx", 0.7)],
+                   "bridge": [("bass", "X...X...X...X...", 0.9), ("snare", "....X.......X.xx", 0.7)]},
+        ),
+        "industrial": AgeBand(
+            tempo_bpm=120, seed=2301, lead=brass_voice, lead_transpose=0, bass=tuba_voice,
+            bass_figure=OOM_PAH, bass_transpose=0, pad_voicings=BATTLE_ONE_VOICINGS, pad_voice=string_pad,
+            arp=harpsichord_arp, arp_steps_per_note=1, lead_echo_level=0.0,
+            drums={"main": [("bass", "X.......X.......", 1.0), ("snare", "....X.x.....X.xx", 0.8),
+                            ("cymbal", "....x.......x...", 0.35)],
+                   "intro": [("bass", "X...X...X...X...", 0.9), ("snare", "............XxXx", 0.6)],
+                   "bridge": [("bass", "X.....x.X.......", 0.9), ("snare", "....X.......X...", 0.8)]},
+        ),
+        "future": AgeBand(
+            tempo_bpm=136, seed=2401, lead=lead_voice, lead_transpose=0, bass=bass_voice,
+            bass_figure=BATTLE_ONE_GALLOP, bass_transpose=0, pad_voicings=BATTLE_ONE_VOICINGS, pad_voice=wide_pad,
+            arp=pluck_voice, arp_steps_per_note=1, lead_echo_level=0.35,
+            drums={"main": [("bass", "X...X...X...X...", 1.0), ("snare", "....X.......X...", 0.9),
+                            ("hats", "..x...x...x...x.", 0.6)],
+                   "intro": [("bass", "X...X...X...X...", 0.9), ("hats", "xxxxxxxxxxxxxxxx", 0.4)],
+                   "bridge": [("bass", "X.....x...X.....", 0.9), ("hats", "x.x.x.x.x.x.x.x.", 0.5)]},
+        ),
+    }
+
+
+def age_drum_kit(age, rng):
+    """The hit each drum part of `age` plays; parts an age lacks are silent."""
+    if age == "antiquity":
+        return {"low": lambda: frame_drum(rng.randrange(3), 95.0, 0.3),
+                "high": lambda: frame_drum(rng.randrange(3), 210.0, 0.12)}
+    if age in ("gunpowder", "industrial"):
+        return {"bass": lambda: war_drum(rng.randrange(3), 70.0, 0.3),
+                "snare": lambda: snare_drum(rng.randrange(4), 230.0, 0.1),
+                "cymbal": lambda: crash_cymbal(1, 0.4)}
+    return {"bass": lambda: kick_drum(rng.randrange(4)),
+            "snare": lambda: snare_drum(rng.randrange(4)),
+            "hats": lambda: hi_hat(rng.randrange(4))}
+
+
+def age_battle(age):
+    band = age_bands()[age]
+    return lambda: age_arrangement(age, band).render(reverb_seconds=band.reverb_seconds, target_rms_dbfs=-15.9)
+
+
+def age_battle_calm(age):
+    band = age_bands()[age]
+    return lambda: age_arrangement(age, band).render(reverb_seconds=band.reverb_seconds,
+                                                     target_rms_dbfs=CALM_RMS_DBFS, only=CALM_STEMS)
+
+
+def age_arrangement(age, band):
+    arrangement = Arrangement(tempo_bpm=band.tempo_bpm, total_beats=len(AGE_SECTIONS) * 8 * 4, looping=True,
+                              seed=band.seed)
+    rng = arrangement.rng
+    arrangement.add_stem("drums", gain=0.55, reverb_send=0.18)
+    arrangement.add_stem("bass", gain=0.36)
+    arrangement.add_stem("pad", gain=0.21, reverb_send=0.35)
+    arrangement.add_stem("lead", gain=0.38, pan=0.08, reverb_send=0.3, echo_beats=0.75, echo_feedback=0.3,
+                         echo_level=band.lead_echo_level)
+    arrangement.add_stem("arp", gain=0.2, pan=-0.35, reverb_send=0.25, echo_beats=0.75, echo_feedback=0.3,
+                         echo_level=band.lead_echo_level)
+    kit = age_drum_kit(age, rng)
+    step_seconds = round(arrangement.beats_to_seconds(1.0 / STEPS_PER_BEAT) * 3.5, 3)
+    for index, (section, progression) in enumerate(AGE_SECTIONS):
+        first_bar = index * 8
+        place_pads(arrangement, "pad", first_bar, progression, band.pad_voicings, voice=band.pad_voice,
+                   gain=1.2 if section == "breakdown" else 1.0)
+        for bar, chord in enumerate(progression):
+            root = midi(BATTLE_ONE_ROOTS[chord]) + band.bass_transpose
+            for step, interval in band.bass_figure:
+                beat = (first_bar + bar) * 4 + step / STEPS_PER_BEAT
+                arrangement.place("bass", band.bass(root + interval, step_seconds), beat, arrangement.humanized(1.0, 0.04))
+        if section in ("motif", "finale"):
+            place_melody(arrangement, "lead", first_bar * 4, BATTLE_ONE_MOTIF, band.lead, transpose=band.lead_transpose)
+        elif section == "motif_high":
+            place_melody(arrangement, "lead", first_bar * 4, BATTLE_ONE_MOTIF, band.lead, transpose=band.lead_transpose + 12,
+                         gain=0.7)
+        elif section == "bridge":
+            place_melody(arrangement, "lead", first_bar * 4, BATTLE_ONE_BRIDGE_MOTIF, band.lead,
+                         transpose=band.lead_transpose - 12)
+        if section in ("intro", "motif_high", "breakdown", "finale"):
+            place_age_arpeggio(arrangement, first_bar, progression, band)
+        if section == "breakdown":
+            continue
+        parts = band.drums["intro" if section == "intro" else "bridge" if section == "bridge" else "main"]
+        for bar in range(8):
+            for part, pattern, gain in parts:
+                place_pattern(arrangement, "drums", first_bar + bar, pattern, kit[part], gain)
+    return arrangement
+
+
+def place_age_arpeggio(arrangement, first_bar, progression, band):
+    note_beats = band.arp_steps_per_note / STEPS_PER_BEAT
+    order = (0, 1, 2, 3, 2, 1, 2, 3)
+    for bar, chord in enumerate(progression):
+        notes = [midi(n) + 12 for n in BATTLE_ONE_VOICINGS[chord]]
+        for index in range(int(4 / note_beats)):
+            signal = band.arp(notes[order[index % len(order)]], round(arrangement.beats_to_seconds(note_beats), 3))
+            arrangement.place("arp", signal, (first_bar + bar) * 4 + index * note_beats, arrangement.humanized(1.0, 0.1))
+
+
 BATTLE_TWO_VOICINGS = {
     "Cm": ("G3", "C4", "Eb4"),
     "Db": ("Ab3", "Db4", "F4"),
@@ -592,6 +764,8 @@ MUSIC = {
     "music/battle_1_calm": battle_one_calm,
     "music/battle_2": battle_two,
     "music/battle_2_calm": battle_two_calm,
+    **{f"music/battle_{age}": age_battle(age) for age in ("antiquity", "gunpowder", "industrial", "future")},
+    **{f"music/battle_{age}_calm": age_battle_calm(age) for age in ("antiquity", "gunpowder", "industrial", "future")},
     "music/victory": victory_sting,
     "music/defeat": defeat_sting,
 }

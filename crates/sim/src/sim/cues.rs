@@ -39,10 +39,26 @@ pub enum Sound {
     MusketShot,
     PulseShot,
     WreckFall,
+    ArrowHit,
+    BoulderImpact,
+    EnergyImpact,
+    EnergyBlast,
+    LaserShot,
+    LanceShot,
+    RailShot,
+    BoltRifleShot,
+    VintageMachineGun,
+    BombDrop,
+    GrenadeToss,
+    FallenWarrior,
+    FallenSoldier,
+    FallenExoTrooper,
+    TimberCollapse,
+    PowerDown,
 }
 
 impl Sound {
-    pub const ALL: [Sound; 35] = [
+    pub const ALL: [Sound; 51] = [
         Sound::RifleShot,
         Sound::MachineGunShot,
         Sound::CannonShot,
@@ -78,6 +94,22 @@ impl Sound {
         Sound::MusketShot,
         Sound::PulseShot,
         Sound::WreckFall,
+        Sound::ArrowHit,
+        Sound::BoulderImpact,
+        Sound::EnergyImpact,
+        Sound::EnergyBlast,
+        Sound::LaserShot,
+        Sound::LanceShot,
+        Sound::RailShot,
+        Sound::BoltRifleShot,
+        Sound::VintageMachineGun,
+        Sound::BombDrop,
+        Sound::GrenadeToss,
+        Sound::FallenWarrior,
+        Sound::FallenSoldier,
+        Sound::FallenExoTrooper,
+        Sound::TimberCollapse,
+        Sound::PowerDown,
     ];
 }
 
@@ -127,4 +159,29 @@ pub enum BlastSize {
     DamageSmoke,
     DamageFire,
     DustCloud,
+    PowderSmoke,
+    DustPuff,
+    RockImpact,
+    EnergyImpact,
+    EnergyBurst,
+    RubbleCollapse,
+}
+
+impl BlastSize {
+    pub const ALL: [BlastSize; 14] = [
+        BlastSize::MuzzleFlash,
+        BlastSize::BulletImpact,
+        BlastSize::ShellImpact,
+        BlastSize::VehicleWreck,
+        BlastSize::BuildingCollapse,
+        BlastSize::DamageSmoke,
+        BlastSize::DamageFire,
+        BlastSize::DustCloud,
+        BlastSize::PowderSmoke,
+        BlastSize::DustPuff,
+        BlastSize::RockImpact,
+        BlastSize::EnergyImpact,
+        BlastSize::EnergyBurst,
+        BlastSize::RubbleCollapse,
+    ];
 }

@@ -2,6 +2,7 @@ use bevy::prelude::*;
 use rand::RngExt;
 
 use crate::app::settings::GameSettings;
+use crate::missions::levels::ActiveLevel;
 use crate::sim::catalog::ArmorClass;
 use crate::sim::combat::{DamageDealt, Targets};
 use crate::sim::components::{BodyRadius, Health, Unit};
@@ -158,11 +159,12 @@ pub fn float_damage_numbers(
 }
 
 /// Damaged structures and machines smoke, and burn once they are close to destruction; soldiers and animals
-/// only bleed health.
+/// only bleed health, and structures of timber and stone before the industrial age only smoke.
 pub fn emit_damage_smoke(
     mut commands: Commands,
     time: Res<Time>,
     effects: Res<EffectAssets>,
+    level: Res<ActiveLevel>,
     view: crate::view::local_view::LocalView,
     mut damaged: Query<(
         Entity,
@@ -193,7 +195,8 @@ pub fn emit_damage_smoke(
         if smoke.cooldown > 0.0 {
             continue;
         }
-        let burning = fraction < BURNING_BELOW;
+        let can_burn = unit.is_some() || level.0.era.is_industrial();
+        let burning = can_burn && fraction < BURNING_BELOW;
         smoke.cooldown = if burning {
             FIRE_INTERVAL_SECS
         } else {

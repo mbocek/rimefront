@@ -157,6 +157,34 @@ def jet_engines():
     return seamless(*stereo(mono, rng, hiss), seconds)
 
 
+def propeller_engines():
+    """Biplanes overhead: a rotary engine's uneven, buzzing beat and the propeller thrumming through the air."""
+    rng = random.Random(7360)
+    seconds = 3.0
+    length = rendered_length(seconds)
+    engine = diesel(rng, length, 58.0, 0.45)
+    buzz = one_pole_lowpass(multiplied(saw(116.0, length), wobble(rng, length, 1.2, 0.08)), 1400.0)
+    thrum = multiplied(one_pole_lowpass(pink_noise(length, rng), 500.0),
+                       [0.6 + 0.4 * x for x in sine(29.0, length)])
+    mono = summed(scaled(engine, 0.8), scaled(buzz, 0.25), scaled(thrum, 0.8))
+    return seamless(*stereo(mono, rng), seconds)
+
+
+def hover_drives():
+    """Machines floating on fields: a deep pulsing hum, the whine of their drives and air rushing beneath."""
+    rng = random.Random(7370)
+    seconds = 3.0
+    length = rendered_length(seconds)
+    hum = multiplied(summed(sine(55.0, length), scaled(sine(110.0, length), 0.5), scaled(sine(165.0, length), 0.2)),
+                     [0.75 + 0.25 * x for x in sine(3.0, length)])
+    whine = multiplied(summed(scaled(sine(1760.0, length), 0.05), scaled(sine(2630.0, length), 0.025)),
+                       wobble(rng, length, 0.6, 0.15))
+    air = one_pole_lowpass(biquad(pink_noise(length, rng), "highpass", 150.0), 1600.0)
+    air = multiplied(air, wobble(rng, length, 0.9, 0.3))
+    mono = summed(scaled(hum, 0.9), whine, scaled(air, 0.35))
+    return seamless(*stereo(mono, rng), seconds)
+
+
 def footstep(rng):
     """A boot landing on dirt and gravel: a dull thud and a few grains crunching."""
     length = samples(0.09)
@@ -296,6 +324,8 @@ BATTLE_NOISE = {
     "sfx/loop_wheeled_engines": wheeled_engines,
     "sfx/loop_rotors": rotors,
     "sfx/loop_jet_engines": jet_engines,
+    "sfx/loop_propeller_engines": propeller_engines,
+    "sfx/loop_hover_drives": hover_drives,
     "sfx/loop_footsteps": footsteps,
     "sfx/loop_hooves": hooves,
     "sfx/loop_harvesting": harvesting,

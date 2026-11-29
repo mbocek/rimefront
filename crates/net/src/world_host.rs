@@ -147,7 +147,7 @@ impl Default for AbsenceRules {
 /// everything they carry, the kinds of units, structures, sounds and news included. A world lets in only a
 /// game of the same protocol, whatever either's version, since the game only mirrors the world's battle.
 /// `fixtures/world_protocol.txt` changes with it; see docs/compatibility.md.
-pub const WORLD_PROTOCOL: u32 = 9;
+pub const WORLD_PROTOCOL: u32 = 10;
 
 /// Why a game speaking `protocol` cannot enter this world; `None` when it can.
 fn protocol_refusal(protocol: u32) -> Option<&'static str> {
@@ -1471,7 +1471,7 @@ mod tests {
     use crate::world_view::{Thing, WorldMirror, things_in_view};
     use bevy::ecs::system::SystemState;
     use rimefront_sim::SIMULATION_TICK;
-    use rimefront_sim::sim::catalog::ProjectileStyle;
+    use rimefront_sim::sim::catalog::ShotLook;
     use rimefront_sim::sim::catalog::{BuildingKind, UnitKind};
     use rimefront_sim::sim::components::Building;
     use rimefront_sim::sim::components::HarvestState;
@@ -1639,7 +1639,7 @@ mod tests {
         assert!(
             effects
                 .iter()
-                .any(|effect| matches!(effect, Effect::Shot(shot) if shot.style == ProjectileStyle::Shell)),
+                .any(|effect| matches!(effect, Effect::Shot(shot) if shot.look == ShotLook::Shell)),
             "no shell shown"
         );
         assert!(

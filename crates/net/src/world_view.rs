@@ -4,9 +4,7 @@ use bevy::ecs::message::MessageCursor;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use rimefront_sim::sim::catalog::{
-    BuildingKind, Diplomacy, ProjectileStyle, SideColor, Team, UnitKind,
-};
+use rimefront_sim::sim::catalog::{BuildingKind, Diplomacy, ShotLook, SideColor, Team, UnitKind};
 use rimefront_sim::sim::combat::{DamageSource, Destroyed, Projectile, Targets};
 use rimefront_sim::sim::components::{Building, HarvestState, Harvester, Health, Unit};
 use rimefront_sim::sim::cues::{BlastCue, BlastSize, Sound, SoundCue};
@@ -180,7 +178,7 @@ fn tick_secs() -> f32 {
 /// A shot as it left the muzzle: enough to show its flight, not to land it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct Shot {
-    pub style: ProjectileStyle,
+    pub look: ShotLook,
     pub start: Spot,
     pub end: Spot,
     arc_height: i32,
@@ -258,9 +256,9 @@ impl WorldEffects {
             if self.flying.contains(&id) {
                 continue;
             }
-            let (start, end, arc_height, style, duration) = projectile.flight();
+            let (start, end, arc_height, look, duration) = projectile.flight();
             effects.push(Effect::Shot(Shot {
-                style,
+                look,
                 start: Spot::at(start),
                 end: Spot::at(end),
                 arc_height: (arc_height * POSITION_STEPS).round() as i32,
@@ -813,14 +811,14 @@ mod tests {
             hidden: vec![SimId(5)],
             effects: vec![
                 Effect::Shot(Shot {
-                    style: ProjectileStyle::ArtilleryShell,
+                    look: ShotLook::ALL[ShotLook::ALL.len() - 1],
                     start: Spot::at(Vec3::ONE),
                     end: Spot::at(Vec3::NEG_ONE),
                     arc_height: 250,
                     millis: 1_200,
                 }),
                 Effect::Blast {
-                    size: BlastSize::BuildingCollapse,
+                    size: BlastSize::RubbleCollapse,
                     at: Spot::at(Vec3::X),
                 },
                 Effect::Sound {
@@ -907,10 +905,12 @@ mod tests {
     /// sample, one message a line.
     fn protocol_record() -> String {
         let mut record = format!(
-            "protocol {WORLD_PROTOCOL}\nunits {} structures {} sounds {} upgrades {} stances {}\n",
+            "protocol {WORLD_PROTOCOL}\nunits {} structures {} sounds {} looks {} blasts {} upgrades {} stances {}\n",
             UnitKind::ALL.len(),
             1 + BuildingKind::CONSTRUCTIBLE.len() + BuildingKind::NEUTRAL_SITES.len(),
             Sound::ALL.len(),
+            ShotLook::ALL.len(),
+            BlastSize::ALL.len(),
             Upgrade::ALL.len(),
             Stance::ALL.len(),
         );

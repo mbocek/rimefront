@@ -66,6 +66,11 @@ const CAPTURE_DESTROY_VAR: &str = "RIMEFRONT_CAPTURE_DESTROY";
 /// `RIMEFRONT_CAPTURE_AGE=Modern` turns the battle to that age two seconds in and has the player promote
 /// everything they own, to show the age turning.
 const CAPTURE_AGE_VAR: &str = "RIMEFRONT_CAPTURE_AGE";
+/// `RIMEFRONT_CAPTURE_FIREFIGHT=Future` fights the battle in that age and, two seconds in, sets two armies of
+/// every armed unit of the age against each other on either side of `RIMEFRONT_CAPTURE_FOCUS_CELL`.
+const CAPTURE_FIREFIGHT_VAR: &str = "RIMEFRONT_CAPTURE_FIREFIGHT";
+const FIREFIGHT_SQUAD: i32 = 3;
+const FIREFIGHT_HALF_GAP_CELLS: i32 = 4;
 /// `RIMEFRONT_CAPTURE_SCENE_ONLY=1` hides the interface, for pictures such as the main menu's backdrop.
 const CAPTURE_SCENE_ONLY_VAR: &str = "RIMEFRONT_CAPTURE_SCENE_ONLY";
 const LOAD_AFTER_SECS: f32 = 1.5;
@@ -145,6 +150,7 @@ impl Plugin for CapturePlugin {
                 claim_requested_sites,
                 destroy_own_vehicles.run_if(|| std::env::var_os(CAPTURE_DESTROY_VAR).is_some()),
                 turn_the_age_and_promote.run_if(|| std::env::var_os(CAPTURE_AGE_VAR).is_some()),
+                start_firefight.run_if(|| std::env::var_os(CAPTURE_FIREFIGHT_VAR).is_some()),
             )
                 .run_if(in_state(GameState::Playing)),
         );
@@ -414,6 +420,45 @@ fn turn_the_age_and_promote(
         .map(|(&id, _)| id)
         .collect();
     issuer.issue(crate::sim::player_commands::PlayerCommand::Promote { ids });
+}
+
+fn start_firefight(
+    mut commands: Commands,
+    mut done: Local<bool>,
+    clock: Res<crate::app::match_flow::MatchClock>,
+    focus: Option<Res<CaptureFocus>>,
+    mut level: ResMut<ActiveLevel>,
+) {
+    let Some(era) = std::env::var(CAPTURE_FIREFIGHT_VAR)
+        .ok()
+        .and_then(|name| crate::sim::eras::Era::named(&name))
+    else {
+        return;
+    };
+    if level.0.era != era {
+        level.0.era = era;
+    }
+    if *done || clock.elapsed_secs < 2.0 {
+        return;
+    }
+    *done = true;
+    let centre = focus.map_or(IVec2::new(40, 40), |focus| focus.0);
+    let armed = crate::sim::catalog::UnitKind::ALL
+        .into_iter()
+        .filter(|kind| kind.era() == era && kind.spec().weapon.is_some());
+    for (row, kind) in armed.enumerate() {
+        for (team, side) in [(Team::Azure, -1), (Team::Crimson, 1)] {
+            for k in 0..FIREFIGHT_SQUAD {
+                let cell = centre
+                    + IVec2::new(
+                        side * (FIREFIGHT_HALF_GAP_CELLS + row as i32 % 3),
+                        row as i32 * 2 - 8 + k,
+                    );
+                let facing = if side < 0 { 0.0 } else { std::f32::consts::PI };
+                crate::sim::spawn::spawn_unit(&mut commands, kind, team, cell_center(cell), facing);
+            }
+        }
+    }
 }
 
 fn destroy_own_vehicles(

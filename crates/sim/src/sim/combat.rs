@@ -6,12 +6,13 @@ use bevy::prelude::*;
 use rand::RngExt;
 
 use crate::sim::catalog::{
-    ArmorClass, BuildingKind, Diplomacy, ProjectileStyle, Team, UnitKind, WeaponSpec,
+    ArmorClass, BuildingKind, Diplomacy, ProjectileStyle, ShotLook, Team, UnitKind, WeaponSpec,
 };
 use crate::sim::components::*;
 use crate::sim::cues::{BlastCue, BlastSize};
 use crate::sim::cues::{Sound, SoundCue};
 use crate::sim::determinism::{SimId, SimulationRng, in_simulation_order};
+use crate::sim::eras::Era;
 use crate::sim::intel::Intel;
 use crate::sim::movement::order_move;
 use crate::sim::neutral_sites::spawn_unclaimed_site;
@@ -202,17 +203,17 @@ pub struct Projectile {
 }
 
 impl Projectile {
-    pub fn style(&self) -> ProjectileStyle {
-        self.weapon.style
+    pub fn look(&self) -> ShotLook {
+        self.weapon.look
     }
 
-    /// Start, end, arc height, style and flight time: enough to show the shot again in a replay.
-    pub fn flight(&self) -> (Vec3, Vec3, f32, ProjectileStyle, f32) {
+    /// Start, end, arc height, look and flight time: enough to show the shot again in a replay.
+    pub fn flight(&self) -> (Vec3, Vec3, f32, ShotLook, f32) {
         (
             self.start,
             self.end,
             self.arc_height,
-            self.weapon.style,
+            self.weapon.look,
             self.duration,
         )
     }
@@ -559,17 +560,11 @@ pub(crate) fn fire_projectile(
     if weapon.style == ProjectileStyle::Arrow {
         arc_height = muzzle.distance(end) * ARROW_ARC_PER_METER;
     }
-
-    let flash_size = if matches!(
-        weapon.style,
-        ProjectileStyle::Shell | ProjectileStyle::ArtilleryShell | ProjectileStyle::Missile
-    ) {
-        1.0
-    } else {
-        0.0
-    };
-    if flash_size > 0.0 {
-        blasts.write(BlastCue::at(muzzle, BlastSize::MuzzleFlash));
+    if flies_straight(weapon.look) {
+        arc_height = 0.0;
+    }
+    if let Some(flash) = muzzle_blast(weapon.look) {
+        blasts.write(BlastCue::at(muzzle, flash));
     }
     commands.spawn((
         Projectile {
@@ -638,8 +633,8 @@ pub fn fly_projectiles(
             &production,
         );
         let impact = projectile.end;
-        let style = projectile.weapon.style;
-        blasts.write(BlastCue::at(impact, impact_blast(style)));
+        let look = projectile.weapon.look;
+        blasts.write(BlastCue::at(impact, impact_blast(look)));
         let scorch_radius = scorch_radius(&projectile.weapon);
         if scorch_radius > 0.0 {
             impacts.write(Impact {
@@ -647,7 +642,9 @@ pub fn fly_projectiles(
                 scorch_radius,
             });
         }
-        cues.write(SoundCue::at(impact_sound(style), impact));
+        if let Some(sound) = impact_sound(look) {
+            cues.write(SoundCue::at(sound, impact));
+        }
     }
 }
 
@@ -701,20 +698,42 @@ fn deal_impact_damage(
     }
 }
 
-fn impact_blast(style: ProjectileStyle) -> BlastSize {
-    match style {
-        ProjectileStyle::Bullet
-        | ProjectileStyle::Flame
-        | ProjectileStyle::Arrow
-        | ProjectileStyle::Strike => BlastSize::BulletImpact,
-        ProjectileStyle::Shell
-        | ProjectileStyle::ArtilleryShell
-        | ProjectileStyle::Missile
-        | ProjectileStyle::Boulder => BlastSize::ShellImpact,
+/// Energy needs no arc to carry it: a lance or a rail slug flies as straight as a laser.
+fn flies_straight(look: ShotLook) -> bool {
+    matches!(look, ShotLook::RailSlug | ShotLook::EnergyLance)
+}
+
+fn muzzle_blast(look: ShotLook) -> Option<BlastSize> {
+    match look {
+        ShotLook::Shell | ShotLook::Rocket | ShotLook::RailSlug => Some(BlastSize::MuzzleFlash),
+        ShotLook::MusketBall => Some(BlastSize::PowderSmoke),
+        ShotLook::Tracer
+        | ShotLook::Flame
+        | ShotLook::Arrow
+        | ShotLook::Boulder
+        | ShotLook::Blade
+        | ShotLook::Bomb
+        | ShotLook::PulseBolt
+        | ShotLook::LaserBeam
+        | ShotLook::EnergyLance => None,
+    }
+}
+
+fn impact_blast(look: ShotLook) -> BlastSize {
+    match look {
+        ShotLook::Tracer | ShotLook::Flame => BlastSize::BulletImpact,
+        ShotLook::Arrow | ShotLook::Blade | ShotLook::MusketBall => BlastSize::DustPuff,
+        ShotLook::Boulder => BlastSize::RockImpact,
+        ShotLook::Shell | ShotLook::Rocket | ShotLook::Bomb => BlastSize::ShellImpact,
+        ShotLook::PulseBolt | ShotLook::LaserBeam => BlastSize::EnergyImpact,
+        ShotLook::RailSlug | ShotLook::EnergyLance => BlastSize::EnergyBurst,
     }
 }
 
 fn scorch_radius(weapon: &WeaponSpec) -> f32 {
+    if weapon.look == ShotLook::Boulder {
+        return 0.0;
+    }
     match weapon.style {
         ProjectileStyle::Bullet | ProjectileStyle::Arrow | ProjectileStyle::Strike => 0.0,
         ProjectileStyle::Shell | ProjectileStyle::Missile | ProjectileStyle::Flame => {
@@ -726,16 +745,16 @@ fn scorch_radius(weapon: &WeaponSpec) -> f32 {
     }
 }
 
-fn impact_sound(style: ProjectileStyle) -> Sound {
-    match style {
-        ProjectileStyle::Bullet
-        | ProjectileStyle::Flame
-        | ProjectileStyle::Arrow
-        | ProjectileStyle::Strike => Sound::BulletImpact,
-        ProjectileStyle::Shell
-        | ProjectileStyle::ArtilleryShell
-        | ProjectileStyle::Missile
-        | ProjectileStyle::Boulder => Sound::ShellExplosion,
+/// `None` for a blade: the blow is heard as it is struck.
+fn impact_sound(look: ShotLook) -> Option<Sound> {
+    match look {
+        ShotLook::Tracer | ShotLook::Flame | ShotLook::MusketBall => Some(Sound::BulletImpact),
+        ShotLook::Arrow => Some(Sound::ArrowHit),
+        ShotLook::Boulder => Some(Sound::BoulderImpact),
+        ShotLook::Blade => None,
+        ShotLook::Shell | ShotLook::Rocket | ShotLook::Bomb => Some(Sound::ShellExplosion),
+        ShotLook::PulseBolt | ShotLook::LaserBeam => Some(Sound::EnergyImpact),
+        ShotLook::RailSlug | ShotLook::EnergyLance => Some(Sound::EnergyBlast),
     }
 }
 
@@ -772,7 +791,16 @@ fn apply_damage(
     }
 }
 
+fn fall_of(era: Era) -> Sound {
+    match era {
+        Era::Antiquity | Era::Gunpowder => Sound::FallenWarrior,
+        Era::Industrial | Era::Modern => Sound::FallenSoldier,
+        Era::Future => Sound::FallenExoTrooper,
+    }
+}
+
 pub fn remove_destroyed(
+    production: Res<Production>,
     mut cues: MessageWriter<SoundCue>,
     mut losses: MessageWriter<Destroyed>,
     mut impacts: MessageWriter<Impact>,
@@ -815,10 +843,14 @@ pub fn remove_destroyed(
                     let (kind, origin) = (building.kind, building.origin);
                     spawn_unclaimed_site(&mut commands, &mut map, kind, origin);
                 }
-                BlastSize::BuildingCollapse
+                if production.era().is_industrial() {
+                    BlastSize::BuildingCollapse
+                } else {
+                    BlastSize::RubbleCollapse
+                }
             }
             (None, Some(unit)) if unit.0.spec().armor == ArmorClass::Infantry => {
-                BlastSize::BulletImpact
+                BlastSize::DustPuff
             }
             (None, Some(unit)) if !unit.0.burns_when_destroyed() => BlastSize::DustCloud,
             _ => BlastSize::VehicleWreck,
@@ -838,10 +870,12 @@ pub fn remove_destroyed(
                 scorch_radius,
             });
         }
-        let destruction_sound = match blast {
-            BlastSize::BuildingCollapse => Some(Sound::BuildingCollapse),
-            BlastSize::VehicleWreck => Some(Sound::VehicleExplosion),
-            BlastSize::DustCloud => Some(Sound::WreckFall),
+        let destruction_sound = match (blast, unit) {
+            (BlastSize::BuildingCollapse, _) => Some(Sound::BuildingCollapse),
+            (BlastSize::RubbleCollapse, _) => Some(Sound::TimberCollapse),
+            (BlastSize::VehicleWreck, _) => Some(Sound::VehicleExplosion),
+            (BlastSize::DustCloud, _) => Some(Sound::WreckFall),
+            (BlastSize::DustPuff, Some(unit)) => Some(fall_of(unit.0.era())),
             _ => None,
         };
         if let Some(sound) = destruction_sound {

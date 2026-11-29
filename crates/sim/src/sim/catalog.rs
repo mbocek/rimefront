@@ -354,6 +354,44 @@ pub enum ProjectileStyle {
     Strike,
 }
 
+/// What a shot looks like in flight and where it lands, and what that sounds like; its flight and damage
+/// follow `ProjectileStyle`. Worlds send it by position, so new looks go at the end; replays code it through
+/// `SHOT_LOOKS` in `src/app/replay.rs`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum ShotLook {
+    Tracer,
+    Shell,
+    Rocket,
+    Flame,
+    Arrow,
+    Boulder,
+    Blade,
+    MusketBall,
+    Bomb,
+    PulseBolt,
+    LaserBeam,
+    RailSlug,
+    EnergyLance,
+}
+
+impl ShotLook {
+    pub const ALL: [ShotLook; 13] = [
+        ShotLook::Tracer,
+        ShotLook::Shell,
+        ShotLook::Rocket,
+        ShotLook::Flame,
+        ShotLook::Arrow,
+        ShotLook::Boulder,
+        ShotLook::Blade,
+        ShotLook::MusketBall,
+        ShotLook::Bomb,
+        ShotLook::PulseBolt,
+        ShotLook::LaserBeam,
+        ShotLook::RailSlug,
+        ShotLook::EnergyLance,
+    ];
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct WeaponSpec {
     pub range: f32,
@@ -362,6 +400,7 @@ pub struct WeaponSpec {
     pub projectile_speed: f32,
     pub splash_radius: f32,
     pub style: ProjectileStyle,
+    pub look: ShotLook,
     pub versus_infantry: f32,
     pub versus_vehicle: f32,
     pub versus_structure: f32,
@@ -807,6 +846,7 @@ const RIFLE: WeaponSpec = WeaponSpec {
     projectile_speed: 60.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::Tracer,
     versus_infantry: 1.0,
     versus_vehicle: 0.2,
     versus_structure: 0.25,
@@ -821,6 +861,7 @@ const SCOUT_MACHINE_GUN: WeaponSpec = WeaponSpec {
     projectile_speed: 70.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::Tracer,
     versus_infantry: 1.0,
     versus_vehicle: 0.45,
     versus_structure: 0.3,
@@ -835,6 +876,7 @@ const TANK_CANNON: WeaponSpec = WeaponSpec {
     projectile_speed: 40.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Shell,
+    look: ShotLook::Shell,
     versus_infantry: 0.6,
     versus_vehicle: 1.0,
     versus_structure: 0.8,
@@ -850,6 +892,7 @@ const GRENADE_LAUNCHER: WeaponSpec = WeaponSpec {
     projectile_speed: 14.0,
     splash_radius: 2.2,
     style: ProjectileStyle::ArtilleryShell,
+    look: ShotLook::Shell,
     versus_infantry: 1.0,
     versus_vehicle: 0.15,
     versus_structure: 0.9,
@@ -865,6 +908,7 @@ const STEALTH_MISSILES: WeaponSpec = WeaponSpec {
     projectile_speed: 30.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Missile,
+    look: ShotLook::Rocket,
     versus_infantry: 0.6,
     versus_vehicle: 1.0,
     versus_structure: 0.7,
@@ -879,6 +923,7 @@ const BIKE_ROCKETS: WeaponSpec = WeaponSpec {
     projectile_speed: 28.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Missile,
+    look: ShotLook::Rocket,
     versus_infantry: 0.3,
     versus_vehicle: 1.0,
     versus_structure: 0.4,
@@ -894,11 +939,12 @@ const BOMB_LOAD: WeaponSpec = WeaponSpec {
     projectile_speed: 16.0,
     splash_radius: 3.2,
     style: ProjectileStyle::Shell,
+    look: ShotLook::Bomb,
     versus_infantry: 0.8,
     versus_vehicle: 1.0,
     versus_structure: 1.4,
     versus_aircraft: 0.0,
-    report: Sound::MissileLaunch,
+    report: Sound::BombDrop,
 };
 
 /// Air-to-air missiles: nothing on the ground is a target.
@@ -909,6 +955,7 @@ const INTERCEPTOR_MISSILES: WeaponSpec = WeaponSpec {
     projectile_speed: 40.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Missile,
+    look: ShotLook::Rocket,
     versus_infantry: 0.0,
     versus_vehicle: 0.0,
     versus_structure: 0.0,
@@ -923,6 +970,7 @@ const HOWITZER: WeaponSpec = WeaponSpec {
     projectile_speed: 18.0,
     splash_radius: 2.2,
     style: ProjectileStyle::ArtilleryShell,
+    look: ShotLook::Shell,
     versus_infantry: 0.5,
     versus_vehicle: 0.6,
     versus_structure: 1.2,
@@ -937,6 +985,7 @@ const TURRET_CANNON: WeaponSpec = WeaponSpec {
     projectile_speed: 45.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Shell,
+    look: ShotLook::Shell,
     versus_infantry: 0.8,
     versus_vehicle: 1.0,
     versus_structure: 0.5,
@@ -952,6 +1001,7 @@ const FLAK_GUNS: WeaponSpec = WeaponSpec {
     projectile_speed: 70.0,
     splash_radius: 1.2,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::Tracer,
     versus_infantry: 0.0,
     versus_vehicle: 0.0,
     versus_structure: 0.0,
@@ -966,6 +1016,7 @@ const FLAK_AUTOCANNON: WeaponSpec = WeaponSpec {
     projectile_speed: 70.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::Tracer,
     versus_infantry: 0.6,
     versus_vehicle: 0.25,
     versus_structure: 0.15,
@@ -980,6 +1031,7 @@ const SNIPER_RIFLE: WeaponSpec = WeaponSpec {
     projectile_speed: 120.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::Tracer,
     versus_infantry: 1.5,
     versus_vehicle: 0.05,
     versus_structure: 0.05,
@@ -994,6 +1046,7 @@ const FLAMETHROWER: WeaponSpec = WeaponSpec {
     projectile_speed: 22.0,
     splash_radius: 1.2,
     style: ProjectileStyle::Flame,
+    look: ShotLook::Flame,
     versus_infantry: 1.5,
     versus_vehicle: 0.12,
     versus_structure: 0.9,
@@ -1008,6 +1061,7 @@ const ROCKET_SALVO: WeaponSpec = WeaponSpec {
     projectile_speed: 24.0,
     splash_radius: 2.0,
     style: ProjectileStyle::Missile,
+    look: ShotLook::Rocket,
     versus_infantry: 0.8,
     versus_vehicle: 0.9,
     versus_structure: 1.1,
@@ -1022,6 +1076,7 @@ const BUNKER_ROCKETS: WeaponSpec = WeaponSpec {
     projectile_speed: 30.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Missile,
+    look: ShotLook::Rocket,
     versus_infantry: 0.5,
     versus_vehicle: 1.1,
     versus_structure: 0.5,
@@ -1168,6 +1223,7 @@ const MISSILE_LAUNCHER: WeaponSpec = WeaponSpec {
     projectile_speed: 26.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Missile,
+    look: ShotLook::Rocket,
     versus_infantry: 0.3,
     versus_vehicle: 1.25,
     versus_structure: 0.7,
@@ -1182,6 +1238,7 @@ const TWIN_CANNON: WeaponSpec = WeaponSpec {
     projectile_speed: 38.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Shell,
+    look: ShotLook::Shell,
     versus_infantry: 0.6,
     versus_vehicle: 1.0,
     versus_structure: 1.0,
@@ -1262,6 +1319,7 @@ const ROCKET_PODS: WeaponSpec = WeaponSpec {
     projectile_speed: 32.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Missile,
+    look: ShotLook::Rocket,
     versus_infantry: 0.9,
     versus_vehicle: 1.1,
     versus_structure: 0.7,
@@ -1797,6 +1855,7 @@ const SPEAR: WeaponSpec = WeaponSpec {
     projectile_speed: 40.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Strike,
+    look: ShotLook::Blade,
     versus_infantry: 0.75,
     versus_vehicle: 1.1,
     versus_structure: 0.2,
@@ -1811,6 +1870,7 @@ const SABRE: WeaponSpec = WeaponSpec {
     projectile_speed: 40.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Strike,
+    look: ShotLook::Blade,
     versus_infantry: 1.2,
     versus_vehicle: 0.65,
     versus_structure: 0.15,
@@ -1825,6 +1885,7 @@ const BOW: WeaponSpec = WeaponSpec {
     projectile_speed: 22.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Arrow,
+    look: ShotLook::Arrow,
     versus_infantry: 1.0,
     versus_vehicle: 0.35,
     versus_structure: 0.1,
@@ -1839,6 +1900,7 @@ const CHARIOT_BOW: WeaponSpec = WeaponSpec {
     projectile_speed: 24.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Arrow,
+    look: ShotLook::Arrow,
     versus_infantry: 1.0,
     versus_vehicle: 0.8,
     versus_structure: 0.35,
@@ -1854,6 +1916,7 @@ const CATAPULT_ARM: WeaponSpec = WeaponSpec {
     projectile_speed: 14.0,
     splash_radius: 2.0,
     style: ProjectileStyle::Boulder,
+    look: ShotLook::Boulder,
     versus_infantry: 0.45,
     versus_vehicle: 0.6,
     versus_structure: 1.5,
@@ -1868,6 +1931,7 @@ const TOWER_BOWS: WeaponSpec = WeaponSpec {
     projectile_speed: 24.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Arrow,
+    look: ShotLook::Arrow,
     versus_infantry: 1.0,
     versus_vehicle: 0.7,
     versus_structure: 0.3,
@@ -2114,6 +2178,7 @@ const MUSKET: WeaponSpec = WeaponSpec {
     projectile_speed: 45.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::MusketBall,
     versus_infantry: 1.0,
     versus_vehicle: 0.55,
     versus_structure: 0.2,
@@ -2128,11 +2193,12 @@ const HAND_GRENADES: WeaponSpec = WeaponSpec {
     projectile_speed: 12.0,
     splash_radius: 1.8,
     style: ProjectileStyle::ArtilleryShell,
+    look: ShotLook::Shell,
     versus_infantry: 1.0,
     versus_vehicle: 0.4,
     versus_structure: 0.8,
     versus_aircraft: 0.0,
-    report: Sound::GrenadeLaunch,
+    report: Sound::GrenadeToss,
 };
 
 const CARBINE: WeaponSpec = WeaponSpec {
@@ -2142,6 +2208,7 @@ const CARBINE: WeaponSpec = WeaponSpec {
     projectile_speed: 45.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::MusketBall,
     versus_infantry: 1.0,
     versus_vehicle: 0.6,
     versus_structure: 0.2,
@@ -2156,6 +2223,7 @@ const HEAVY_SABRE: WeaponSpec = WeaponSpec {
     projectile_speed: 40.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Strike,
+    look: ShotLook::Blade,
     versus_infantry: 0.9,
     versus_vehicle: 0.9,
     versus_structure: 0.2,
@@ -2170,6 +2238,7 @@ const FIELD_GUN_SHOT: WeaponSpec = WeaponSpec {
     projectile_speed: 20.0,
     splash_radius: 1.8,
     style: ProjectileStyle::ArtilleryShell,
+    look: ShotLook::Shell,
     versus_infantry: 0.6,
     versus_vehicle: 0.9,
     versus_structure: 1.3,
@@ -2184,6 +2253,7 @@ const TOWER_CANNON: WeaponSpec = WeaponSpec {
     projectile_speed: 30.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Shell,
+    look: ShotLook::Shell,
     versus_infantry: 0.7,
     versus_vehicle: 1.0,
     versus_structure: 0.4,
@@ -2391,11 +2461,12 @@ const BOLT_RIFLE: WeaponSpec = WeaponSpec {
     projectile_speed: 60.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::Tracer,
     versus_infantry: 1.0,
     versus_vehicle: 0.25,
     versus_structure: 0.2,
     versus_aircraft: 0.2,
-    report: Sound::RifleShot,
+    report: Sound::BoltRifleShot,
 };
 
 const LIGHT_MORTAR: WeaponSpec = WeaponSpec {
@@ -2405,6 +2476,7 @@ const LIGHT_MORTAR: WeaponSpec = WeaponSpec {
     projectile_speed: 14.0,
     splash_radius: 1.6,
     style: ProjectileStyle::ArtilleryShell,
+    look: ShotLook::Shell,
     versus_infantry: 1.0,
     versus_vehicle: 0.3,
     versus_structure: 0.8,
@@ -2419,11 +2491,12 @@ const CAR_MACHINE_GUN: WeaponSpec = WeaponSpec {
     projectile_speed: 60.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::Tracer,
     versus_infantry: 1.0,
     versus_vehicle: 0.2,
     versus_structure: 0.1,
     versus_aircraft: 0.3,
-    report: Sound::MachineGunShot,
+    report: Sound::VintageMachineGun,
 };
 
 const LANDSHIP_GUNS: WeaponSpec = WeaponSpec {
@@ -2433,6 +2506,7 @@ const LANDSHIP_GUNS: WeaponSpec = WeaponSpec {
     projectile_speed: 35.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Shell,
+    look: ShotLook::Shell,
     versus_infantry: 0.8,
     versus_vehicle: 1.0,
     versus_structure: 0.9,
@@ -2447,6 +2521,7 @@ const SIEGE_SHELL: WeaponSpec = WeaponSpec {
     projectile_speed: 18.0,
     splash_radius: 2.0,
     style: ProjectileStyle::ArtilleryShell,
+    look: ShotLook::Shell,
     versus_infantry: 0.5,
     versus_vehicle: 0.7,
     versus_structure: 1.3,
@@ -2461,11 +2536,12 @@ const BIPLANE_GUNS: WeaponSpec = WeaponSpec {
     projectile_speed: 60.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::Tracer,
     versus_infantry: 0.0,
     versus_vehicle: 0.0,
     versus_structure: 0.0,
     versus_aircraft: 1.0,
-    report: Sound::MachineGunShot,
+    report: Sound::VintageMachineGun,
 };
 
 const BIPLANE_BOMBS: WeaponSpec = WeaponSpec {
@@ -2475,11 +2551,12 @@ const BIPLANE_BOMBS: WeaponSpec = WeaponSpec {
     projectile_speed: 14.0,
     splash_radius: 2.8,
     style: ProjectileStyle::Shell,
+    look: ShotLook::Bomb,
     versus_infantry: 0.8,
     versus_vehicle: 1.0,
     versus_structure: 1.4,
     versus_aircraft: 0.0,
-    report: Sound::CannonShot,
+    report: Sound::BombDrop,
 };
 
 const PILLBOX_GUN: WeaponSpec = WeaponSpec {
@@ -2489,11 +2566,12 @@ const PILLBOX_GUN: WeaponSpec = WeaponSpec {
     projectile_speed: 60.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::Tracer,
     versus_infantry: 1.0,
     versus_vehicle: 0.25,
     versus_structure: 0.1,
     versus_aircraft: 0.0,
-    report: Sound::MachineGunShot,
+    report: Sound::VintageMachineGun,
 };
 
 const FUSILIER: UnitSpec = UnitSpec {
@@ -2762,6 +2840,7 @@ const PULSE_RIFLE: WeaponSpec = WeaponSpec {
     projectile_speed: 70.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::PulseBolt,
     versus_infantry: 1.0,
     versus_vehicle: 0.2,
     versus_structure: 0.3,
@@ -2776,11 +2855,12 @@ const LANCE: WeaponSpec = WeaponSpec {
     projectile_speed: 30.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Missile,
+    look: ShotLook::EnergyLance,
     versus_infantry: 0.5,
     versus_vehicle: 1.3,
     versus_structure: 0.6,
     versus_aircraft: 0.6,
-    report: Sound::MissileLaunch,
+    report: Sound::LanceShot,
 };
 
 const BIKE_BLASTER: WeaponSpec = WeaponSpec {
@@ -2790,6 +2870,7 @@ const BIKE_BLASTER: WeaponSpec = WeaponSpec {
     projectile_speed: 70.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::PulseBolt,
     versus_infantry: 1.0,
     versus_vehicle: 0.3,
     versus_structure: 0.1,
@@ -2804,11 +2885,12 @@ const HOVER_RAIL: WeaponSpec = WeaponSpec {
     projectile_speed: 60.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Shell,
+    look: ShotLook::RailSlug,
     versus_infantry: 0.6,
     versus_vehicle: 1.0,
     versus_structure: 0.8,
     versus_aircraft: 0.0,
-    report: Sound::HeavyCannonShot,
+    report: Sound::RailShot,
 };
 
 const RAIL_CANNON_SHOT: WeaponSpec = WeaponSpec {
@@ -2818,11 +2900,12 @@ const RAIL_CANNON_SHOT: WeaponSpec = WeaponSpec {
     projectile_speed: 24.0,
     splash_radius: 2.2,
     style: ProjectileStyle::ArtilleryShell,
+    look: ShotLook::RailSlug,
     versus_infantry: 0.5,
     versus_vehicle: 0.8,
     versus_structure: 1.3,
     versus_aircraft: 0.0,
-    report: Sound::HowitzerShot,
+    report: Sound::RailShot,
 };
 
 const INTERCEPTOR_LASERS: WeaponSpec = WeaponSpec {
@@ -2832,11 +2915,12 @@ const INTERCEPTOR_LASERS: WeaponSpec = WeaponSpec {
     projectile_speed: 70.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::LaserBeam,
     versus_infantry: 0.0,
     versus_vehicle: 0.0,
     versus_structure: 0.0,
     versus_aircraft: 1.0,
-    report: Sound::PulseShot,
+    report: Sound::LaserShot,
 };
 
 const LASER_TURRET_BEAM: WeaponSpec = WeaponSpec {
@@ -2846,11 +2930,12 @@ const LASER_TURRET_BEAM: WeaponSpec = WeaponSpec {
     projectile_speed: 70.0,
     splash_radius: 0.0,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::LaserBeam,
     versus_infantry: 1.0,
     versus_vehicle: 0.9,
     versus_structure: 0.3,
     versus_aircraft: 0.5,
-    report: Sound::PulseShot,
+    report: Sound::LaserShot,
 };
 
 const EXO_TROOPER: UnitSpec = UnitSpec {
@@ -3097,11 +3182,12 @@ const PROJECT_GUARD: WeaponSpec = WeaponSpec {
     projectile_speed: 70.0,
     splash_radius: 2.5,
     style: ProjectileStyle::Bullet,
+    look: ShotLook::LaserBeam,
     versus_infantry: 1.0,
     versus_vehicle: 1.0,
     versus_structure: 0.25,
     versus_aircraft: 1.0,
-    report: Sound::PulseShot,
+    report: Sound::LaserShot,
 };
 
 /// What a world's final age races to finish and hold; see docs/eras.md.

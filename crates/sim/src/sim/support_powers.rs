@@ -2,11 +2,13 @@ use bevy::prelude::*;
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
-use crate::sim::catalog::{BuildingKind, ProjectileStyle, Team, WeaponSpec};
+use crate::sim::catalog::{BuildingKind, ProjectileStyle, ShotLook, Team, WeaponSpec};
 use crate::sim::combat::drop_shell;
 use crate::sim::components::Building;
 use crate::sim::cues::{Sound, SoundCue};
 use crate::sim::determinism::SimulationRng;
+use crate::sim::eras::Era;
+use crate::sim::production::Production;
 use crate::sim::sides::PerSide;
 use crate::world::map::cell_center;
 
@@ -25,12 +27,28 @@ const BARRAGE_SHELL: WeaponSpec = WeaponSpec {
     projectile_speed: 45.0,
     splash_radius: 3.0,
     style: ProjectileStyle::ArtilleryShell,
+    look: ShotLook::Shell,
     versus_infantry: 1.0,
     versus_vehicle: 0.8,
     versus_structure: 0.6,
     versus_aircraft: 0.0,
-    report: Sound::ShellExplosion,
+    report: Sound::HowitzerShot,
 };
+
+/// The barrage looks and sounds like the siege guns of the age it is fired in; it strikes the same in every age.
+pub fn barrage_shell_of(era: Era) -> WeaponSpec {
+    let (look, report) = match era {
+        Era::Antiquity => (ShotLook::Boulder, Sound::CatapultThrow),
+        Era::Future => (ShotLook::RailSlug, Sound::RailShot),
+        Era::Gunpowder => (ShotLook::Shell, Sound::CannonShot),
+        Era::Industrial | Era::Modern => (ShotLook::Shell, Sound::HowitzerShot),
+    };
+    WeaponSpec {
+        look,
+        report,
+        ..BARRAGE_SHELL
+    }
+}
 
 /// Called down from the sidebar onto any spot of the map, then recharged before the next call.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -180,8 +198,10 @@ pub fn run_support_powers(
     mut powers: ResMut<SupportPowers>,
     mut rng: ResMut<SimulationRng>,
     mut cues: MessageWriter<SoundCue>,
+    production: Res<Production>,
 ) {
     let dt = time.delta_secs();
+    let shell = barrage_shell_of(production.era());
     for team_recharge in powers.recharge.iter_mut() {
         for secs in team_recharge.iter_mut() {
             *secs = (*secs - dt).max(0.0);
@@ -202,8 +222,8 @@ pub fn run_support_powers(
                 rng.random_range(-BARRAGE_SCATTER..BARRAGE_SCATTER),
             );
             let impact = barrage.centre + offset;
-            drop_shell(&mut commands, barrage.team, impact, BARRAGE_SHELL);
-            cues.write(SoundCue::at(Sound::HowitzerShot, impact));
+            drop_shell(&mut commands, barrage.team, impact, shell);
+            cues.write(SoundCue::at(shell.report, impact));
         }
     }
     powers.barrages.retain(|barrage| barrage.shells_left > 0);

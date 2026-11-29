@@ -8,7 +8,9 @@ use rand::RngExt;
 use crate::app::match_flow::GameState;
 use crate::app::settings::GameSettings;
 use crate::audio::hearing::{EAR_GAP, Heard, ear_compensation, hear};
+use crate::missions::levels::ActiveLevel;
 use crate::sim::cues::{Sound, SoundCue};
+use crate::sim::eras::Era;
 use crate::sim::outcome::GameOutcome;
 use crate::view::camera::RtsCamera;
 use crate::view::local_view::LocalView;
@@ -53,6 +55,22 @@ fn files(sound: Sound) -> &'static [&'static str] {
         Sound::MusketShot => &["musket_shot_1", "musket_shot_2"],
         Sound::PulseShot => &["pulse_shot_1", "pulse_shot_2"],
         Sound::WreckFall => &["wreck_fall"],
+        Sound::ArrowHit => &["arrow_hit_1", "arrow_hit_2"],
+        Sound::BoulderImpact => &["boulder_impact"],
+        Sound::EnergyImpact => &["energy_impact_1", "energy_impact_2"],
+        Sound::EnergyBlast => &["energy_blast"],
+        Sound::LaserShot => &["laser_shot_1", "laser_shot_2"],
+        Sound::LanceShot => &["lance_shot"],
+        Sound::RailShot => &["rail_shot"],
+        Sound::BoltRifleShot => &["bolt_rifle_shot_1", "bolt_rifle_shot_2"],
+        Sound::VintageMachineGun => &["vintage_mg_shot_1", "vintage_mg_shot_2"],
+        Sound::BombDrop => &["bomb_drop"],
+        Sound::GrenadeToss => &["grenade_toss"],
+        Sound::FallenWarrior => &["fallen_warrior_1", "fallen_warrior_2"],
+        Sound::FallenSoldier => &["fallen_soldier_1", "fallen_soldier_2"],
+        Sound::FallenExoTrooper => &["fallen_exo_trooper"],
+        Sound::TimberCollapse => &["timber_collapse"],
+        Sound::PowerDown => &["power_down"],
     }
 }
 
@@ -75,6 +93,14 @@ fn distant_files(sound: Sound) -> &'static [&'static str] {
         Sound::CatapultThrow => &["catapult_throw_far"],
         Sound::MusketShot => &["musket_shot_1_far"],
         Sound::PulseShot => &["pulse_shot_1_far"],
+        Sound::BoulderImpact => &["boulder_impact_far"],
+        Sound::EnergyBlast => &["energy_blast_far"],
+        Sound::LaserShot => &["laser_shot_1_far"],
+        Sound::LanceShot => &["lance_shot_far"],
+        Sound::RailShot => &["rail_shot_far"],
+        Sound::BoltRifleShot => &["bolt_rifle_shot_1_far"],
+        Sound::VintageMachineGun => &["vintage_mg_shot_1_far"],
+        Sound::TimberCollapse => &["timber_collapse_far"],
         _ => &[],
     }
 }
@@ -82,16 +108,28 @@ fn distant_files(sound: Sound) -> &'static [&'static str] {
 /// How many screen widths beyond the edge of the view the sound is still heard.
 fn carry(sound: Sound) -> f32 {
     match sound {
-        Sound::BulletImpact | Sound::BladeStrike => 0.15,
+        Sound::BulletImpact | Sound::BladeStrike | Sound::ArrowHit | Sound::EnergyImpact => 0.15,
+        Sound::FallenWarrior | Sound::FallenSoldier | Sound::FallenExoTrooper => 0.2,
+        Sound::GrenadeToss => 0.3,
         Sound::BowShot => 0.4,
         Sound::CatapultThrow | Sound::WreckFall => 1.2,
         Sound::FlameBurst | Sound::GrenadeLaunch => 0.4,
-        Sound::RifleShot | Sound::MachineGunShot | Sound::MusketShot | Sound::PulseShot => 0.6,
-        Sound::FlakShot | Sound::MissileLaunch | Sound::SniperShot => 1.0,
-        Sound::CannonShot => 1.2,
-        Sound::HeavyCannonShot | Sound::ShellExplosion => 1.6,
-        Sound::HowitzerShot | Sound::VehicleExplosion => 2.2,
-        Sound::BuildingCollapse => 2.8,
+        Sound::RifleShot
+        | Sound::MachineGunShot
+        | Sound::MusketShot
+        | Sound::PulseShot
+        | Sound::LaserShot
+        | Sound::BoltRifleShot
+        | Sound::VintageMachineGun => 0.6,
+        Sound::FlakShot
+        | Sound::MissileLaunch
+        | Sound::SniperShot
+        | Sound::LanceShot
+        | Sound::BombDrop => 1.0,
+        Sound::CannonShot | Sound::BoulderImpact => 1.2,
+        Sound::HeavyCannonShot | Sound::ShellExplosion | Sound::EnergyBlast => 1.6,
+        Sound::HowitzerShot | Sound::VehicleExplosion | Sound::RailShot => 2.2,
+        Sound::BuildingCollapse | Sound::TimberCollapse => 2.8,
         _ => 0.5,
     }
 }
@@ -106,12 +144,16 @@ fn fury_raised_by(sound: Sound) -> f32 {
         | Sound::BowShot
         | Sound::BladeStrike
         | Sound::MusketShot
-        | Sound::PulseShot => 0.04,
+        | Sound::PulseShot
+        | Sound::LaserShot
+        | Sound::BoltRifleShot
+        | Sound::VintageMachineGun
+        | Sound::GrenadeToss => 0.04,
         Sound::CatapultThrow => 0.1,
-        Sound::SniperShot | Sound::FlakShot | Sound::MissileLaunch => 0.07,
-        Sound::CannonShot | Sound::HeavyCannonShot | Sound::HowitzerShot => 0.1,
-        Sound::ShellExplosion => 0.08,
-        Sound::VehicleExplosion | Sound::BuildingCollapse => 0.25,
+        Sound::SniperShot | Sound::FlakShot | Sound::MissileLaunch | Sound::LanceShot => 0.07,
+        Sound::CannonShot | Sound::HeavyCannonShot | Sound::HowitzerShot | Sound::RailShot => 0.1,
+        Sound::ShellExplosion | Sound::BoulderImpact | Sound::EnergyBlast | Sound::BombDrop => 0.08,
+        Sound::VehicleExplosion | Sound::BuildingCollapse | Sound::TimberCollapse => 0.25,
         Sound::WreckFall => 0.15,
         _ => 0.0,
     }
@@ -126,7 +168,13 @@ fn burst_limit(sound: Sound) -> usize {
         | Sound::BowShot
         | Sound::BladeStrike
         | Sound::MusketShot
-        | Sound::PulseShot => 3,
+        | Sound::PulseShot
+        | Sound::LaserShot
+        | Sound::BoltRifleShot
+        | Sound::VintageMachineGun
+        | Sound::ArrowHit
+        | Sound::EnergyImpact => 3,
+        Sound::FallenWarrior | Sound::FallenSoldier | Sound::FallenExoTrooper => 2,
         Sound::CannonShot
         | Sound::HeavyCannonShot
         | Sound::ShellExplosion
@@ -145,9 +193,13 @@ fn base_volume(sound: Sound) -> f32 {
         | Sound::BowShot
         | Sound::BladeStrike
         | Sound::MusketShot
-        | Sound::PulseShot => 0.7,
-        Sound::CannonShot | Sound::HeavyCannonShot | Sound::HowitzerShot => 0.5,
-        Sound::BulletImpact => 0.35,
+        | Sound::PulseShot
+        | Sound::LaserShot
+        | Sound::BoltRifleShot
+        | Sound::VintageMachineGun => 0.7,
+        Sound::CannonShot | Sound::HeavyCannonShot | Sound::HowitzerShot | Sound::RailShot => 0.5,
+        Sound::BulletImpact | Sound::ArrowHit | Sound::EnergyImpact => 0.35,
+        Sound::FallenWarrior | Sound::FallenSoldier | Sound::FallenExoTrooper => 0.45,
         Sound::UiClick | Sound::UnitAcknowledge => 0.5,
         _ => 0.8,
     }
@@ -159,7 +211,7 @@ pub struct SoundLibrary {
     distant_effects: HashMap<Sound, Vec<Handle<AudioSource>>>,
     menu_theme: Handle<AudioSource>,
     /// Each battle piece as its full mix and its quiet layer, the same length so they loop together.
-    battle_themes: Vec<(Handle<AudioSource>, Handle<AudioSource>)>,
+    battle_themes: HashMap<BattleTheme, (Handle<AudioSource>, Handle<AudioSource>)>,
     victory: Handle<AudioSource>,
     defeat: Handle<AudioSource>,
 }
@@ -182,10 +234,14 @@ pub fn load_sounds(mut commands: Commands, asset_server: Res<AssetServer>) {
         effects: load_all(files),
         distant_effects: load_all(distant_files),
         menu_theme: music("menu_theme"),
-        battle_themes: vec![
-            (music("battle_1"), music("battle_1_calm")),
-            (music("battle_2"), music("battle_2_calm")),
-        ],
+        battle_themes: BattleTheme::ALL
+            .into_iter()
+            .map(|theme| {
+                let name = theme.file();
+                let layers = (music(name), music(&format!("{name}_calm")));
+                (theme, layers)
+            })
+            .collect(),
         victory: music("victory"),
         defeat: music("defeat"),
     });
@@ -376,9 +432,53 @@ pub fn click_feedback(
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum MusicPiece {
     Menu,
-    Battle(usize),
+    Battle(BattleTheme),
     Victory,
     Defeat,
+}
+
+/// Every age plays the battle theme's motif in its own instruments; today's battles alternate two pieces.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum BattleTheme {
+    Antiquity,
+    Gunpowder,
+    Industrial,
+    ModernFirst,
+    ModernSecond,
+    Future,
+}
+
+impl BattleTheme {
+    const ALL: [BattleTheme; 6] = [
+        BattleTheme::Antiquity,
+        BattleTheme::Gunpowder,
+        BattleTheme::Industrial,
+        BattleTheme::ModernFirst,
+        BattleTheme::ModernSecond,
+        BattleTheme::Future,
+    ];
+
+    pub fn of(era: Era, matches_started: usize) -> BattleTheme {
+        match era {
+            Era::Antiquity => BattleTheme::Antiquity,
+            Era::Gunpowder => BattleTheme::Gunpowder,
+            Era::Industrial => BattleTheme::Industrial,
+            Era::Modern if matches_started.is_multiple_of(2) => BattleTheme::ModernFirst,
+            Era::Modern => BattleTheme::ModernSecond,
+            Era::Future => BattleTheme::Future,
+        }
+    }
+
+    fn file(self) -> &'static str {
+        match self {
+            BattleTheme::Antiquity => "battle_antiquity",
+            BattleTheme::Gunpowder => "battle_gunpowder",
+            BattleTheme::Industrial => "battle_industrial",
+            BattleTheme::ModernFirst => "battle_1",
+            BattleTheme::ModernSecond => "battle_2",
+            BattleTheme::Future => "battle_future",
+        }
+    }
 }
 
 /// One playing piece of music; a battle plays its full mix and its quiet layer together.
@@ -433,8 +533,8 @@ fn spawn_music(commands: &mut Commands, library: &SoundLibrary, piece: MusicPiec
             MusicTrack::Whole,
             level,
         ),
-        MusicPiece::Battle(index) => {
-            let (full, calm) = library.battle_themes[index % library.battle_themes.len()].clone();
+        MusicPiece::Battle(theme) => {
+            let (full, calm) = library.battle_themes[&theme].clone();
             spawn_track(
                 commands,
                 full,
@@ -476,10 +576,12 @@ fn layer_volume(track: MusicTrack, blend: f32) -> f32 {
     }
 }
 
-/// Picks the music for the current screen: the menu theme, alternating battle themes, or the end-of-match sting.
+/// Picks the music for the current screen: the menu theme, the battle theme of the age, or the end-of-match
+/// sting. A world turning its age turns the music with it.
 pub fn direct_music(
     mut commands: Commands,
     state: Res<State<GameState>>,
+    level: Option<Res<ActiveLevel>>,
     outcome: Option<Res<GameOutcome>>,
     library: Option<Res<SoundLibrary>>,
     settings: Res<GameSettings>,
@@ -496,7 +598,11 @@ pub fn direct_music(
         (GameState::Playing, GameOutcome::Victory) => Some(MusicPiece::Victory),
         (GameState::Playing, GameOutcome::Defeat) => Some(MusicPiece::Defeat),
         (GameState::Playing, GameOutcome::Ongoing) | (GameState::Replay, _) => {
-            Some(MusicPiece::Battle(director.matches_started))
+            let era = level.map_or(Era::default(), |level| level.0.era);
+            Some(MusicPiece::Battle(BattleTheme::of(
+                era,
+                director.matches_started,
+            )))
         }
         (GameState::Booting | GameState::Restarting, _) => None,
     };

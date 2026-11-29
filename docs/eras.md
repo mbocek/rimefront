@@ -183,16 +183,40 @@ A resumed world starts in the age of its saved tick without turning it again, wi
 Units have their own models; scripted reinforcements arrive as their line's member in the level's age. A structure every age builds is shown as `ERA_LOOKS` in `src/view/assets.rs` says,
 its modern model otherwise; when the age turns, `redress_buildings_for_the_age` swaps the models of the
 structures standing. The ancient models are built by `tools/blender/rimefront_models/antiquity.py`, those of the age of gunpowder by
-`gunpowder.py`, `industrial.py` and `future.py` beside it; their
-sounds (`bow_shot`, `catapult_throw`, `blade_strike`, and `musket_shot` for the age of gunpowder) by
-`tools/audio/sound_effects.py`, and the hooves
-and creaking carts its horsemen, chariots and wagons make on the move (`loop_hooves`) by
-`tools/audio/battle_noise.py`. Arrows and stones
-fly as their own projectiles; a blow (`ProjectileStyle::Strike`) shows none.
+`gunpowder.py`, `industrial.py` and `future.py` beside it.
+
+A weapon's `look` (`ShotLook` in `crates/sim/src/sim/catalog.rs`) decides what a shot looks like in flight
+and where it lands, and what that sounds like; what it hits and when stay with its `ProjectileStyle`, so
+looks change nothing in a battle's results (rail slugs and lances are only drawn flying straight).
+
+| Age | Shots | Where they land | Fallen units and structures |
+| --- | --- | --- | --- |
+| Antiquity | arrows, thrown stones; a blow shows none | a puff of dust; a stone throws up dust and rocks, no fire | soldiers fall in dust with a cry and a clatter of wood and iron; animals and carts fall; structures collapse in dust and timber, and smoke but never burn when damaged |
+| Gunpowder | musket balls unseen, with a flash and white powder smoke at the muzzle; shells | dust for a ball, a blast for a shell | as in antiquity |
+| Industrial | tracers, shells, bombs | sparks, blasts | soldiers fall with their rifle and webbing rattling; machines and structures burn |
+| Modern | tracers, shells, rockets, flame, bombs | sparks, blasts | as in the industrial age |
+| Future | pulse bolts, laser beams standing for a moment, straight glowing rail slugs and energy lances | crackling energy, a blue-white burst for a slug or a lance | exo-troopers fall with failing servos; machines and structures burn |
+
+The barrage support power throws stones in antiquity, cannonballs in the age of gunpowder and rail slugs in
+the future, each with its own sound; a mine throws up earth and stones in antiquity and goes off as a charged
+cell in the future. Every age moves with its
+own noise (`src/audio/battle_noise.rs`): boots, hooves and creaking carts until the industrial age, then
+engines, propeller engines for biplanes, rotors and jets, and a hum of hover drives for the future's
+floating machines. Riders, drivers and gun crews before the industrial age answer orders as cavalry
+("Charge!") rather than as armour crews. Every age plays the battle theme's motif in its own instruments
+(see [audio.md](audio.md)).
+
+`tests/era_looks.rs` holds the table of what each age may shoot, sound and move like: a new unit or weapon
+that breaks it, an arrow that explodes or a horse with an engine, fails there. `tests/era_roles.rs` checks
+that every line works in every age it has a member in: healers heal, builders capture and repair,
+transports carry, harvesters earn, each age's anti-air brings down its aircraft, every line is promoted into
+the next age, and the computer of every difficulty builds up and attacks in every age.
 
 ## What changed for compatibility
 
 The new unit kinds, structures, sounds, projectile styles and commands changed the world protocol to 9 (see
-[compatibility.md](compatibility.md)). They were added at the end of their lists, so replays and saves of
+[compatibility.md](compatibility.md)); shots that carry their look instead of their projectile style, and
+the blasts and sounds of the ages, changed it to 10. Replays keep the codes of the older shots, so replays
+recorded before still play their shells, rockets, arrows and stones. They were added at the end of their lists, so replays and saves of
 modern battles read as before, and modern battles play exactly as before (`tests/fingerprints.txt` is
 unchanged).

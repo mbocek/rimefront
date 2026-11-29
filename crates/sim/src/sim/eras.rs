@@ -57,6 +57,12 @@ impl Era {
     pub fn next_playable(self) -> Option<Era> {
         Era::playable().find(|&era| era > self)
     }
+
+    /// From the industrial age on, engines, fuel and concrete go up in flames; before it timber, stone and
+    /// animals only fall.
+    pub fn is_industrial(self) -> bool {
+        self >= Era::Industrial
+    }
 }
 
 const TICKS_PER_SEC: u64 = 1000 / crate::SIMULATION_TICK.as_millis() as u64;
@@ -224,9 +230,8 @@ impl UnitKind {
         self.spec().era
     }
 
-    /// Engines and fuel go up in flames; horses, oxen and timber before the industrial age only fall.
     pub fn burns_when_destroyed(self) -> bool {
-        self.era() >= Era::Industrial
+        self.era().is_industrial()
     }
 
     pub fn line(self) -> UnitLine {

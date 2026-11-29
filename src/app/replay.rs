@@ -8,11 +8,11 @@ use crate::app::i18n::{tr, tr_fmt, tr_owned};
 use crate::app::match_flow::{GameState, MatchClock};
 use crate::app::settings::game_data_directory;
 use crate::missions::levels::{ActiveLevel, LevelDefinition};
-use crate::sim::catalog::{ArmorClass, BuildingKind, ProjectileStyle, Team, UnitKind};
-use crate::sim::combat::{Impact, Projectile};
+use crate::sim::catalog::{ArmorClass, BuildingKind, ShotLook, Team, UnitKind};
+use crate::sim::combat::Projectile;
 use crate::sim::components::WallSegment;
 use crate::sim::components::{Aircraft, Building, Health, Mobile, Unit};
-use crate::sim::cues::BlastSize;
+use crate::sim::cues::{BlastCue, BlastSize};
 use crate::sim::eras::Era;
 use crate::sim::movement::FLIGHT_ALTITUDE;
 use crate::sim::neutral_sites::UnclaimedSite;
@@ -20,7 +20,7 @@ use crate::sim::outcome::GameOutcome;
 use crate::ui::sidebar::{ACCENT, TEXT_MAIN, UiFonts};
 use crate::view::animation::{ReplayMotion, animated_unit_model};
 use crate::view::assets::ModelLibrary;
-use crate::view::effects::{EffectAssets, ShotFlight, spawn_blast};
+use crate::view::effects::{EffectAssets, ShotFlight, spawn_beam, spawn_blast};
 use crate::world::map::{footprint_center, world_to_cell};
 
 const REPLAY_VERSION: u32 = 1;
@@ -56,7 +56,7 @@ pub struct Frame {
 /// Positions in decimetres, like actors. Rifle bullets are left out: they are many and barely visible.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub enum Event {
-    /// Style, from, to, arc height and flight time in milliseconds.
+    /// Look code (`SHOT_LOOKS`), from, to, arc height and flight time in milliseconds.
     Shot(u8, [i16; 3], [i16; 3], i16, u16),
     /// Blast size and position.
     Blast(u8, [i16; 3]),
@@ -73,24 +73,33 @@ fn unpack(packed: [i16; 3]) -> Vec3 {
     Vec3::from_array(packed.map(f32::from)) / DECIMETRES_PER_METER
 }
 
-const SHOT_STYLES: [ProjectileStyle; 8] = [
-    ProjectileStyle::Bullet,
-    ProjectileStyle::Shell,
-    ProjectileStyle::ArtilleryShell,
-    ProjectileStyle::Missile,
-    ProjectileStyle::Flame,
-    ProjectileStyle::Arrow,
-    ProjectileStyle::Boulder,
-    ProjectileStyle::Strike,
+/// Codes 0 to 7 were written by the projectile styles of replays recorded before shots had looks; the
+/// artillery shell's code 2 now reads as a shell like code 1.
+const SHOT_LOOKS: [ShotLook; 14] = [
+    ShotLook::Tracer,
+    ShotLook::Shell,
+    ShotLook::Shell,
+    ShotLook::Rocket,
+    ShotLook::Flame,
+    ShotLook::Arrow,
+    ShotLook::Boulder,
+    ShotLook::Blade,
+    ShotLook::MusketBall,
+    ShotLook::Bomb,
+    ShotLook::PulseBolt,
+    ShotLook::LaserBeam,
+    ShotLook::RailSlug,
+    ShotLook::EnergyLance,
 ];
-const BLAST_SIZES: [BlastSize; 3] = [
+const BLAST_SIZES: [BlastSize; 7] = [
     BlastSize::ShellImpact,
     BlastSize::VehicleWreck,
     BlastSize::BuildingCollapse,
+    BlastSize::RubbleCollapse,
+    BlastSize::RockImpact,
+    BlastSize::EnergyBurst,
+    BlastSize::DustCloud,
 ];
-/// Scorch radii above these were left by a destroyed vehicle and a destroyed structure.
-const VEHICLE_BLAST_RADIUS: f32 = 1.2;
-const STRUCTURE_BLAST_RADIUS: f32 = 2.5;
 /// A jump of the playback clock longer than this is a seek: events in between are not replayed.
 const SEEK_THRESHOLD_SECS: f32 = 1.5;
 const SEEK_STEP_SECS: f32 = 10.0;
@@ -405,36 +414,35 @@ pub fn record_replay_frame(
 
 pub fn record_replay_events(
     mut recorder: ResMut<ReplayRecorder>,
-    mut impacts: MessageReader<Impact>,
+    mut blasts: MessageReader<BlastCue>,
     shots: Query<&Projectile, Added<Projectile>>,
 ) {
     for projectile in &shots {
-        let (start, end, arc, style, duration) = projectile.flight();
-        if style == ProjectileStyle::Bullet {
+        let (start, end, arc, look, duration) = projectile.flight();
+        if matches!(look, ShotLook::Tracer | ShotLook::MusketBall) {
             continue;
         }
-        let style_code = SHOT_STYLES.iter().position(|&s| s == style).unwrap_or(1) as u8;
+        let look_code = SHOT_LOOKS
+            .iter()
+            .position(|&known| known == look)
+            .unwrap_or(1) as u8;
         let millis = (duration * 1000.0).min(u16::MAX as f32) as u16;
         let arc_decimetres = (arc * DECIMETRES_PER_METER) as i16;
         recorder.pending_events.push(Event::Shot(
-            style_code,
+            look_code,
             pack(start),
             pack(end),
             arc_decimetres,
             millis,
         ));
     }
-    for impact in impacts.read() {
-        let size = if impact.scorch_radius > STRUCTURE_BLAST_RADIUS {
-            2
-        } else if impact.scorch_radius > VEHICLE_BLAST_RADIUS {
-            1
-        } else {
-            0
+    for blast in blasts.read() {
+        let Some(size_code) = BLAST_SIZES.iter().position(|&kept| kept == blast.size) else {
+            continue;
         };
         recorder
             .pending_events
-            .push(Event::Blast(size, pack(impact.position)));
+            .push(Event::Blast(size_code as u8, pack(blast.position)));
     }
 }
 
@@ -699,23 +707,26 @@ pub struct ReplayShot(ShotFlight);
 fn show_events(commands: &mut Commands, effects: &EffectAssets, events: &[Event]) {
     for event in events {
         match *event {
-            Event::Shot(style, from, to, arc, millis) => {
-                let style = SHOT_STYLES
-                    .get(style as usize)
+            Event::Shot(look, from, to, arc, millis) => {
+                let look = SHOT_LOOKS
+                    .get(look as usize)
                     .copied()
-                    .unwrap_or(ProjectileStyle::Shell);
-                let start = unpack(from);
+                    .unwrap_or(ShotLook::Shell);
+                let (start, end) = (unpack(from), unpack(to));
+                if look == ShotLook::LaserBeam {
+                    spawn_beam(commands, effects, start, end);
+                }
                 commands.spawn((
                     ReplayShot(ShotFlight {
-                        style,
+                        look,
                         start,
-                        end: unpack(to),
+                        end,
                         arc_height: f32::from(arc) / DECIMETRES_PER_METER,
                         duration: f32::from(millis) / 1000.0,
                         elapsed: 0.0,
                     }),
                     DespawnOnExit(GameState::Replay),
-                    effects.projectile_visual(style),
+                    effects.projectile_visual(look),
                     Transform::from_translation(start),
                 ));
             }
@@ -916,6 +927,42 @@ pub fn refresh_replay_hud(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Fails to compile when a look is added without a place here, and then fails until it has a code.
+    fn listed(look: ShotLook) -> ShotLook {
+        match look {
+            ShotLook::Tracer
+            | ShotLook::Shell
+            | ShotLook::Rocket
+            | ShotLook::Flame
+            | ShotLook::Arrow
+            | ShotLook::Boulder
+            | ShotLook::Blade
+            | ShotLook::MusketBall
+            | ShotLook::Bomb
+            | ShotLook::PulseBolt
+            | ShotLook::LaserBeam
+            | ShotLook::RailSlug
+            | ShotLook::EnergyLance => look,
+        }
+    }
+
+    #[test]
+    fn every_shot_look_has_a_replay_code() {
+        assert_eq!(ShotLook::ALL.len(), SHOT_LOOKS.len() - 1);
+        for look in ShotLook::ALL {
+            assert!(SHOT_LOOKS.contains(&listed(look)), "{look:?} has no code");
+        }
+    }
+
+    #[test]
+    fn shots_of_older_replays_keep_their_looks() {
+        use ShotLook::*;
+        assert_eq!(
+            SHOT_LOOKS[..8],
+            [Tracer, Shell, Shell, Rocket, Flame, Arrow, Boulder, Blade]
+        );
+    }
 
     #[test]
     fn structure_looks_keep_the_codes_of_older_replays() {

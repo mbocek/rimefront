@@ -194,3 +194,65 @@ def chime_voice(frequency, decay=0.35):
     )
     attack = segments([(0.0, 0.0), (0.002, 1.0)], length)
     return fade_out(multiplied(tone, attack), END_FADE_SECONDS)
+
+
+def _vibrato(frequency, length, depth, onset_seconds=0.15, rate_hz=VIBRATO_HZ):
+    onset = samples(onset_seconds)
+    return [
+        frequency * (1.0 + depth * min(1.0, i / onset) * math.sin(math.tau * rate_hz * i / SAMPLE_RATE))
+        for i in range(length)
+    ]
+
+
+@lru_cache(maxsize=None)
+def flute_voice(midi_note, duration, breath=0.18):
+    """A reed pipe of antiquity: a soft, hollow tone with the player's breath audible in it."""
+    rng = _rng("flute", midi_note)
+    release = 0.1
+    length = samples(duration + release)
+    pitch = _vibrato(midi_to_frequency(midi_note), length, 0.008, 0.2, 4.6)
+    tone = summed(sine(pitch, length), scaled(sine([2.0 * p for p in pitch], length), 0.22),
+                  scaled(sine([3.0 * p for p in pitch], length), 0.08))
+    air = biquad(white_noise(length, rng), "bandpass", midi_to_frequency(midi_note) * 2.0, 1.5)
+    body = summed(tone, scaled(air, breath))
+    return multiplied(body, adsr(length, 0.05, 0.2, 0.85, release))
+
+
+@lru_cache(maxsize=None)
+def fife_voice(midi_note, duration):
+    """The marching fife: a shrill, square-edged whistle over the drums."""
+    rng = _rng("fife", midi_note)
+    release = 0.06
+    length = samples(duration + release)
+    pitch = _vibrato(midi_to_frequency(midi_note), length, 0.005, 0.12, 5.8)
+    tone = one_pole_lowpass(summed(scaled(square(pitch, length, duty=0.45), 0.5), sine(pitch, length)), 5200.0)
+    air = biquad(white_noise(length, rng), "highpass", 4000.0)
+    return multiplied(summed(tone, scaled(air, 0.05)), adsr(length, 0.015, 0.1, 0.8, release))
+
+
+@lru_cache(maxsize=None)
+def lyre_voice(midi_note, duration, decay=0.6):
+    """A plucked gut string: rounder and longer-ringing than the synth pluck."""
+    frequency = midi_to_frequency(midi_note)
+    length = samples(min(duration + decay, decay * 3.0))
+    tone = partials([frequency, frequency * 2.0, frequency * 3.01, frequency * 4.02],
+                    [1.0, 0.45, 0.2, 0.08], [decay, decay * 0.55, decay * 0.3, decay * 0.18], length)
+    attack = segments([(0.0, 0.0), (0.003, 1.0)], length)
+    return fade_out(multiplied(tone, attack), END_FADE_SECONDS)
+
+
+@lru_cache(maxsize=None)
+def frame_drum(variant=0, pitch_hz=150.0, decay=0.18):
+    """A hand drum of hide on a wooden frame: a short, papery thump."""
+    rng = _rng("frame_drum", variant, pitch_hz)
+    length = samples(decay * 3.0)
+    pitch = exponential_glide(pitch_hz * 1.3, pitch_hz, length, 0.015)
+    shell = multiplied(sine(pitch, length), exponential_decay(length, decay))
+    skin = multiplied(biquad(white_noise(length, rng), "bandpass", 900.0 + 200.0 * variant, 0.8), exponential_decay(length, 0.02))
+    return fade_out(soft_clip(summed(shell, scaled(skin, 0.9)), 1.2), END_FADE_SECONDS)
+
+
+@lru_cache(maxsize=None)
+def tuba_voice(midi_note, duration):
+    """The band's tuba: the brass voice, dark and round, for an oom-pah bass."""
+    return brass_voice(midi_note, duration, brightness=0.15)

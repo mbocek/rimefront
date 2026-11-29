@@ -44,7 +44,7 @@ are. When it fails:
 3. Say in the release notes that servers and games of the release before cannot meet.
 
 Variants added to `PlayerCommand`, `SideNews`, `Effect` or `BuildingKind`, whose counts the sample does not
-record, need the same even when the test passes.
+record, need the same even when the test passes; sounds, shot looks and blast sizes are counted in it.
 
 ## Changing what a saved world holds
 

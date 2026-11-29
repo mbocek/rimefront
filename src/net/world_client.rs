@@ -577,7 +577,7 @@ fn show_effect(world: &mut World, side: Team, effect: Effect) {
             }
             world.spawn((
                 ShotFlight {
-                    style: shot.style,
+                    look: shot.look,
                     start,
                     end,
                     arc_height: shot.arc_height(),

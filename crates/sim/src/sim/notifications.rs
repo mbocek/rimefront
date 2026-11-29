@@ -227,12 +227,12 @@ impl SideNews {
             SideNews::CargoSold => Sound::Credits,
             SideNews::BaseUnderAttack => Sound::BaseAlert,
             SideNews::HarvesterUnderAttack => Sound::HarvesterAlert,
+            SideNews::LowPower => Sound::PowerDown,
             SideNews::Refused(_)
             | SideNews::NoMine
             | SideNews::Sheltered
             | SideNews::CrystalSurfaced
             | SideNews::UnitLimitReached
-            | SideNews::LowPower
             | SideNews::AllianceOffered(_)
             | SideNews::AllianceFormed(_)
             | SideNews::AllianceLeft(_)

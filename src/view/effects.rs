@@ -2,7 +2,7 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use rand::RngExt;
 
-use crate::sim::catalog::ProjectileStyle;
+use crate::sim::catalog::ShotLook;
 use crate::sim::combat::Projectile;
 use crate::sim::cues::{BlastCue, BlastSize};
 use crate::view::local_view::LocalView;
@@ -24,7 +24,27 @@ pub struct EffectAssets {
     dust_material: Handle<StandardMaterial>,
     sparkle_mesh: Handle<Mesh>,
     sparkle_material: Handle<StandardMaterial>,
+    beam_mesh: Handle<Mesh>,
+    pulse_mesh: Handle<Mesh>,
+    rail_mesh: Handle<Mesh>,
+    lance_mesh: Handle<Mesh>,
+    bomb_material: Handle<StandardMaterial>,
+    pulse_material: Handle<StandardMaterial>,
+    laser_material: Handle<StandardMaterial>,
+    rail_material: Handle<StandardMaterial>,
+    lance_material: Handle<StandardMaterial>,
+    energy_material: Handle<StandardMaterial>,
+    powder_smoke_material: Handle<StandardMaterial>,
 }
+
+/// A laser's light standing between the muzzle and the target for a moment.
+#[derive(Component)]
+pub struct Beam {
+    age: f32,
+}
+
+const BEAM_LIFETIME_SECS: f32 = 0.14;
+const BEAM_WIDTH_SCALE: f32 = 1.0;
 
 /// A tiny glowing mote drifting up from crystal ore.
 #[derive(Component)]
@@ -109,7 +129,54 @@ pub fn create_effect_assets(
         perceptual_roughness: 0.95,
         ..default()
     });
+    let pulse_material = glowing(
+        &mut materials,
+        Color::srgb(0.45, 0.95, 1.0),
+        LinearRgba::rgb(3.0, 14.0, 18.0),
+    );
+    let laser_material = glowing(
+        &mut materials,
+        Color::srgb(1.0, 0.35, 0.4),
+        LinearRgba::rgb(22.0, 3.0, 4.0),
+    );
+    let rail_material = glowing(
+        &mut materials,
+        Color::srgb(0.75, 0.85, 1.0),
+        LinearRgba::rgb(14.0, 18.0, 30.0),
+    );
+    let lance_material = glowing(
+        &mut materials,
+        Color::srgb(0.8, 0.5, 1.0),
+        LinearRgba::rgb(14.0, 5.0, 24.0),
+    );
+    let energy_material = glowing(
+        &mut materials,
+        Color::srgb(0.7, 0.95, 1.0),
+        LinearRgba::rgb(10.0, 20.0, 26.0),
+    );
+    let bomb_material = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.16, 0.17, 0.15),
+        perceptual_roughness: 0.6,
+        ..default()
+    });
+    let powder_smoke_material = materials.add(StandardMaterial {
+        base_color: Color::srgba(0.86, 0.85, 0.82, 0.55),
+        alpha_mode: AlphaMode::Blend,
+        perceptual_roughness: 1.0,
+        ..default()
+    });
     commands.insert_resource(EffectAssets {
+        beam_mesh: meshes.add(Cylinder::new(0.035, 1.0)),
+        pulse_mesh: meshes.add(Capsule3d::new(0.07, 0.45)),
+        rail_mesh: meshes.add(Capsule3d::new(0.05, 2.4)),
+        lance_mesh: meshes.add(Capsule3d::new(0.11, 0.9)),
+        bomb_material,
+        pulse_material,
+        laser_material,
+        rail_material,
+        lance_material,
+        energy_material,
+        powder_smoke_material,
         arrow_mesh: meshes.add(Capsule3d::new(0.025, 0.75)),
         boulder_mesh: meshes.add(Sphere::new(0.3).mesh().ico(1).unwrap()),
         arrow_material,
@@ -187,7 +254,7 @@ pub fn show_blasts(
 /// them; it hits nothing.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct ShotFlight {
-    pub style: ProjectileStyle,
+    pub look: ShotLook,
     pub start: Vec3,
     pub end: Vec3,
     pub arc_height: f32,
@@ -219,7 +286,10 @@ pub fn dress_shown_shots(
     for (entity, shot) in &shots {
         commands
             .entity(entity)
-            .insert(effects.projectile_visual(shot.style));
+            .insert(effects.projectile_visual(shot.look));
+        if shot.look == ShotLook::LaserBeam {
+            spawn_beam(&mut commands, &effects, shot.start, shot.end);
+        }
     }
 }
 
@@ -241,30 +311,42 @@ pub fn dress_projectiles(
     projectiles: Query<(Entity, &Projectile), Added<Projectile>>,
 ) {
     for (entity, projectile) in &projectiles {
+        let look = projectile.look();
         commands
             .entity(entity)
-            .insert(effects.projectile_visual(projectile.style()));
+            .insert(effects.projectile_visual(look));
+        if look == ShotLook::LaserBeam {
+            let (start, end, ..) = projectile.flight();
+            spawn_beam(&mut commands, &effects, start, end);
+        }
     }
 }
 
 impl EffectAssets {
+    /// Blades, musket balls and lasers fly unseen; a laser's beam is drawn apart by `spawn_beam`.
     pub fn projectile_visual(
         &self,
-        style: ProjectileStyle,
+        look: ShotLook,
     ) -> (Mesh3d, MeshMaterial3d<StandardMaterial>, Visibility) {
-        let (mesh, material) = match style {
-            ProjectileStyle::Missile => (&self.tracer_mesh, &self.shell_material),
-            ProjectileStyle::Bullet | ProjectileStyle::Strike => {
+        let (mesh, material) = match look {
+            ShotLook::Rocket => (&self.tracer_mesh, &self.shell_material),
+            ShotLook::Tracer | ShotLook::Blade | ShotLook::MusketBall | ShotLook::LaserBeam => {
                 (&self.tracer_mesh, &self.tracer_material)
             }
-            ProjectileStyle::Shell | ProjectileStyle::ArtilleryShell => {
-                (&self.shell_mesh, &self.shell_material)
-            }
-            ProjectileStyle::Flame => (&self.blast_mesh, &self.fire_material),
-            ProjectileStyle::Arrow => (&self.arrow_mesh, &self.arrow_material),
-            ProjectileStyle::Boulder => (&self.boulder_mesh, &self.boulder_material),
+            ShotLook::Shell => (&self.shell_mesh, &self.shell_material),
+            ShotLook::Bomb => (&self.shell_mesh, &self.bomb_material),
+            ShotLook::Flame => (&self.blast_mesh, &self.fire_material),
+            ShotLook::Arrow => (&self.arrow_mesh, &self.arrow_material),
+            ShotLook::Boulder => (&self.boulder_mesh, &self.boulder_material),
+            ShotLook::PulseBolt => (&self.pulse_mesh, &self.pulse_material),
+            ShotLook::RailSlug => (&self.rail_mesh, &self.rail_material),
+            ShotLook::EnergyLance => (&self.lance_mesh, &self.lance_material),
         };
-        let visibility = if style == ProjectileStyle::Strike {
+        let unseen_in_flight = matches!(
+            look,
+            ShotLook::Blade | ShotLook::MusketBall | ShotLook::LaserBeam
+        );
+        let visibility = if unseen_in_flight {
             Visibility::Hidden
         } else {
             Visibility::Inherited
@@ -275,6 +357,23 @@ impl EffectAssets {
             visibility,
         )
     }
+}
+
+pub fn spawn_beam(commands: &mut Commands, effects: &EffectAssets, start: Vec3, end: Vec3) {
+    let span = end - start;
+    let length = span.length();
+    if length < 0.01 {
+        return;
+    }
+    commands.spawn((
+        Beam { age: 0.0 },
+        Mesh3d(effects.beam_mesh.clone()),
+        MeshMaterial3d(effects.laser_material.clone()),
+        Transform::from_translation(start + span * 0.5)
+            .with_rotation(Quat::from_rotation_arc(Vec3::Y, span / length))
+            .with_scale(Vec3::new(BEAM_WIDTH_SCALE, length, BEAM_WIDTH_SCALE)),
+        NotShadowCaster,
+    ));
 }
 
 pub fn spawn_blast(
@@ -293,6 +392,12 @@ pub fn spawn_blast(
         BlastSize::DamageSmoke => (0, 0.55, 1, 0.0),
         BlastSize::DamageFire => (1, 0.45, 1, 0.0),
         BlastSize::DustCloud => (0, 1.3, 6, 0.0),
+        BlastSize::PowderSmoke => (1, 0.22, 3, 0.0),
+        BlastSize::DustPuff => (0, 0.35, 1, 0.0),
+        BlastSize::RockImpact => (0, 1.0, 5, 0.0),
+        BlastSize::EnergyImpact => (1, 0.28, 0, 0.0),
+        BlastSize::EnergyBurst => (2, 0.85, 1, 90_000.0),
+        BlastSize::RubbleCollapse => (0, 2.4, 12, 0.0),
     };
     let spread = scale * 0.8;
     let random_offset = |rng: &mut rand::rngs::ThreadRng, spread: f32| {
@@ -303,10 +408,10 @@ pub fn spawn_blast(
         )
     };
 
-    let core_material = if size == BlastSize::MuzzleFlash {
-        effects.flash_material.clone()
-    } else {
-        effects.fire_material.clone()
+    let core_material = match size {
+        BlastSize::MuzzleFlash | BlastSize::PowderSmoke => effects.flash_material.clone(),
+        BlastSize::EnergyImpact | BlastSize::EnergyBurst => effects.energy_material.clone(),
+        _ => effects.fire_material.clone(),
     };
     for _ in 0..fireballs {
         commands.spawn((
@@ -322,10 +427,13 @@ pub fn spawn_blast(
                 .with_scale(Vec3::splat(0.01)),
         ));
     }
-    let puff_material = if size == BlastSize::DustCloud {
-        effects.dust_material.clone()
-    } else {
-        effects.smoke_material.clone()
+    let puff_material = match size {
+        BlastSize::DustCloud
+        | BlastSize::DustPuff
+        | BlastSize::RockImpact
+        | BlastSize::RubbleCollapse => effects.dust_material.clone(),
+        BlastSize::PowderSmoke => effects.powder_smoke_material.clone(),
+        _ => effects.smoke_material.clone(),
     };
     for _ in 0..smoke_puffs {
         let mut puff = commands.spawn((
@@ -340,7 +448,14 @@ pub fn spawn_blast(
             Transform::from_translation(position + random_offset(&mut rng, spread * 1.5))
                 .with_scale(Vec3::splat(0.01)),
         ));
-        if size == BlastSize::DustCloud {
+        if matches!(
+            size,
+            BlastSize::DustCloud
+                | BlastSize::RubbleCollapse
+                | BlastSize::RockImpact
+                | BlastSize::DustPuff
+                | BlastSize::PowderSmoke
+        ) {
             // Dust hangs low and thick enough that its shadow drew dark discs on the ground.
             puff.insert(NotShadowCaster);
         }
@@ -349,7 +464,11 @@ pub fn spawn_blast(
         commands.spawn((
             PointLight {
                 intensity: light_intensity,
-                color: Color::srgb(1.0, 0.6, 0.25),
+                color: if size == BlastSize::EnergyBurst {
+                    Color::srgb(0.55, 0.8, 1.0)
+                } else {
+                    Color::srgb(1.0, 0.6, 0.25)
+                },
                 range: scale * 14.0,
                 shadow_maps_enabled: false,
                 ..default()
@@ -367,10 +486,22 @@ pub fn spawn_blast(
 pub fn animate_blasts(
     mut commands: Commands,
     time: Res<Time>,
-    mut blasts: Query<(Entity, &mut Blast, &mut Transform)>,
+    mut blasts: Query<(Entity, &mut Blast, &mut Transform), Without<Beam>>,
     mut lights: Query<(Entity, &mut FadingLight, &mut PointLight)>,
+    mut beams: Query<(Entity, &mut Beam, &mut Transform), Without<Blast>>,
 ) {
     let dt = time.delta_secs();
+    for (entity, mut beam, mut transform) in &mut beams {
+        beam.age += dt;
+        let progress = beam.age / BEAM_LIFETIME_SECS;
+        if progress >= 1.0 {
+            commands.entity(entity).despawn();
+            continue;
+        }
+        let narrowing = BEAM_WIDTH_SCALE * (1.0 - progress);
+        transform.scale.x = narrowing;
+        transform.scale.z = narrowing;
+    }
     for (entity, mut blast, mut transform) in &mut blasts {
         blast.age += dt;
         let progress = blast.age / blast.lifetime;

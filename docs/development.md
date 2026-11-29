@@ -138,6 +138,14 @@ after; `assets/models` grew to 45 MB). Measured over 40 s of a custom industrial
 heaviest of them idle in view (armoured cars, landships, lorries, steam harvesters) on an Apple M5 Pro: 31.9
 and 32.9 s of CPU time before, 33.7 and 33.2 s after, about 3 % more.
 
+A firefight of every age (`RIMEFRONT_CAPTURE_FIREFIGHT=<age>` with `RIMEFRONT_CAPTURE_RANDOM=7` and
+`RIMEFRONT_CAPTURE_FOCUS_CELL=40,40`: three of every armed unit of the age on each side, 30 units in
+antiquity and the age of gunpowder, 42 in the industrial age, 102 in the modern and 36 in the future)
+takes this much CPU time over 40 s on an Apple M5 Pro, two runs each, with the ages' own shots, impacts,
+beams and powder smoke: antiquity 36.2 and 36.6 s, gunpowder 36.3 and 38.3 s, industrial 40.0 and 41.1 s,
+modern 44.8 and 45.0 s, future 38.8 and 38.5 s. The future's beams and energy cost no more than the
+industrial age's shells for a similar army, so the models need no levels of detail yet.
+
 Writing a unit's `Transform` only when it changes (interpolation, settling on the terrain, separation, turret
 nodes), so Bevy could skip propagating the transforms of units standing still, made no measurable difference:
 over 40 s of a custom level with 120 idle units, 38.9 and 38.2 s of CPU time before, 38.2 and 38.5 s after

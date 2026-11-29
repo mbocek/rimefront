@@ -7,8 +7,8 @@ windmill, coal power station, power plant or fusion reactor all give power). Bri
 industrial age, the modern age and the future, and has an army for every one: antiquity, the age of gunpowder,
 the industrial age, the modern age and the future, a world's final age. The *Age* setting of the quick battle, the mission generator, the random battle and the battle editor picks one (the first three can also roll it, from dice of its own so the map stays). Each campaign goes through the ages in order (see [levels.md](levels.md)).
 
-The plan the ages come from, a persistent world that goes through them towards a final race, is
-[brainstorm-vekysveta-2026-11-26.md](../brainstorm-vekysveta-2026-11-26.md) (Czech).
+The ages come from a plan for a persistent world that goes through them towards a final race; what was
+decided is recorded below and in [persistent-world.md](persistent-world.md).
 
 ## Lines
 

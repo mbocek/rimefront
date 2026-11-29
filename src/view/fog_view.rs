@@ -17,6 +17,7 @@ use crate::sim::components::{Building, Unit};
 use crate::sim::fog::{CellSight, FogOfWar};
 use crate::sim::neutral_sites::UnclaimedSite;
 use crate::sim::transport::Embarked;
+use crate::view::effects::flies_unseen;
 use crate::view::local_view::LocalView;
 use crate::world::map::{CrystalVisual, footprint_cells, map_bounds};
 use crate::world::scenery::Scenery;
@@ -371,10 +372,12 @@ pub fn reveal_explored_scenery(
 /// Shells and bullets show only where the player can see, like the explosions they end in.
 pub fn show_seen_projectiles(
     view: LocalView,
-    mut projectiles: Query<(&Transform, &mut Visibility), With<Projectile>>,
+    mut projectiles: Query<(&Projectile, &Transform, &mut Visibility)>,
 ) {
-    for (transform, mut visibility) in &mut projectiles {
-        let wanted = if view.sight().is_visible(transform.translation) {
+    for (projectile, transform, mut visibility) in &mut projectiles {
+        let seen =
+            !flies_unseen(projectile.look()) && view.sight().is_visible(transform.translation);
+        let wanted = if seen {
             Visibility::Inherited
         } else {
             Visibility::Hidden

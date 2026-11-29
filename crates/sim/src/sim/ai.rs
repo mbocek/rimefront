@@ -983,8 +983,9 @@ fn direct_army(
     }
     ai.secs_in_command += ai.difficulty.think_interval_secs();
     ai.secs_since_last_wave += ai.difficulty.think_interval_secs();
-    let may_attack = ai.secs_in_command >= ai.difficulty.first_attack_after_secs()
-        && ai.secs_since_last_wave >= ai.difficulty.secs_between_waves();
+    let past_the_quiet_opening = ai.secs_in_command >= ai.difficulty.first_attack_after_secs();
+    let may_attack =
+        past_the_quiet_opening && ai.secs_since_last_wave >= ai.difficulty.secs_between_waves();
     let scout_alive = ai.scout.is_some_and(|scout| army.contains(scout));
     let needs_scout = known_objective.is_none() && !scout_alive;
 
@@ -1042,7 +1043,7 @@ fn direct_army(
         let objective = if at_home {
             intruder
         } else {
-            intruder.or(assault_objective)
+            intruder.or(assault_objective.filter(|_| past_the_quiet_opening))
         };
         match objective {
             Some(objective) => send(orders, objective),

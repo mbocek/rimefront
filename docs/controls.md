@@ -19,7 +19,7 @@
 | Y or SELL, then LMB on own structure | sell it for half its price (stays on for more clicks; RMB / Esc ends it) |
 | WASD, arrows, screen edge | scroll the camera (Shift = faster) |
 | Middle mouse button + drag | drag the map |
-| Touchpad: two fingers / pinch / twist | drag the map / zoom / rotate (macOS; *Touchpad drags the map* off in the menu makes two fingers zoom instead); a two-finger click or tap is the right click |
+| Touchpad: two fingers / pinch / twist | drag the map / zoom / rotate (macOS, where *Touchpad drags the map* is on by default; off in the menu, two fingers zoom instead); with Ctrl or Cmd held two fingers, or a Magic Mouse, zoom; a two-finger click or tap is the right click |
 | Minimap: click / drag | jump to that spot |
 | Minimap: right click | send the selected units there (with Ctrl, Alt, Shift as on the map), or set a rally point |
 | Mouse wheel / Q, E / R | zoom / rotate / reset rotation |

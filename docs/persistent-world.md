@@ -425,8 +425,7 @@ Taken on 2026-11-26:
   sheltered. The count starts when they leave and is not saved, so after a server restart they are told
   only how long they were away.
 
-Taken on 2026-11-27 ([eras.md](eras.md#ages-of-a-world), from
-[brainstorm-vekysveta-2026-11-26.md](../brainstorm-vekysveta-2026-11-26.md)):
+Taken on 2026-11-27 ([eras.md](eras.md#ages-of-a-world)):
 
 - **A world goes through the ages**, from antiquity on, an age of a week by default turning at the twentieth
   hour of the world's day; every player is in the world's current age, a newcomer too. A side that arrives in the last quarter

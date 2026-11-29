@@ -284,8 +284,10 @@ fn the_computer_of_every_difficulty_builds_up_and_attacks_in_every_age() {
             });
             battle.despawn_units(Team::Azure);
             let structures_at_start = battle.buildings(Team::Crimson).len();
+            let player_structures = battle.buildings(Team::Azure).len();
             let attacked = battle.run_until(COMPUTER_PATIENCE_SECS, |battle| {
                 structure_damage(battle, Team::Azure) > WAVE_DAMAGE
+                    || battle.buildings(Team::Azure).len() < player_structures
             });
             assert!(
                 attacked.is_some(),
@@ -294,6 +296,37 @@ fn the_computer_of_every_difficulty_builds_up_and_attacks_in_every_age() {
             assert!(
                 battle.buildings(Team::Crimson).len() > structures_at_start,
                 "{era:?} {difficulty:?}: the computer built nothing"
+            );
+        }
+    }
+}
+
+/// A scout that found the player's base, or soldiers rallied outside their own, used to march on it anyway.
+#[test]
+fn easy_and_normal_leave_the_player_alone_in_their_quiet_opening() {
+    for era in Era::ALL {
+        for difficulty in [Difficulty::Easy, Difficulty::Normal] {
+            let level = SkirmishOptions {
+                era,
+                difficulty,
+                ..default()
+            }
+            .to_level();
+            let mut battle = Battle::new(BattleSetup {
+                enemy_ai: true,
+                starting_forces: true,
+                level: Some(level),
+            });
+            battle.despawn_units(Team::Azure);
+            let quiet_secs = difficulty.first_attack_after_secs() - 5.0;
+            let player_structures = battle.buildings(Team::Azure).len();
+            let attacked = battle.run_until(quiet_secs, |battle| {
+                structure_damage(battle, Team::Azure) > 0.0
+                    || battle.buildings(Team::Azure).len() < player_structures
+            });
+            assert_eq!(
+                attacked, None,
+                "{era:?} {difficulty:?}: attacked within the quiet {quiet_secs} s"
             );
         }
     }

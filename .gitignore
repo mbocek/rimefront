@@ -13,3 +13,6 @@ __pycache__/
 # Local IDE settings.
 /.openidea/
 /dist
+
+# Brainstorm notes stay local; what they decide goes into docs/.
+/brainstorm-*.md

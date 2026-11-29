@@ -142,7 +142,7 @@ impl Default for GameSettings {
             fullscreen: false,
             game_speed: GameSpeed::Normal,
             edge_scroll: true,
-            touchpad_pans: true,
+            touchpad_pans: cfg!(target_os = "macos"),
             scroll_speed: ScrollSpeed::Normal,
             damage_numbers: true,
             health_bars: HealthBars::DamagedOrSelected,

@@ -240,6 +240,13 @@ pub fn control_camera(
         let drag = pixels * meters_per_pixel * Vec2::new(1.0, 1.0 / PITCH.sin());
         camera.focus -= yaw_rotation * Vec3::new(drag.x, 0.0, drag.y);
     };
+    // A Magic Mouse also scrolls by pixels and cannot pinch, so a held Ctrl or Cmd always zooms with it.
+    let scroll_zooms = keys.any_pressed([
+        KeyCode::ControlLeft,
+        KeyCode::ControlRight,
+        KeyCode::SuperLeft,
+        KeyCode::SuperRight,
+    ]);
     let mut zoom_notches = 0.0;
     for event in wheel.read() {
         if cursor.over_interface {
@@ -247,7 +254,7 @@ pub fn control_camera(
         }
         match event.unit {
             MouseScrollUnit::Line => zoom_notches += event.y,
-            MouseScrollUnit::Pixel if settings.touchpad_pans => {
+            MouseScrollUnit::Pixel if settings.touchpad_pans && !scroll_zooms => {
                 drag_the_map(&mut camera, Vec2::new(event.x, event.y))
             }
             MouseScrollUnit::Pixel => zoom_notches += event.y / PIXELS_PER_NOTCH,
@@ -259,7 +266,9 @@ pub fn control_camera(
         }
     }
     for twist in twists.read() {
-        camera.yaw -= twist.0.to_radians();
+        if !cursor.over_interface {
+            camera.yaw -= twist.0.to_radians();
+        }
     }
     camera.target_distance = (camera.target_distance * (1.0 - ZOOM_PER_NOTCH).powf(zoom_notches))
         .clamp(MIN_DISTANCE, MAX_DISTANCE);

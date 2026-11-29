@@ -53,7 +53,8 @@ pub struct Frame {
     pub events: Vec<Event>,
 }
 
-/// Positions in decimetres, like actors. Rifle bullets are left out: they are many and barely visible.
+/// Positions in decimetres, like actors. Rifle bullets, musket balls and pulse bolts are left out: they are
+/// many and barely visible. Laser beams, fewer and bright, are kept.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub enum Event {
     /// Look code (`SHOT_LOOKS`), from, to, arc height and flight time in milliseconds.
@@ -419,7 +420,10 @@ pub fn record_replay_events(
 ) {
     for projectile in &shots {
         let (start, end, arc, look, duration) = projectile.flight();
-        if matches!(look, ShotLook::Tracer | ShotLook::MusketBall) {
+        if matches!(
+            look,
+            ShotLook::Tracer | ShotLook::MusketBall | ShotLook::PulseBolt
+        ) {
             continue;
         }
         let look_code = SHOT_LOOKS

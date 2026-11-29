@@ -118,9 +118,24 @@ mod own_usage {
         percent
     }
 
-    /// The most memory the game has held at once; macOS reports it in bytes.
-    pub fn peak_memory_gib() -> f64 {
-        resource_usage().ru_maxrss as f64 / (1024.0 * 1024.0 * 1024.0)
+    /// The memory the game holds now; `None` when the kernel does not tell.
+    pub fn resident_memory_gib() -> Option<f64> {
+        let mut count = libc::MACH_TASK_BASIC_INFO_COUNT;
+        // SAFETY: task_info writes at most `count` words into the zeroed struct it is given.
+        let (status, info) = unsafe {
+            let mut info: libc::mach_task_basic_info = std::mem::zeroed();
+            #[allow(deprecated)]
+            let task = libc::mach_task_self();
+            let status = libc::task_info(
+                task,
+                libc::MACH_TASK_BASIC_INFO,
+                (&raw mut info).cast(),
+                &mut count,
+            );
+            (status, info)
+        };
+        (status == libc::KERN_SUCCESS)
+            .then(|| info.resident_size as f64 / (1024.0 * 1024.0 * 1024.0))
     }
 }
 
@@ -173,7 +188,7 @@ pub fn refresh_performance_overlay(
         &SystemInformationDiagnosticsPlugin::PROCESS_MEM_USAGE,
     );
     #[cfg(target_os = "macos")]
-    let process_memory = Some(own_usage::peak_memory_gib());
+    let process_memory = own_usage::resident_memory_gib();
     let entities = smoothed(&diagnostics, &EntityCountDiagnosticsPlugin::ENTITY_COUNT);
 
     text.0 = [

@@ -81,7 +81,7 @@ const ROUTE_GAP: f32 = 0.7;
 /// How fast the dashes march towards the destination, in metres a second.
 const ROUTE_MARCH_SPEED: f32 = 1.6;
 const ROUTE_WAYPOINT_RADIUS: f32 = 0.5;
-/// Units whose next destinations lie this close together are one group with one route.
+/// Units whose every destination lies this close to the other's are one group with one route.
 const ROUTE_GROUP_RADIUS: f32 = 6.0;
 
 /// Units that were sent the same way, drawn as one route from where they stand on average.
@@ -93,11 +93,19 @@ struct RouteGroup {
 }
 
 impl RouteGroup {
-    fn leads_to(&self, first_stop: Vec3) -> bool {
-        self.stops
-            .first()
-            .and_then(|stop| stop.first())
-            .is_some_and(|stop| stop.xz().distance(first_stop.xz()) < ROUTE_GROUP_RADIUS)
+    fn follows(&self, plan: &[Vec3], patrol_start: Option<Vec3>) -> bool {
+        let same_patrol = match (self.patrol_start, patrol_start) {
+            (None, None) => true,
+            (Some(ours), Some(theirs)) => ours.xz().distance(theirs.xz()) < ROUTE_GROUP_RADIUS,
+            _ => false,
+        };
+        same_patrol
+            && self.stops.len() == plan.len()
+            && self.stops.iter().zip(plan).all(|(stops, stop)| {
+                stops
+                    .first()
+                    .is_some_and(|first| first.xz().distance(stop.xz()) < ROUTE_GROUP_RADIUS)
+            })
     }
 
     fn add(&mut self, position: Vec3, plan: &[Vec3], patrol_start: Option<Vec3>) {
@@ -135,15 +143,18 @@ fn group_routes(units: &Query<(&Transform, &Orders), With<Selected>>) -> Vec<Rou
             .iter()
             .map(|order| cell_center(order.destination()))
             .collect();
-        let Some(&first_stop) = plan.first() else {
+        if plan.is_empty() {
             continue;
-        };
+        }
         let patrol_start = planned.iter().find_map(|order| match *order {
             Order::Patrol { from, .. } => Some(cell_center(from)),
             _ => None,
         });
         let position = transform.translation;
-        match groups.iter_mut().find(|group| group.leads_to(first_stop)) {
+        match groups
+            .iter_mut()
+            .find(|group| group.follows(&plan, patrol_start))
+        {
             Some(group) => group.add(position, &plan, patrol_start),
             None => {
                 let mut group = RouteGroup::default();
@@ -384,5 +395,28 @@ pub fn draw_overlays(
         let color = marker_color(marker.kind);
         let (isometry, radius) = ground_circle(marker.position, 0.4 + marker.remaining_secs * 1.5);
         gizmos.circle(isometry, radius, color);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BRIDGE: Vec3 = Vec3::new(20.0, 0.0, 20.0);
+
+    #[test]
+    fn squads_bound_for_the_same_stops_share_one_route() {
+        let mut group = RouteGroup::default();
+        group.add(Vec3::ZERO, &[BRIDGE, BRIDGE + Vec3::X * 30.0], None);
+        assert!(group.follows(&[BRIDGE + Vec3::X, BRIDGE + Vec3::X * 31.0], None));
+    }
+
+    #[test]
+    fn squads_parting_after_a_shared_stop_keep_their_own_routes() {
+        let mut group = RouteGroup::default();
+        group.add(Vec3::ZERO, &[BRIDGE, BRIDGE + Vec3::X * 30.0], None);
+        assert!(!group.follows(&[BRIDGE, BRIDGE - Vec3::X * 30.0], None));
+        assert!(!group.follows(&[BRIDGE], None));
+        assert!(!group.follows(&[BRIDGE, BRIDGE + Vec3::X * 30.0], Some(Vec3::ZERO)));
     }
 }

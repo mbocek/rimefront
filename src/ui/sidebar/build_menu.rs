@@ -416,6 +416,7 @@ pub fn refresh_build_tiles(
     mut badges: Query<(&TileBadge, &mut Text, &mut TextColor)>,
     mut icons: Query<(&TileIcon, &mut ImageNode)>,
     mut names: Query<(&TileName, &mut Text), Without<TileBadge>>,
+    fresh_tiles: Query<(), Or<(Added<TileName>, Added<TileIcon>)>>,
     mut tabs: Query<
         (&TabButton, &Hovered, &mut BackgroundColor, &mut BorderColor),
         Without<BuildTile>,
@@ -481,7 +482,7 @@ pub fn refresh_build_tiles(
         color.set_if_neq(TextColor(tint));
     }
     let era = production.era();
-    let redraw_icons = icons_drawn_for.replace(era) != Some(era);
+    let redraw_icons = icons_drawn_for.replace(era) != Some(era) || !fresh_tiles.is_empty();
     if redraw_icons {
         for (name, mut text) in &mut names {
             text.0 = name.0.name(era).to_string();

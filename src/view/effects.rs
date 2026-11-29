@@ -308,22 +308,31 @@ pub fn fly_shown_shots(
 pub fn dress_projectiles(
     mut commands: Commands,
     effects: Res<EffectAssets>,
+    view: LocalView,
     projectiles: Query<(Entity, &Projectile), Added<Projectile>>,
 ) {
+    let sight = view.sight();
     for (entity, projectile) in &projectiles {
         let look = projectile.look();
         commands
             .entity(entity)
             .insert(effects.projectile_visual(look));
-        if look == ShotLook::LaserBeam {
-            let (start, end, ..) = projectile.flight();
+        let (start, end, ..) = projectile.flight();
+        if look == ShotLook::LaserBeam && (sight.is_visible(start) || sight.is_visible(end)) {
             spawn_beam(&mut commands, &effects, start, end);
         }
     }
 }
 
+/// Blades, musket balls and lasers fly unseen; a laser's beam is drawn apart by `spawn_beam`.
+pub fn flies_unseen(look: ShotLook) -> bool {
+    matches!(
+        look,
+        ShotLook::Blade | ShotLook::MusketBall | ShotLook::LaserBeam
+    )
+}
+
 impl EffectAssets {
-    /// Blades, musket balls and lasers fly unseen; a laser's beam is drawn apart by `spawn_beam`.
     pub fn projectile_visual(
         &self,
         look: ShotLook,
@@ -342,11 +351,7 @@ impl EffectAssets {
             ShotLook::RailSlug => (&self.rail_mesh, &self.rail_material),
             ShotLook::EnergyLance => (&self.lance_mesh, &self.lance_material),
         };
-        let unseen_in_flight = matches!(
-            look,
-            ShotLook::Blade | ShotLook::MusketBall | ShotLook::LaserBeam
-        );
-        let visibility = if unseen_in_flight {
+        let visibility = if flies_unseen(look) {
             Visibility::Hidden
         } else {
             Visibility::Inherited

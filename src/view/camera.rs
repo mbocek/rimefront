@@ -3,6 +3,7 @@ use bevy::anti_alias::smaa::Smaa;
 use bevy::camera::Hdr;
 use bevy::input::gestures::{PinchGesture, RotationGesture};
 use bevy::input::mouse::{AccumulatedMouseMotion, MouseScrollUnit, MouseWheel};
+use bevy::input::touch::TouchPhase;
 use bevy::light::{CascadeShadowConfigBuilder, DirectionalLightShadowMap};
 use bevy::pbr::ScreenSpaceAmbientOcclusion;
 use bevy::pbr::{DistanceFog, FogFalloff};
@@ -195,6 +196,28 @@ fn edge_pan(window: &Window, cursor: &Cursor) -> Vec2 {
     pan
 }
 
+/// Whether scrolling comes from fingers on a touchpad or a Magic Mouse rather than a wheel. Both can scroll by
+/// pixels, but only a touch is a gesture: it starts and ends, and so does the glide after it (on macOS).
+#[derive(Default)]
+pub struct TouchScroll {
+    touching: bool,
+}
+
+impl TouchScroll {
+    fn follow(&mut self, phase: TouchPhase) -> bool {
+        match phase {
+            TouchPhase::Started => self.touching = true,
+            TouchPhase::Ended | TouchPhase::Canceled => {
+                let was_touching = self.touching;
+                self.touching = false;
+                return was_touching;
+            }
+            TouchPhase::Moved => {}
+        }
+        self.touching
+    }
+}
+
 pub fn control_camera(
     local: Res<LocalTeam>,
     settings: Res<GameSettings>,
@@ -212,6 +235,7 @@ pub fn control_camera(
     windows: Query<&Window, With<PrimaryWindow>>,
     time: Res<Time>,
     mut cameras: Query<(&mut RtsCamera, &mut Transform)>,
+    mut touch_scroll: Local<TouchScroll>,
 ) {
     let Ok((mut camera, mut transform)) = cameras.single_mut() else {
         return;
@@ -240,7 +264,7 @@ pub fn control_camera(
         let drag = pixels * meters_per_pixel * Vec2::new(1.0, 1.0 / PITCH.sin());
         camera.focus -= yaw_rotation * Vec3::new(drag.x, 0.0, drag.y);
     };
-    // A Magic Mouse also scrolls by pixels and cannot pinch, so a held Ctrl or Cmd always zooms with it.
+    // A Magic Mouse scrolls by touch too and cannot pinch, so a held Ctrl or Cmd always zooms with it.
     let scroll_zooms = keys.any_pressed([
         KeyCode::ControlLeft,
         KeyCode::ControlRight,
@@ -252,9 +276,10 @@ pub fn control_camera(
         if cursor.over_interface {
             continue;
         }
+        let by_touch = touch_scroll.follow(event.phase);
         match event.unit {
             MouseScrollUnit::Line => zoom_notches += event.y,
-            MouseScrollUnit::Pixel if settings.touchpad_pans && !scroll_zooms => {
+            MouseScrollUnit::Pixel if by_touch && settings.touchpad_pans && !scroll_zooms => {
                 drag_the_map(&mut camera, Vec2::new(event.x, event.y))
             }
             MouseScrollUnit::Pixel => zoom_notches += event.y / PIXELS_PER_NOTCH,
@@ -384,6 +409,24 @@ pub fn ground_in_view(camera: &Camera, transform: &GlobalTransform) -> Option<Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wheel_scrolling_by_pixels_is_no_touch() {
+        let mut scroll = TouchScroll::default();
+        assert!(!scroll.follow(TouchPhase::Moved));
+        assert!(!scroll.follow(TouchPhase::Moved));
+    }
+
+    #[test]
+    fn fingers_and_their_glide_are_a_touch_until_they_end() {
+        let mut scroll = TouchScroll::default();
+        for gesture in 0..2 {
+            assert!(scroll.follow(TouchPhase::Started), "gesture {gesture}");
+            assert!(scroll.follow(TouchPhase::Moved));
+            assert!(scroll.follow(TouchPhase::Ended));
+        }
+        assert!(!scroll.follow(TouchPhase::Moved));
+    }
 
     #[test]
     fn rotate_left_swings_the_battlefield_left_and_rotate_right_back() {

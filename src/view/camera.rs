@@ -198,23 +198,31 @@ fn edge_pan(window: &Window, cursor: &Cursor) -> Vec2 {
 
 /// Whether scrolling comes from fingers on a touchpad or a Magic Mouse rather than a wheel. Both can scroll by
 /// pixels, but only a touch is a gesture: it starts and ends, and so does the glide after it (on macOS).
+/// Smooth-scrolling tools (Logi Options+, Mos) make a wheel's scrolling a gesture too, but only fingers scroll
+/// sideways or pinch, so gestures count as touch once fingers have shown themselves.
 #[derive(Default)]
 pub struct TouchScroll {
-    touching: bool,
+    in_gesture: bool,
+    fingers_seen: bool,
 }
 
 impl TouchScroll {
-    fn follow(&mut self, phase: TouchPhase) -> bool {
-        match phase {
-            TouchPhase::Started => self.touching = true,
-            TouchPhase::Ended | TouchPhase::Canceled => {
-                let was_touching = self.touching;
-                self.touching = false;
-                return was_touching;
-            }
-            TouchPhase::Moved => {}
+    fn follow(&mut self, phase: TouchPhase, sideways: f32) -> bool {
+        let was_in_gesture = self.in_gesture;
+        self.in_gesture = match phase {
+            TouchPhase::Started => true,
+            TouchPhase::Ended | TouchPhase::Canceled => false,
+            TouchPhase::Moved => self.in_gesture,
+        };
+        let in_gesture = self.in_gesture || was_in_gesture;
+        if in_gesture && sideways != 0.0 {
+            self.fingers_seen = true;
         }
-        self.touching
+        in_gesture && self.fingers_seen
+    }
+
+    fn saw_fingers(&mut self) {
+        self.fingers_seen = true;
     }
 }
 
@@ -272,27 +280,29 @@ pub fn control_camera(
         KeyCode::SuperRight,
     ]);
     let mut zoom_notches = 0.0;
+    for pinch in pinches.read() {
+        touch_scroll.saw_fingers();
+        if !cursor.over_interface {
+            zoom_notches += pinch.0 * NOTCHES_PER_PINCH;
+        }
+    }
+    for twist in twists.read() {
+        touch_scroll.saw_fingers();
+        if !cursor.over_interface {
+            camera.yaw -= twist.0.to_radians();
+        }
+    }
     for event in wheel.read() {
         if cursor.over_interface {
             continue;
         }
-        let by_touch = touch_scroll.follow(event.phase);
+        let by_touch = touch_scroll.follow(event.phase, event.x);
         match event.unit {
             MouseScrollUnit::Line => zoom_notches += event.y,
             MouseScrollUnit::Pixel if by_touch && settings.touchpad_pans && !scroll_zooms => {
                 drag_the_map(&mut camera, Vec2::new(event.x, event.y))
             }
             MouseScrollUnit::Pixel => zoom_notches += event.y / PIXELS_PER_NOTCH,
-        }
-    }
-    for pinch in pinches.read() {
-        if !cursor.over_interface {
-            zoom_notches += pinch.0 * NOTCHES_PER_PINCH;
-        }
-    }
-    for twist in twists.read() {
-        if !cursor.over_interface {
-            camera.yaw -= twist.0.to_radians();
         }
     }
     camera.target_distance = (camera.target_distance * (1.0 - ZOOM_PER_NOTCH).powf(zoom_notches))
@@ -413,19 +423,47 @@ mod tests {
     #[test]
     fn a_wheel_scrolling_by_pixels_is_no_touch() {
         let mut scroll = TouchScroll::default();
-        assert!(!scroll.follow(TouchPhase::Moved));
-        assert!(!scroll.follow(TouchPhase::Moved));
+        assert!(!scroll.follow(TouchPhase::Moved, 0.0));
+        assert!(!scroll.follow(TouchPhase::Moved, 0.0));
     }
 
     #[test]
-    fn fingers_and_their_glide_are_a_touch_until_they_end() {
+    fn a_smoothed_wheel_scrolling_as_a_gesture_is_no_touch() {
         let mut scroll = TouchScroll::default();
-        for gesture in 0..2 {
-            assert!(scroll.follow(TouchPhase::Started), "gesture {gesture}");
-            assert!(scroll.follow(TouchPhase::Moved));
-            assert!(scroll.follow(TouchPhase::Ended));
+        for _ in 0..2 {
+            assert!(!scroll.follow(TouchPhase::Started, 0.0));
+            assert!(!scroll.follow(TouchPhase::Moved, 0.0));
+            assert!(!scroll.follow(TouchPhase::Ended, 0.0));
         }
-        assert!(!scroll.follow(TouchPhase::Moved));
+    }
+
+    #[test]
+    fn fingers_scrolling_sideways_are_a_touch_until_they_end() {
+        let mut scroll = TouchScroll::default();
+        assert!(!scroll.follow(TouchPhase::Started, 0.0));
+        assert!(scroll.follow(TouchPhase::Moved, 2.0));
+        assert!(scroll.follow(TouchPhase::Moved, 0.0));
+        assert!(scroll.follow(TouchPhase::Ended, 0.0));
+        assert!(!scroll.follow(TouchPhase::Moved, 0.0));
+    }
+
+    #[test]
+    fn once_fingers_showed_themselves_every_gesture_is_a_touch() {
+        let mut scroll = TouchScroll::default();
+        scroll.saw_fingers();
+        for gesture in 0..2 {
+            assert!(scroll.follow(TouchPhase::Started, 0.0), "gesture {gesture}");
+            assert!(scroll.follow(TouchPhase::Moved, 0.0));
+            assert!(scroll.follow(TouchPhase::Ended, 0.0));
+        }
+        assert!(!scroll.follow(TouchPhase::Moved, 0.0));
+    }
+
+    #[test]
+    fn a_wheel_scrolling_sideways_outside_a_gesture_shows_no_fingers() {
+        let mut scroll = TouchScroll::default();
+        assert!(!scroll.follow(TouchPhase::Moved, 3.0));
+        assert!(!scroll.follow(TouchPhase::Started, 0.0));
     }
 
     #[test]

@@ -216,10 +216,10 @@ fn team_that_fields(battle: &mut Battle, kind: UnitKind) -> Team {
 fn every_line_is_promoted_into_every_next_age_it_reaches() {
     let mut promoted_lines = std::collections::HashSet::new();
     for kind in UnitKind::ALL {
-        let Some(next) = kind.era().next_playable() else {
-            continue;
-        };
-        let Some(into) = kind.promoted_into(next) else {
+        let Some((next, into)) = Era::playable()
+            .filter(|&era| era > kind.era())
+            .find_map(|era| kind.promoted_into(era).map(|into| (era, into)))
+        else {
             continue;
         };
         let mut battle = battle_in(kind.era());

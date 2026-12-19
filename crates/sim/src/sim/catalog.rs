@@ -511,6 +511,8 @@ pub enum UnitKind {
     HoverCarrier,
     HarvestDrone,
     Interceptor,
+    WarElephant,
+    ScorpionCrew,
 }
 
 pub struct UnitSpec {
@@ -541,11 +543,12 @@ pub struct UnitSpec {
 }
 
 impl UnitKind {
-    pub const INFANTRY: [UnitKind; 23] = [
+    pub const INFANTRY: [UnitKind; 24] = [
         UnitKind::Spearman,
         UnitKind::Archer,
         UnitKind::Healer,
         UnitKind::Builder,
+        UnitKind::ScorpionCrew,
         UnitKind::Musketeer,
         UnitKind::Bombardier,
         UnitKind::Surgeon,
@@ -566,10 +569,11 @@ impl UnitKind {
         UnitKind::Medic,
         UnitKind::Engineer,
     ];
-    pub const VEHICLES: [UnitKind; 36] = [
+    pub const VEHICLES: [UnitKind; 37] = [
         UnitKind::Horseman,
         UnitKind::Chariot,
         UnitKind::Catapult,
+        UnitKind::WarElephant,
         UnitKind::Wagon,
         UnitKind::OreCart,
         UnitKind::Dragoon,
@@ -605,7 +609,7 @@ impl UnitKind {
         UnitKind::Harvester,
     ];
     /// New kinds go at the end: replays store a unit's look as its place in this list.
-    pub const ALL: [UnitKind; 59] = [
+    pub const ALL: [UnitKind; 61] = [
         UnitKind::Rifleman,
         UnitKind::Rocketeer,
         UnitKind::Medic,
@@ -665,6 +669,8 @@ impl UnitKind {
         UnitKind::HoverCarrier,
         UnitKind::HarvestDrone,
         UnitKind::Interceptor,
+        UnitKind::WarElephant,
+        UnitKind::ScorpionCrew,
     ];
 
     pub fn flies(self) -> bool {
@@ -732,6 +738,8 @@ impl UnitKind {
             UnitKind::HoverCarrier => &HOVER_CARRIER,
             UnitKind::HarvestDrone => &HARVEST_DRONE,
             UnitKind::Interceptor => &INTERCEPTOR,
+            UnitKind::WarElephant => &WAR_ELEPHANT,
+            UnitKind::ScorpionCrew => &SCORPION_CREW,
         }
     }
 
@@ -2164,6 +2172,80 @@ const ORE_CART: UnitSpec = UnitSpec {
     faction: None,
     heal_per_sec: 0.0,
     sight: 10.0,
+};
+
+const TUSKS: WeaponSpec = WeaponSpec {
+    range: 2.2,
+    damage: 30.0,
+    reload_secs: 1.5,
+    projectile_speed: 40.0,
+    splash_radius: 1.0,
+    style: ProjectileStyle::Strike,
+    look: ShotLook::Blade,
+    versus_infantry: 0.85,
+    versus_vehicle: 0.8,
+    versus_structure: 0.9,
+    versus_aircraft: 0.0,
+    report: Sound::BladeStrike,
+};
+
+const SCORPION_BOLT: WeaponSpec = WeaponSpec {
+    range: 12.0,
+    damage: 60.0,
+    reload_secs: 2.5,
+    projectile_speed: 30.0,
+    splash_radius: 0.0,
+    style: ProjectileStyle::Arrow,
+    look: ShotLook::Arrow,
+    versus_infantry: 0.3,
+    versus_vehicle: 1.3,
+    versus_structure: 0.4,
+    versus_aircraft: 0.0,
+    report: Sound::BowShot,
+};
+
+const WAR_ELEPHANT: UnitSpec = UnitSpec {
+    era: Era::Antiquity,
+    line: UnitLine::Heavy,
+    name: "War Elephant",
+    role: "War beast that tramples infantry and breaks palisades. Massed spears and scorpion bolts bring it down.",
+    model_id: "war_elephant",
+    cost: 900,
+    build_secs: 18.0,
+    max_health: 850.0,
+    speed: 3.0,
+    turn_rate: 2.0,
+    radius: 1.5,
+    armor: ArmorClass::Vehicle,
+    weapon: Some(TUSKS),
+    has_turret: false,
+    producer: BuildingKind::Factory,
+    requires: Some(BuildingKind::TechCenter),
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 14.0,
+};
+
+const SCORPION_CREW: UnitSpec = UnitSpec {
+    era: Era::Antiquity,
+    line: UnitLine::AntiArmour,
+    name: "Scorpion Crew",
+    role: "Shoots heavy bolts that pierce elephants, chariots and riders from afar. Helpless against foot soldiers.",
+    model_id: "scorpion_crew",
+    cost: 300,
+    build_secs: 8.0,
+    max_health: 55.0,
+    speed: 2.1,
+    turn_rate: 9.0,
+    radius: 0.4,
+    armor: ArmorClass::Infantry,
+    weapon: Some(SCORPION_BOLT),
+    has_turret: false,
+    producer: BuildingKind::Barracks,
+    requires: Some(BuildingKind::TechCenter),
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 14.0,
 };
 
 const WATCHTOWER: BuildingSpec = BuildingSpec {

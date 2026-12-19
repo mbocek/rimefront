@@ -44,7 +44,9 @@ impl RunningGear {
             | UnitKind::ExoTrooper
             | UnitKind::Lancer
             | UnitKind::Medtech
-            | UnitKind::Fabricator => RunningGear::Feet,
+            | UnitKind::Fabricator
+            | UnitKind::ScorpionCrew
+            | UnitKind::WarElephant => RunningGear::Feet,
             UnitKind::Scout
             | UnitKind::MissileTruck
             | UnitKind::RepairTruck

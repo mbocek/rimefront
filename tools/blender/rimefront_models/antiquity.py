@@ -11,8 +11,9 @@ from .buildings import FOUNDATION_HEIGHT, WALL_CELL_HALF, _quonset_matrix, chamf
 from .details import add_flag, add_outline_band
 from .parts import (AUTO_SMOOTH, TURRET, box, current_assembly, cylinder, cylinder_between, group, lathe, part, prism,
                     slab, sphere)
-from .mounts import (DRAUGHT, HORSE_COLLAR, HORSE_HALF_WIDTH, HORSE_SADDLE_HEIGHT, OX_YOKE, MountedKit, add_horse,
-                     add_ox, add_seated_figure, add_standing_figure)
+from .mounts import (DRAUGHT, ELEPHANT_DRIVER_SEAT, ELEPHANT_HOWDAH_FLOOR, HORSE_COLLAR, HORSE_HALF_WIDTH,
+                     HORSE_SADDLE_HEIGHT, OX_YOKE, MountedKit, add_elephant, add_horse, add_ox, add_seated_figure,
+                     add_standing_figure)
 from .running_gear import rolling_group
 from .soldier import (CARRY_NOTHING, CARRY_RIFLE, FACING_FRONT, HANGING_HAND, RIFLE_BUTT, RIFLE_GRIP,
                       RIFLE_HANDGUARD, RIFLE_MUZZLE, SoldierBuild, SoldierKit, _elbows)
@@ -90,6 +91,30 @@ def add_tool_bag():
     box("TeamColor", (0.012, 0.12, 0.08), (-0.275, -0.05, 1.3), bevel=0.0, name="ToolBagMark")
 
 
+def add_gastraphetes():
+    """A belly bow: a stock along the carry line with a stiff bow across its fore end and a bolt laid on it."""
+    axis = (RIFLE_MUZZLE - RIFLE_BUTT).normalized()
+    across = Vector((0.0, 1.0, 0.0))
+    fore_end = RIFLE_MUZZLE + axis * 0.1
+    box_stock = RIFLE_BUTT - axis * 0.12
+    cylinder_between("TimberDark", box_stock, fore_end, 0.03, 6, name="BowStock")
+    for side in (-1, 1):
+        tip = fore_end + across * side * 0.42 - axis * 0.16
+        cylinder_between("Timber", fore_end, tip, 0.026, 6, end_radius=0.014, name="BowArm")
+        cylinder_between("Linen", tip, RIFLE_GRIP + axis * 0.05, 0.004, 4, name="BowString")
+    cylinder_between("Timber", RIFLE_GRIP, fore_end + axis * 0.18, 0.011, 4, name="Bolt")
+    cylinder_between("Iron", fore_end + axis * 0.18, fore_end + axis * 0.27, 0.02, 6, end_radius=0.0,
+                     name="BoltHead")
+
+
+def add_bolt_case():
+    cylinder("Leather", 0.08, 0.55, (-0.18, 0.06, 1.33), (math.radians(15), math.radians(20), 0.0), segments=10,
+             name="BoltCase")
+    for k in range(3):
+        cylinder("Iron", 0.014, 0.12, (-0.23 + k * 0.014, 0.1 - k * 0.02, 1.65), segments=4, name="SpareBolt")
+    box("TeamColor", (0.03, 0.13, 0.07), (-0.12, 0.06, 1.33), bevel=0.0, name="BoltCaseBand")
+
+
 def _builder_extras(build):
     pass
 
@@ -115,6 +140,13 @@ HEALER = SoldierKit(
     add_weapon=lambda: None, add_helmet=add_hood, add_backpack=add_herb_satchel,
     cloth="Linen", gear="Linen", boots="Leather",
 )
+SCORPION_CREW = SoldierKit(
+    carry=CARRY_RIFLE, weapon_seat=RIFLE_BUTT, weapon_axis=RIFLE_MUZZLE - RIFLE_BUTT,
+    hand={"L": RIFLE_HANDGUARD, "R": RIFLE_GRIP},
+    elbow={"L": Vector((0.2, 0.15, 1.12)), "R": Vector((-0.02, -0.27, 1.13))},
+    add_weapon=add_gastraphetes, add_helmet=add_bronze_helmet, add_backpack=add_bolt_case,
+    shouldered_offset=Vector((0.02, 0.05, -0.04)), cloth="Linen", gear="Leather", boots="Leather",
+)
 BUILDER = SoldierKit(
     carry=CARRY_NOTHING, weapon_seat=Vector((0.0, -0.18, 0.98)), weapon_axis=Vector((0.0, 0.0, -1.0)),
     hand=HANGING_HAND,
@@ -138,6 +170,10 @@ def build_healer():
 
 def build_builder():
     SoldierBuild(BUILDER).build()
+
+
+def build_scorpion_crew():
+    SoldierBuild(SCORPION_CREW).build()
 
 
 # Wheels, carts and riders
@@ -277,6 +313,15 @@ def build_horseman():
     add_seated_figure(seat, HORSEMAN_KIT, rein_hand=seat + Vector((0.36, 0.08, 0.2)))
     _add_round_shield(seat + Vector((-0.02, 0.33, 0.42)))
     animate_vehicle(ground_speed=6.2)
+
+
+def build_war_elephant():
+    add_elephant(Vector((0.0, 0.0, 0.0)))
+    add_seated_figure(ELEPHANT_DRIVER_SEAT, DRIVER_KIT, knee_spread=0.42,
+                      rein_hand=ELEPHANT_DRIVER_SEAT + Vector((0.38, 0.1, 0.18)))
+    for y in (-0.22, 0.22):
+        add_standing_figure(ELEPHANT_HOWDAH_FLOOR + Vector((0.0, y, 0.0)), HORSEMAN_KIT)
+    animate_vehicle(ground_speed=3.0)
 
 
 CHARIOT_TEAM = Vector((1.35, 0.0, 0.0))

@@ -81,6 +81,15 @@ stop horsemen (+59) and chariots (+64), horsemen ride down archers (+71) and cat
 spearmen, +84 against archers). With 96 matches per pairing Hard beats Normal 76:18 and 81:15 (as challenger and
 as defender), Brutal beats Hard 76:19, Easy wins 1 of 96 against Normal; a match takes 8-11 minutes.
 
+The war elephant and the scorpion crew, both behind the Temple of Learning, sit across that circle: the
+elephant tramples archers (+68), horsemen (+48) and catapults (+60) and loses to spearmen (-24), chariots
+(-18) and above all scorpion crews (-76); the scorpion crew pierces elephants and chariots (+57) and is
+overrun by spearmen (-73), archers (-71) and horsemen (-38). Over a tournament the computer's scorpion crews
+deal 2.36 damage per credit, its elephants 0.84. With them, 96 matches per pairing: Hard beats Normal 80:16 and
+84:11, Brutal beats Hard 82:13, Easy against Normal 35:53, matches of Normal and Easy taking 15 minutes. The
+same tournament without them, on the commit before, came out 80:16, 83:12, 76:19 and 34:55, so the new units
+leave the order of the difficulties as it was; Easy's 1 win of 96 above predates the gentler Normal.
+
 ### Attack waves before the modern age
 
 Hard differs from Normal by 30 % more income and a first wave of eight instead of six. Measured apart, 96

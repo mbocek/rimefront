@@ -116,6 +116,8 @@ PALETTE = {
     "HorseCoat": Surface((0.38, 0.23, 0.12), roughness=0.8),
     "HorseMane": Surface((0.10, 0.07, 0.05), roughness=0.9),
     "OxCoat": Surface((0.52, 0.42, 0.30), roughness=0.85),
+    "ElephantHide": Surface((0.40, 0.38, 0.36), roughness=0.92),
+    "Ivory": Surface((0.86, 0.82, 0.70), roughness=0.45),
     "Wool": Surface((0.16, 0.18, 0.26), roughness=0.9),
     "Felt": Surface((0.07, 0.07, 0.08), roughness=0.9),
     "Brass": Surface((0.78, 0.62, 0.26), metallic=0.85, roughness=0.35),

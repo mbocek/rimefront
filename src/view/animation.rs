@@ -88,7 +88,9 @@ fn authored_drive_speed(kind: UnitKind) -> f32 {
         | UnitKind::ExoTrooper
         | UnitKind::Lancer
         | UnitKind::Medtech
-        | UnitKind::Fabricator => 2.4,
+        | UnitKind::Fabricator
+        | UnitKind::ScorpionCrew => 2.4,
+        UnitKind::WarElephant => 3.0,
         UnitKind::Horseman => 6.2,
         UnitKind::Chariot => 4.6,
         UnitKind::Catapult => 2.0,

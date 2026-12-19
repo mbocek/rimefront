@@ -216,6 +216,71 @@ def add_ox(at, heading=0.0, scale=1.0, walks=True):
     return ox
 
 
+ELEPHANT_BODY = ((-1.4, 1.95, 0.2, 0.3), (-1.25, 1.98, 0.58, 0.62), (-0.8, 2.05, 0.78, 0.8), (-0.1, 2.12, 0.82, 0.84),
+                 (0.55, 2.18, 0.78, 0.82), (0.95, 2.22, 0.62, 0.7), (1.15, 2.25, 0.32, 0.4))
+ELEPHANT_HEAD = ((0.95, 2.55, 0.3, 0.35), (1.15, 2.62, 0.5, 0.55), (1.45, 2.55, 0.48, 0.5), (1.72, 2.3, 0.36, 0.4),
+                 (1.85, 2.05, 0.24, 0.26))
+ELEPHANT_TRUNK = ((1.84, 2.1, 0.2, 0.2), (1.98, 1.75, 0.16, 0.16), (2.02, 1.3, 0.13, 0.13), (2.0, 0.9, 0.1, 0.1),
+                  (2.08, 0.55, 0.08, 0.08), (2.2, 0.4, 0.05, 0.05))
+ELEPHANT_TAIL = ((-1.36, 2.0, 0.04, 0.04), (-1.48, 1.6, 0.03, 0.03), (-1.5, 1.15, 0.025, 0.025),
+                 (-1.5, 1.0, 0.05, 0.05), (-1.5, 0.9, 0.01, 0.01))
+ELEPHANT_FORELEG = ((0.72, 1.7, 0.3, 0.34), (0.72, 1.1, 0.26, 0.26), (0.74, 0.5, 0.24, 0.24), (0.75, 0.12, 0.27, 0.27))
+ELEPHANT_HIND_LEG = ((-0.85, 1.75, 0.32, 0.4), (-0.8, 1.1, 0.26, 0.28), (-0.82, 0.5, 0.24, 0.24),
+                     (-0.82, 0.12, 0.27, 0.27))
+ELEPHANT_LEG_SPREAD = 0.46
+ELEPHANT_FORE_FOOT_X, ELEPHANT_HIND_FOOT_X = 0.75, -0.82
+ELEPHANT_STRIDE = 1.6
+ELEPHANT_BACK = 2.95
+
+
+def add_elephant(at, heading=0.0, scale=1.0, walks=True):
+    """A war elephant facing +X from `at`, about 2.9 m at the back, its tusks tipped with bronze."""
+    elephant = _Standing(Vector(at), heading, scale)
+    elephant.loft("ElephantHide", ELEPHANT_BODY, "ElephantBody", segments=16)
+    elephant.loft("ElephantHide", ELEPHANT_HEAD, "ElephantHead", segments=14)
+    elephant.loft("ElephantHide", ELEPHANT_TRUNK, "Trunk", segments=10)
+    elephant.loft("HorseMane", ELEPHANT_TAIL, "ElephantTail", segments=6)
+    for side in (-1, 1):
+        y = side * ELEPHANT_LEG_SPREAD
+        for fore, stations, foot_x, swing, name in (
+                (True, ELEPHANT_FORELEG, ELEPHANT_FORE_FOOT_X, FORELEG_SWING, "ElephantForeleg"),
+                (False, ELEPHANT_HIND_LEG, ELEPHANT_HIND_FOOT_X, HIND_LEG_SWING, "ElephantHindLeg")):
+            with _walking_leg(elephant, stations, y, swing * 0.6, _trot_phase(fore, side), ELEPHANT_STRIDE, walks):
+                elephant.loft("ElephantHide", stations, name, y=y, segments=10)
+                elephant.rod("ElephantHide", (foot_x, y, 0.0), (foot_x, y, 0.16), 0.29, "Foot", 12, 0.27)
+                for nail in (-1, 0, 1):
+                    elephant.rod("Ivory", (foot_x + 0.25, y + nail * 0.12, 0.0), (foot_x + 0.25, y + nail * 0.12,
+                                 0.07), 0.05, "Toenail", 6)
+        sphere("ElephantHide", 0.42, elephant.point(1.1, side * 0.55, 2.38), scale=(0.75 * scale, 0.1 * scale,
+               1.0 * scale), rotation=(0.0, 0.0, elephant.heading + side * math.radians(-25)), segments=14, rings=7,
+               name="Ear")
+        elephant.rod("Ivory", (1.72, side * 0.22, 2.0), (2.15, side * 0.32, 1.55), 0.07, "Tusk", 8, 0.045)
+        elephant.rod("Ivory", (2.15, side * 0.32, 1.55), (2.45, side * 0.3, 1.62), 0.045, "TuskTip", 8, 0.02)
+        elephant.rod("Bronze", (2.42, side * 0.3, 1.61), (2.6, side * 0.29, 1.68), 0.035, "TuskBlade", 6, 0.0)
+        elephant.rod("Felt", (1.56, side * 0.36, 2.5), (1.58, side * 0.38, 2.5), 0.03, "ElephantEye", 6)
+    _add_war_harness(elephant)
+    return elephant
+
+
+def _add_war_harness(elephant):
+    elephant.band("TeamColor", ELEPHANT_BODY, -0.1, 1.3, 0.02, "Caparison")
+    elephant.band("Leather", ELEPHANT_BODY, 0.62, 0.1, 0.03, "Breastband")
+    elephant.band("Leather", ELEPHANT_BODY, -1.0, 0.1, 0.03, "Crupper")
+    elephant.box("Bronze", (0.5, 0.5, 0.05), (1.5, 0.0, 2.72), (0.0, math.radians(-30), 0.0), bevel=0.02,
+                 name="Frontlet")
+    elephant.box("TimberDark", (1.3, 1.1, 0.08), (-0.2, 0.0, ELEPHANT_BACK), bevel=0.03, name="HowdahFloor")
+    for side in (-1, 1):
+        elephant.box("Timber", (1.3, 0.06, 0.5), (-0.2, side * 0.52, ELEPHANT_BACK + 0.28), bevel=0.02,
+                     name="HowdahSide")
+        elephant.box("TeamColor", (1.2, 0.02, 0.22), (-0.2, side * 0.56, ELEPHANT_BACK + 0.28), bevel=0.0,
+                     name="HowdahShield")
+    for x in (0.42, -0.82):
+        elephant.box("Timber", (0.06, 1.1, 0.5), (x, 0.0, ELEPHANT_BACK + 0.28), bevel=0.02, name="HowdahEnd")
+
+
+ELEPHANT_DRIVER_SEAT = Vector((0.95, 0.0, 2.92))
+ELEPHANT_HOWDAH_FLOOR = Vector((-0.3, 0.0, ELEPHANT_BACK + 0.04))
+
 @dataclass(frozen=True)
 class MountedKit:
     """What a rider or driver wears and carries; the callables get the head centre and the weapon hand."""

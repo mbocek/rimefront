@@ -19,11 +19,13 @@ bunker and wall.
 | Line | Antiquity | Gunpowder | Industrial | Modern | Future |
 | --- | --- | --- | --- | --- | --- |
 | Infantry | Spearman | Musketeer | Fusilier | Rifleman | Exo Trooper |
+| Anti-armour | Scorpion Crew (Tech Center) | - | - | Rocketeer | - |
 | Ranged | Archer | Bombardier | Mortar Team | Grenadier | Lancer |
 | Healer | Healer | Field Surgeon | Orderly | Field Medic | Medtech |
 | Builder | Builder | Sapper | Pioneer | Engineer | Fabricator |
 | Fast | Horseman | Dragoon | Armoured Car | Scout Buggy | Hover Bike |
 | Main | Chariot | Cuirassier | Landship | Battle Tank | Hover Tank |
+| Heavy | War Elephant (Tech Center) | - | - | Bulwark (Coalition, Tech Center) | - |
 | Siege | Catapult (Tech Center) | Field Gun (Tech Center) | Siege Gun (Tech Center) | Howitzer | Rail Cannon (Tech Center) |
 | Transport | Supply Wagon | - | Lorry | Troop Carrier | Hover Carrier |
 | Harvester | Ore Cart | Ore Wagon | Steam Harvester | Harvester | Harvest Drone |
@@ -50,9 +52,10 @@ A line with no member in an age keeps what it has: a supply wagon stays a supply
 gunpowder and becomes a troop carrier in the modern one, and the palisade stands in both early ages
 (`Eras::Span`).
 
-The other modern lines, anti-armour, marksman, flame, raiders, heavy and stealth tanks, rocket artillery,
-mobile anti-aircraft, repair and the gunship, have no member before the modern age: an earlier army has none of
-them, and nothing earlier becomes one. The industrial age takes to the air: the Helipad stands from it on, and
+The other modern lines, marksman, flame, raiders, stealth tanks, rocket artillery, mobile anti-aircraft,
+repair and the gunship, have no member before the modern age: an earlier army has none of them, and nothing
+earlier becomes one. A unit whose line skips an age is promoted into the next age that has a member: a
+scorpion crew stays one through the ages of gunpowder and industry and becomes a rocketeer in the modern one. The industrial age takes to the air: the Helipad stands from it on, and
 the Flak Cannon and the Wall stand in it and the modern age; the Rocket Bunker only in the modern one. Aircraft
 are known by their line (`lands_on_pad`, `rearms_at_pad`), so biplanes land and rearm as jets do, and a
 model's `Propeller` node spins about the length of the plane where a `Rotor` spins upright. Both factions field the same army in the early ages.
@@ -60,6 +63,10 @@ model's `Propeller` node spins about the length of the plane where a `Rotor` spi
 In the age of gunpowder a line of muskets stops heavy cavalry, the cuirassier rides down bombardiers and field
 guns, bombardiers scatter musketeers, and field guns shell any massed infantry. Cuirassiers charge at arm's
 length like spearmen and horsemen.
+
+The war elephant is antiquity's heavy unit: it tramples archers, riders and chariots and breaks palisades, and
+falls to a wall of spears or to scorpion crews, whose bolts pierce anything that is not on foot. Both need the
+Temple of Learning.
 
 Spearmen and horsemen fight at arm's length: they charge whatever comes within ten metres beyond their reach,
 where gunmen look only six beyond theirs (`CHARGE_BEYOND_REACH` in `combat.rs`), so they do not stand under

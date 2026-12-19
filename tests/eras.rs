@@ -123,6 +123,85 @@ fn horsemen_ride_down_archers_of_the_same_price() {
     assert!(survivors(&mut battle, &horsemen) > 0);
 }
 
+struct Duel {
+    era: Era,
+    winner: (UnitKind, i32),
+    loser: (UnitKind, i32),
+    cells_apart: i32,
+}
+
+/// Fights the duel to the end and tells how many of the expected winners are left.
+fn fight(duel: Duel) -> usize {
+    let mut battle = Battle::sandbox();
+    turn_the_age(&mut battle, duel.era);
+    let (winner_kind, winners) = duel.winner;
+    let (loser_kind, losers) = duel.loser;
+    let winners = squad(&mut battle, winner_kind, Team::Azure, FIELD, winners);
+    let losers = squad(
+        &mut battle,
+        loser_kind,
+        Team::Crimson,
+        FIELD + IVec2::new(duel.cells_apart, 0),
+        losers,
+    );
+    battle.run_until(150.0, |battle| {
+        survivors(battle, &winners) == 0 || survivors(battle, &losers) == 0
+    });
+    assert_eq!(
+        survivors(&mut battle, &losers),
+        0,
+        "{loser_kind:?} held against {winner_kind:?}"
+    );
+    survivors(&mut battle, &winners)
+}
+
+#[test]
+fn a_war_elephant_tramples_archers_of_the_same_price() {
+    let left = fight(Duel {
+        era: Era::Antiquity,
+        winner: (UnitKind::WarElephant, 1),
+        loser: (UnitKind::Archer, 7),
+        cells_apart: 6,
+    });
+    assert_eq!(left, 1);
+}
+
+#[test]
+fn spears_stop_a_war_elephant_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Antiquity,
+            winner: (UnitKind::Spearman, 9),
+            loser: (UnitKind::WarElephant, 1),
+            cells_apart: 4,
+        }) > 0
+    );
+}
+
+#[test]
+fn scorpion_bolts_bring_down_war_elephants_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Antiquity,
+            winner: (UnitKind::ScorpionCrew, 6),
+            loser: (UnitKind::WarElephant, 2),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn spearmen_overrun_scorpion_crews_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Antiquity,
+            winner: (UnitKind::Spearman, 6),
+            loser: (UnitKind::ScorpionCrew, 2),
+            cells_apart: 5,
+        }) > 0
+    );
+}
+
 #[test]
 fn a_new_age_refunds_the_old_queue_and_spares_structures_for_a_while() {
     let mut battle = ancient_battle(false, false);

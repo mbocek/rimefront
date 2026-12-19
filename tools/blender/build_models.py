@@ -134,6 +134,10 @@ TEAM_MODELS = {
     "hover_carrier": (future.build_hover_carrier, UNIT_TRIANGLE_BUDGET),
     "harvest_drone": (future.build_harvest_drone, UNIT_TRIANGLE_BUDGET),
     "interceptor": (future.build_interceptor, UNIT_TRIANGLE_BUDGET),
+    "juggernaut": (future.build_juggernaut, UNIT_TRIANGLE_BUDGET),
+    "strike_drone": (future.build_strike_drone, UNIT_TRIANGLE_BUDGET),
+    "phantom": (future.build_phantom, UNIT_TRIANGLE_BUDGET),
+    "sentinel": (future.build_sentinel, UNIT_TRIANGLE_BUDGET),
     "laser_turret": (future.build_laser_turret, BUILDING_TRIANGLE_BUDGET),
     "project": (future.build_project, BUILDING_TRIANGLE_BUDGET),
     "command_center_future": (future.build_command_center_future, BUILDING_TRIANGLE_BUDGET),
@@ -177,7 +181,7 @@ NEUTRAL_MODELS = {
     "bush_round": (vegetation.build_bush_round, 2_000),
     "bush_flowering": (vegetation.build_bush_flowering, 2_000),
 }
-MODELS_WITH_TURRET = {"troop_carrier", "tank", "stealth_tank", "artillery", "scout", "gun_turret", "bulwark", "flak_track", "flak_cannon", "missile_truck", "rocket_bunker", "watchtower", "field_gun", "cannon_tower", "armoured_car", "siege_gun", "pillbox", "hover_tank", "rail_cannon", "laser_turret", "ironclad"}
+MODELS_WITH_TURRET = {"troop_carrier", "tank", "stealth_tank", "artillery", "scout", "gun_turret", "bulwark", "flak_track", "flak_cannon", "missile_truck", "rocket_bunker", "watchtower", "field_gun", "cannon_tower", "armoured_car", "siege_gun", "pillbox", "hover_tank", "rail_cannon", "laser_turret", "ironclad", "juggernaut", "sentinel"}
 INFANTRY_NODES = ("Rig", "Body", "hips", "chest", "head", "rifle", "hand.L", "hand.R")
 INFANTRY_CLIPS = {"Idle": None, "Walk": None, "KneelFire": None, "Death": None}
 REQUIRED_NODES = {
@@ -248,6 +252,8 @@ REQUIRED_ANIMATIONS = {
     "fabricator": INFANTRY_CLIPS,
     "harvest_drone": {"Work": "CollectorDrum"},
     "hover_tank": {"Fire": "Barrel"},
+    "juggernaut": {"Fire": "Barrel"},
+    "sentinel": {"Fire": "Barrel"},
     "rail_cannon": {"Fire": "Barrel"},
     "steam_harvester": {"Drive": None, "Work": "CollectorDrum"},
     "siege_gun": {"Drive": None, "Fire": "Barrel"},

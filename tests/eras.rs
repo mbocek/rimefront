@@ -324,6 +324,64 @@ fn biplanes_tear_down_an_airship_of_the_same_price() {
 }
 
 #[test]
+fn a_juggernaut_cracks_hover_tanks_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Future,
+            winner: (UnitKind::Juggernaut, 5),
+            loser: (UnitKind::HoverTank, 8),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn lancers_bring_down_a_juggernaut_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Future,
+            winner: (UnitKind::Lancer, 5),
+            loser: (UnitKind::Juggernaut, 1),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn strike_drones_hunt_hover_tanks_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Future,
+            winner: (UnitKind::StrikeDrone, 3),
+            loser: (UnitKind::HoverTank, 4),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn sentinels_shoot_down_strike_drones_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Future,
+            winner: (UnitKind::Sentinel, 5),
+            loser: (UnitKind::StrikeDrone, 3),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn a_phantom_that_keeps_still_hides() {
+    let mut battle = Battle::sandbox();
+    turn_the_age(&mut battle, Era::Future);
+    let phantom = battle.spawn_unit(UnitKind::Phantom, Team::Azure, FIELD);
+    battle.run_for(4.0);
+    let camouflage = battle.world().get::<Camouflage>(phantom).copied();
+    assert!(camouflage.is_some_and(|camouflage| camouflage.concealed));
+}
+
+#[test]
 fn a_new_age_refunds_the_old_queue_and_spares_structures_for_a_while() {
     let mut battle = ancient_battle(false, false);
     battle.construct(BuildingKind::Barracks, Team::Azure, BARRACKS_SITE);
@@ -887,6 +945,34 @@ fn a_project_beats_off_a_raid_from_the_ground_and_the_air() {
         FIELD,
     ));
     battle.run_for(60.0);
+    assert_eq!(survivors(&mut battle, &raiders), 0);
+    assert!(battle.alive(project));
+}
+
+#[test]
+fn a_project_beats_off_juggernauts_worth_a_raid() {
+    let level = SkirmishOptions {
+        era: Era::Future,
+        ..default()
+    }
+    .to_level();
+    let mut battle = Battle::new(BattleSetup {
+        enemy_ai: false,
+        starting_forces: false,
+        level: Some(level),
+    });
+    battle.construct(BuildingKind::Project, Team::Azure, FIELD);
+    let project = battle.building(Team::Azure, BuildingKind::Project).unwrap();
+    let raid_site = FIELD + IVec2::new(20, 0);
+    let raiders = block_attacking(
+        &mut battle,
+        UnitKind::Juggernaut,
+        Team::Crimson,
+        raid_site,
+        7,
+        FIELD,
+    );
+    battle.run_for(180.0);
     assert_eq!(survivors(&mut battle, &raiders), 0);
     assert!(battle.alive(project));
 }

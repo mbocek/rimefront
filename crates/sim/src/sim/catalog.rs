@@ -517,6 +517,10 @@ pub enum UnitKind {
     Jaeger,
     Ironclad,
     Airship,
+    Juggernaut,
+    StrikeDrone,
+    Phantom,
+    Sentinel,
 }
 
 pub struct UnitSpec {
@@ -574,7 +578,7 @@ impl UnitKind {
         UnitKind::Medic,
         UnitKind::Engineer,
     ];
-    pub const VEHICLES: [UnitKind; 40] = [
+    pub const VEHICLES: [UnitKind; 44] = [
         UnitKind::Horseman,
         UnitKind::Chariot,
         UnitKind::Catapult,
@@ -601,6 +605,10 @@ impl UnitKind {
         UnitKind::HoverCarrier,
         UnitKind::HarvestDrone,
         UnitKind::Interceptor,
+        UnitKind::Juggernaut,
+        UnitKind::Phantom,
+        UnitKind::Sentinel,
+        UnitKind::StrikeDrone,
         UnitKind::Scout,
         UnitKind::TroopCarrier,
         UnitKind::RaiderBike,
@@ -617,7 +625,7 @@ impl UnitKind {
         UnitKind::Harvester,
     ];
     /// New kinds go at the end: replays store a unit's look as its place in this list.
-    pub const ALL: [UnitKind; 65] = [
+    pub const ALL: [UnitKind; 69] = [
         UnitKind::Rifleman,
         UnitKind::Rocketeer,
         UnitKind::Medic,
@@ -683,6 +691,10 @@ impl UnitKind {
         UnitKind::Jaeger,
         UnitKind::Ironclad,
         UnitKind::Airship,
+        UnitKind::Juggernaut,
+        UnitKind::StrikeDrone,
+        UnitKind::Phantom,
+        UnitKind::Sentinel,
     ];
 
     pub fn flies(self) -> bool {
@@ -756,6 +768,10 @@ impl UnitKind {
             UnitKind::Jaeger => &JAEGER,
             UnitKind::Ironclad => &IRONCLAD,
             UnitKind::Airship => &AIRSHIP,
+            UnitKind::Juggernaut => &JUGGERNAUT,
+            UnitKind::StrikeDrone => &STRIKE_DRONE,
+            UnitKind::Phantom => &PHANTOM,
+            UnitKind::Sentinel => &SENTINEL,
         }
     }
 
@@ -3089,6 +3105,154 @@ const AIRSHIP: UnitSpec = UnitSpec {
     faction: None,
     heal_per_sec: 0.0,
     sight: 20.0,
+};
+
+const TWIN_RAIL: WeaponSpec = WeaponSpec {
+    range: 12.5,
+    damage: 120.0,
+    reload_secs: 1.6,
+    projectile_speed: 60.0,
+    splash_radius: 0.0,
+    style: ProjectileStyle::Shell,
+    look: ShotLook::RailSlug,
+    versus_infantry: 0.3,
+    versus_vehicle: 1.0,
+    versus_structure: 0.35,
+    versus_aircraft: 0.0,
+    report: Sound::RailShot,
+};
+
+const DRONE_LANCES: WeaponSpec = WeaponSpec {
+    range: 9.0,
+    damage: 34.0,
+    reload_secs: 1.3,
+    projectile_speed: 30.0,
+    splash_radius: 0.0,
+    style: ProjectileStyle::Missile,
+    look: ShotLook::EnergyLance,
+    versus_infantry: 0.9,
+    versus_vehicle: 1.1,
+    versus_structure: 0.7,
+    versus_aircraft: 0.4,
+    report: Sound::LanceShot,
+};
+
+const PHANTOM_LANCE: WeaponSpec = WeaponSpec {
+    range: 10.5,
+    damage: 70.0,
+    reload_secs: 2.2,
+    projectile_speed: 30.0,
+    splash_radius: 0.0,
+    style: ProjectileStyle::Missile,
+    look: ShotLook::EnergyLance,
+    versus_infantry: 0.5,
+    versus_vehicle: 1.1,
+    versus_structure: 0.7,
+    versus_aircraft: 0.3,
+    report: Sound::LanceShot,
+};
+
+const SENTINEL_LASERS: WeaponSpec = WeaponSpec {
+    range: 13.0,
+    damage: 18.0,
+    reload_secs: 0.45,
+    projectile_speed: 70.0,
+    splash_radius: 0.0,
+    style: ProjectileStyle::Bullet,
+    look: ShotLook::LaserBeam,
+    versus_infantry: 0.5,
+    versus_vehicle: 0.2,
+    versus_structure: 0.1,
+    versus_aircraft: 1.8,
+    report: Sound::LaserShot,
+};
+
+const JUGGERNAUT: UnitSpec = UnitSpec {
+    era: Era::Future,
+    line: UnitLine::Heavy,
+    name: "Juggernaut",
+    role: "Huge hover tank whose twin rail guns crack any armour. Lancers and strike drones bring it down.",
+    model_id: "juggernaut",
+    cost: 1600,
+    build_secs: 24.0,
+    max_health: 1900.0,
+    speed: 3.0,
+    turn_rate: 2.0,
+    radius: 1.7,
+    armor: ArmorClass::Vehicle,
+    weapon: Some(TWIN_RAIL),
+    has_turret: true,
+    producer: BuildingKind::Factory,
+    requires: Some(BuildingKind::TechCenter),
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 15.0,
+};
+
+const STRIKE_DRONE: UnitSpec = UnitSpec {
+    era: Era::Future,
+    line: UnitLine::Gunship,
+    name: "Strike Drone",
+    role: "Fast attack drone whose energy lances hunt tanks and soldiers. Sentinels and interceptors shoot it down.",
+    model_id: "strike_drone",
+    cost: 1300,
+    build_secs: 18.0,
+    max_health: 360.0,
+    speed: 7.5,
+    turn_rate: 4.0,
+    radius: 1.6,
+    armor: ArmorClass::Aircraft,
+    weapon: Some(DRONE_LANCES),
+    has_turret: false,
+    producer: BuildingKind::Helipad,
+    requires: Some(BuildingKind::TechCenter),
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 18.0,
+};
+
+const PHANTOM: UnitSpec = UnitSpec {
+    era: Era::Future,
+    line: UnitLine::Stealth,
+    name: "Phantom",
+    role: "Hover raider that hides when it keeps still and strikes tanks with an energy lance. Soldiers swarm it.",
+    model_id: "phantom",
+    cost: 1200,
+    build_secs: 16.0,
+    max_health: 420.0,
+    speed: 5.0,
+    turn_rate: 3.0,
+    radius: 1.2,
+    armor: ArmorClass::Vehicle,
+    weapon: Some(PHANTOM_LANCE),
+    has_turret: false,
+    producer: BuildingKind::Factory,
+    requires: Some(BuildingKind::TechCenter),
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 18.0,
+};
+
+const SENTINEL: UnitSpec = UnitSpec {
+    era: Era::Future,
+    line: UnitLine::AntiAir,
+    name: "Sentinel",
+    role: "Hover escort whose quad lasers shred drones and aircraft. Nearly harmless on the ground.",
+    model_id: "sentinel",
+    cost: 800,
+    build_secs: 11.0,
+    max_health: 320.0,
+    speed: 5.0,
+    turn_rate: 3.5,
+    radius: 1.3,
+    armor: ArmorClass::Vehicle,
+    weapon: Some(SENTINEL_LASERS),
+    has_turret: true,
+    producer: BuildingKind::Factory,
+    requires: None,
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 18.0,
 };
 
 const PILLBOX: BuildingSpec = BuildingSpec {

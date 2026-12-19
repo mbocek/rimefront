@@ -164,8 +164,19 @@ and which is still open.
 
 `--era future`, 24 matches per pairing: exo troopers beat lancers (+89), lancers beat hover tanks (+38) and rail
 cannons (+27), hover bikes beat troopers (+74), lancers and rail cannons, the hover tank beats troopers, bikes and
-rail cannons, and the rail cannon shells troopers (+57). The interceptor only fights aircraft. With 96 matches
-per pairing Hard beats Normal 61:21 and 69:13, Brutal beats Hard 59:29, Easy wins 19 of 96 against Normal.
+rail cannons, and the rail cannon shells troopers (+57). The interceptor only fights aircraft.
+
+Four units join it. The juggernaut, behind the Tech Center, beats hover tanks (+26), rail cannons (+85) and bikes
+(+78) and loses to troopers (-64) and lancers (-69): its rail guns do 30 % against soldiers. The strike drone
+hunts every vehicle (+100 against hover tanks and juggernauts) and falls to troopers (-85), lancers (-60),
+interceptors (-69) and sentinels (-86). The phantom hides when it keeps still and, like the stealth tank, loses
+a stand-up fight to the main tank (-82). The sentinel, from the Factory without a Tech Center, shoots down
+drones (+86) and interceptors and is nearly harmless on the ground.
+
+With 96 matches per pairing Hard loses to Normal 24:59 and, challenged by Normal, 22:63; Brutal beats Hard
+59:30 and Easy beats Normal 57:8 with 31 unfinished. The commit before the four units played the same (24:59,
+22:63, 59:29, 57:8): the order was broken before them and is still open. The 61:21, 69:13 and 19 of 96 measured
+when the future was added came before the AI changes above.
 
 ## Commander personalities
 

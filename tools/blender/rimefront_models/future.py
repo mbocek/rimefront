@@ -2450,3 +2450,197 @@ def _add_project_spire():
             for a in [k * math.tau / 3 for k in range(3)]]
         batch("PlatingDark", spokes, name="SpireHaloSpokes")
     add_beacon(base + UP * 0.9 + Vector((0.34, 0.0, 0.0)), radius=0.04)
+
+
+# The top tier
+
+JUGGERNAUT_DECK_Z = 1.4
+JUGGERNAUT_TURRET_PIVOT = Vector((-0.3, 0.0, JUGGERNAUT_DECK_Z))
+JUGGERNAUT_BARREL_PIVOT = Vector((0.6, 0.0, 1.72))
+JUGGERNAUT_RECOIL = 0.24
+JUGGERNAUT_TURRET_TAPER = 0.86
+
+
+def build_juggernaut():
+    _add_lift_pods((-1.7, 0.0, 1.7), half_track=1.02, radius=0.34, top_z=0.86)
+    _add_juggernaut_hull()
+    _add_juggernaut_deck()
+    for side in (-1, 1):
+        for centre_x in (-0.85, 0.85):
+            _add_sponson(side, centre_x, 0.98, 0.66, 1.16, 0.62, 1.1)
+    with group(TURRET, JUGGERNAUT_TURRET_PIVOT):
+        _build_juggernaut_turret(JUGGERNAUT_TURRET_PIVOT)
+    animate_vehicle(ground_speed=3.0, recoil=Vector((-JUGGERNAUT_RECOIL, 0.0, 0.0)))
+
+
+def _add_juggernaut_hull():
+    keel = _hull_plan(-2.0, 2.0, 0.55, 0.4, 0.36, 0.12)
+    chine = _hull_plan(-2.25, 2.25, 0.72, 0.5, 0.46, 0.15)
+    _loft("PlatingDark", [(HULL_FLOOR_Z, keel), (0.72, chine), (0.92, chine)], name="Chassis")
+    belt = _hull_plan(-2.3, 2.35, 0.78, 0.7, 0.46, 0.18)
+    deck = _hull_plan(-2.1, 1.35, 0.68, 0.4, 0.44, 0.14)
+    _loft("Plating", [(0.9, belt), (1.1, belt), (JUGGERNAUT_DECK_Z, deck)], bevel=0.025, name="ArmourShell")
+    box("TeamColor", (0.5, 0.6, 0.012), (1.85, 0.0, 1.23), (0.0, math.atan2(0.3, 1.0), 0.0), bevel=0.0,
+        name="GlacisTeamPlate")
+    box("Glow", (0.012, 0.6, 0.04), (2.36, 0.0, 1.0), bevel=0.0, name="NoseLightBar")
+    for side in (-1, 1):
+        add_lamp((2.37, side * 0.34, 1.0), FACING_FRONT, radius=0.05, depth=0.05)
+        _add_thruster((-2.36, side * 0.42, 0.72), 0.13)
+    _add_thruster((-2.36, 0.0, 0.72), 0.13)
+    _add_tail_lamps(-2.31, 0.6, 1.0)
+
+
+def _add_juggernaut_deck():
+    deck_z = JUGGERNAUT_DECK_Z
+    _add_hatch((1.0, 0.3, deck_z), 0.34, 0.36)
+    _add_panel_seams([((0.65, -0.6, deck_z), (0.65, 0.6, deck_z)), ((-1.3, -0.6, deck_z), (-1.3, 0.6, deck_z))])
+    for side in (-1, 1):
+        add_vent_grille((-1.72, side * 0.3, deck_z), 0.5, 0.4, 7, frame_material="PlatingDark")
+        add_rivets_along((-1.2, side * 0.6, deck_z), (0.5, side * 0.6, deck_z), 11, radius=0.013)
+    add_antenna((-1.95, 0.5, deck_z), 0.7)
+
+
+def _build_juggernaut_turret(base):
+    outline = [(0.9, 0.34), (0.9, -0.34), (0.55, -0.78), (-0.72, -0.78), (-1.0, -0.52), (-1.0, 0.52), (-0.72, 0.78),
+               (0.55, 0.78)]
+    roof_z = 0.5
+    cylinder("PlatingDark", 0.66, 0.07, base + Vector((0.0, 0.0, 0.035)), segments=24, name="TurretRing")
+    slab("Plating", outline, 0.06, roof_z, top_scale=JUGGERNAUT_TURRET_TAPER, location=base, bevel=0.03,
+         name="TurretShell")
+    add_turret_roof_band(outline, JUGGERNAUT_TURRET_TAPER, base, roof_z)
+    roof_panel = [(-0.1, 0.5), (-0.55, 0.5), (-0.72, 0.34), (-0.72, -0.34), (-0.55, -0.5), (-0.1, -0.5)]
+    slab("TeamColor", roof_panel, roof_z, roof_z + 0.012, location=base, bevel=0.0, name="RoofTeamPanel")
+    for side in (-1, 1):
+        cheek = [(0.93, side * 0.36), (0.58, side * 0.82), (-0.3, side * 0.84), (-0.3, side * 0.72),
+                 (0.5, side * 0.7), (0.78, side * 0.34)]
+        slab("PlatingDark", cheek, 0.1, 0.46, top_scale=0.98, location=base, bevel=0.015, name="CheekArmour")
+        box("Glow", (0.5, 0.03, 0.04), base + Vector((-0.55, side * 0.72, 0.3)), (side * math.radians(-13), 0.0, 0.0),
+            bevel=0.0, name="TurretFlankLight")
+        add_smoke_launchers(base + Vector((0.35, side * 0.85, 0.45)), side * math.radians(55))
+    roof = base + Vector((0.0, 0.0, roof_z))
+    _add_sensor_cupola(roof + Vector((-0.4, 0.3, 0.0)))
+    _add_sensor_pod(roof + Vector((-0.38, -0.32, 0.0)))
+    _add_heat_sink(base + Vector((-1.12, 0.0, 0.1)), (0.24, 0.9, 0.3), 6)
+    box("PlatingDark", (0.28, 0.74, 0.38), base + Vector((0.98, 0.0, 0.3)), bevel=0.03, name="Mantlet")
+    add_antenna(roof + Vector((-0.75, 0.45, 0.0)), 0.8)
+    _add_twin_rail_guns(JUGGERNAUT_BARREL_PIVOT)
+
+
+PHANTOM_LANCE_ROOT = Vector((0.1, 0.0, 0.98))
+
+
+def build_phantom():
+    _add_lift_pods((-0.95, 0.95), half_track=0.64, radius=0.24, top_z=0.62)
+    keel = _hull_plan(-1.3, 1.4, 0.34, 0.5, 0.12, 0.08)
+    chine = _hull_plan(-1.45, 1.65, 0.5, 0.75, 0.12, 0.1)
+    _loft("PlatingDark", [(HULL_FLOOR_Z, keel), (0.6, chine), (0.7, chine)], name="Chassis")
+    deck = _hull_plan(-1.3, 0.95, 0.34, 0.55, 0.14, 0.08)
+    _loft("PlatingDark", [(0.68, chine), (0.76, chine), (0.92, deck)], bevel=0.02, name="StealthShell")
+    _add_panel_seams([((-1.0, -0.4, 0.8), (1.2, -0.12, 0.74)), ((-1.0, 0.4, 0.8), (1.2, 0.12, 0.74))])
+    slab(GLASS, [(0.75, 0.12), (0.4, 0.2), (0.2, 0.16), (0.2, -0.16), (0.4, -0.2), (0.75, -0.12)], 0.9, 0.98,
+         top_scale=0.8, bevel=0.01, name="Canopy")
+    box("TeamColor", (1.1, 0.12, 0.012), (-0.55, 0.0, 0.925), bevel=0.0, name="SpineTeamStripe")
+    for side in (-1, 1):
+        box("Glow", (1.4, 0.012, 0.025), (0.1, side * 0.505, 0.65), bevel=0.0, name="RunningLight")
+        box("TeamColor", (0.6, 0.18, 0.012), (-0.2, side * 0.42, 0.775), bevel=0.0, name="FlankTeamPlate")
+        fin = [(-1.45, 0.0), (-0.95, 0.0), (-1.2, 0.36), (-1.5, 0.36)]
+        prism("PlatingDark", fin, 0.04, (0.0, side * 0.3, 0.86), (side * math.radians(-30), 0.0, 0.0), bevel=0.008,
+              name="TailFin")
+        _add_thruster((-1.5, side * 0.22, 0.62), 0.09)
+    _add_lance(PHANTOM_LANCE_ROOT, 1.6)
+    animate_vehicle(ground_speed=5.0)
+
+
+def _add_lance(root, length):
+    """An energy lance along +X from root: a barrel ringed by glowing coils, ending in a lens."""
+    tip = root + Vector((length, 0.0, 0.0))
+    box("PlatingDark", (0.5, 0.2, 0.12), root + Vector((0.2, 0.0, -0.03)), bevel=0.02, name="LanceMount")
+    cylinder_between("Gunmetal", root, tip, 0.055, 10, name="LanceBarrel")
+    for k in range(4):
+        cylinder("Glow", 0.075, 0.04, root + Vector((0.55 + k * 0.25, 0.0, 0.0)), ALONG_X, segments=10,
+                 name="LanceCoil")
+    sphere("ReactorGlow", 0.07, tip, segments=10, rings=5, name="LanceLens")
+
+
+SENTINEL_TURRET_PIVOT = Vector((-0.1, 0.0, 1.0))
+SENTINEL_BARREL_PIVOT = Vector((0.1, 0.0, 1.42))
+SENTINEL_ELEVATION = math.radians(30)
+
+
+def build_sentinel():
+    _add_lift_pods((-0.85, 0.85), half_track=0.66, radius=0.26, top_z=0.66)
+    keel = _hull_plan(-1.15, 1.15, 0.4, 0.35, 0.24, 0.1)
+    chine = _hull_plan(-1.3, 1.3, 0.5, 0.45, 0.3, 0.12)
+    _loft("PlatingDark", [(HULL_FLOOR_Z, keel), (0.62, chine), (0.8, chine)], name="Chassis")
+    deck = _hull_plan(-1.2, 1.0, 0.44, 0.35, 0.28, 0.1)
+    _loft("Plating", [(0.78, chine), (0.86, chine), (1.0, deck)], bevel=0.02, name="ArmourShell")
+    for side in (-1, 1):
+        _add_sponson(side, 0.0, 1.0, 0.44, 0.86, 0.56, 0.9)
+        _add_thruster((-1.34, side * 0.22, 0.68), 0.1)
+    add_lamp((1.31, 0.0, 0.8), FACING_FRONT, radius=0.045, depth=0.05)
+    _add_tail_lamps(-1.29, 0.36, 0.84)
+    with group(TURRET, SENTINEL_TURRET_PIVOT):
+        _build_sentinel_mount(SENTINEL_TURRET_PIVOT)
+    animate_vehicle(ground_speed=5.0, recoil=Vector((-0.08, 0.0, 0.0)))
+
+
+def _build_sentinel_mount(base):
+    cylinder("PlatingDark", 0.42, 0.06, base + Vector((0.0, 0.0, 0.03)), segments=20, name="TurretRing")
+    lathe("Plating", [(0.4, 0.06), (0.38, 0.22), (0.26, 0.34), (0.0, 0.36)], base, segments=20, cap_start=False,
+          name="SensorDome")
+    cylinder("TeamColor", 0.4, 0.04, base + Vector((0.0, 0.0, 0.12)), segments=20, name="DomeTeamBand")
+    _add_sensor_pod(base + Vector((-0.2, 0.0, 0.32)), heading=0.0)
+    tilt = geo.placement(SENTINEL_BARREL_PIVOT, (0.0, -SENTINEL_ELEVATION, 0.0))
+    with group(BARREL, SENTINEL_BARREL_PIVOT, parent=TURRET):
+        box("PlatingDark", (0.32, 0.62, 0.16), bevel=0.02, name="EmitterCradle", matrix=tilt)
+        for y in (-0.22, -0.08, 0.08, 0.22):
+            emitter = tilt @ Vector((0.85, y, 0.0))
+            breech = tilt @ Vector((0.05, y, 0.0))
+            cylinder_between("Gunmetal", breech, emitter, 0.035, 8, name="LaserEmitter")
+            sphere("Glow", 0.045, emitter, segments=8, rings=4, name="EmitterLens")
+        box("TeamColor", (0.2, 0.5, 0.012), bevel=0.0, name="CradleTeamStripe",
+            matrix=tilt @ geo.placement((0.0, 0.0, 0.086)))
+
+
+DRONE_DUCT_REACH = 0.82
+DRONE_DUCT_RADIUS = 0.36
+
+
+def build_strike_drone():
+    """A four-ducted attack drone flying at the origin: the game carries it at its flight height."""
+    body_low = _hull_plan(-0.75, 0.85, 0.26, 0.4, 0.1, 0.08)
+    body_mid = _hull_plan(-0.85, 0.95, 0.36, 0.45, 0.14, 0.1)
+    body_top = _hull_plan(-0.7, 0.7, 0.26, 0.35, 0.1, 0.08)
+    _loft("PlatingDark", [(-0.2, body_low), (0.0, body_mid), (0.08, body_mid), (0.22, body_top)], name="Fuselage")
+    box("TeamColor", (0.9, 0.2, 0.012), (-0.05, 0.0, 0.226), bevel=0.0, name="SpineTeamStripe")
+    sphere(GLASS, 0.1, (0.86, 0.0, -0.02), scale=(1.2, 1.0, 0.8), segments=12, rings=6, name="SensorBall")
+    for x_sign in (-1, 1):
+        for y_sign in (-1, 1):
+            _add_drone_duct(Vector((x_sign * DRONE_DUCT_REACH, y_sign * DRONE_DUCT_REACH, 0.0)))
+    for side in (-1, 1):
+        root = Vector((-0.1, side * 0.2, -0.24))
+        box("Gunmetal", (0.3, 0.08, 0.1), root + Vector((0.1, 0.0, 0.06)), bevel=0.01, name="LancePylon")
+        cylinder_between("Gunmetal", root, root + Vector((1.0, 0.0, 0.0)), 0.045, 8, name="LanceBarrel")
+        for k in range(3):
+            cylinder("Glow", 0.06, 0.03, root + Vector((0.45 + k * 0.18, 0.0, 0.0)), ALONG_X, segments=8,
+                     name="LanceCoil")
+        sphere("ReactorGlow", 0.055, root + Vector((1.0, 0.0, 0.0)), segments=8, rings=4, name="LanceLens")
+
+
+def _add_drone_duct(centre):
+    inward = Vector((-centre.x, -centre.y, 0.0)).normalized()
+    arm_start = centre + inward * (DRONE_DUCT_RADIUS + 0.02)
+    _add_strut("Plating", arm_start, centre + inward * (centre.length - 0.3), 0.14, 0.08, "DuctArm")
+    shroud = [(DRONE_DUCT_RADIUS * 0.85, -0.1), (DRONE_DUCT_RADIUS, -0.08), (DRONE_DUCT_RADIUS, 0.08),
+              (DRONE_DUCT_RADIUS * 0.85, 0.1)]
+    lathe("Plating", shroud, centre, segments=LIFT_POD_SEGMENTS, cap_start=False, cap_end=False, name="DuctShroud")
+    lathe("TeamColor", [(DRONE_DUCT_RADIUS + 0.004, 0.0), (DRONE_DUCT_RADIUS + 0.004, 0.06)], centre,
+          segments=LIFT_POD_SEGMENTS, cap_start=False, cap_end=False, name="DuctTeamBand")
+    cylinder("ReactorGlow", DRONE_DUCT_RADIUS * 0.8, 0.02, centre + Vector((0.0, 0.0, -0.04)),
+             segments=LIFT_POD_SEGMENTS, name="DuctCore")
+    cylinder("Gunmetal", DRONE_DUCT_RADIUS * 0.22, 0.1, centre, segments=10, name="DuctHub")
+    vanes = [lambda bm, a=k * math.tau / LIFT_VANE_COUNT: geo.add_box(
+        bm, (DRONE_DUCT_RADIUS * 0.6, 0.02, 0.06),
+        geo.placement(centre + Vector((math.cos(a), math.sin(a), 0.0)) * DRONE_DUCT_RADIUS * 0.5,
+                      (math.radians(30), 0.0, a))) for k in range(LIFT_VANE_COUNT)]
+    batch("Steel", vanes, name="DuctVanes")

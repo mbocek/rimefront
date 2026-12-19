@@ -26,11 +26,13 @@ bunker and wall.
 | Fast | Horseman | Dragoon | Armoured Car | Scout Buggy | Hover Bike |
 | Marksman | - | Jaeger (Tech Center) | - | Sniper (Coalition) | - |
 | Main | Chariot | Cuirassier | Landship | Battle Tank | Hover Tank |
-| Heavy | War Elephant (Tech Center) | War Wagon (Tech Center) | Ironclad (Tech Center) | Bulwark (Coalition, Tech Center) | - |
+| Heavy | War Elephant (Tech Center) | War Wagon (Tech Center) | Ironclad (Tech Center) | Bulwark (Coalition, Tech Center) | Juggernaut (Tech Center) |
+| Stealth | - | - | - | Stealth Tank (Tech Center) | Phantom (Tech Center) |
+| Mobile anti-aircraft | - | - | - | Flak Track | Sentinel |
 | Siege | Catapult (Tech Center) | Field Gun (Tech Center) | Siege Gun (Tech Center) | Howitzer | Rail Cannon (Tech Center) |
 | Transport | Supply Wagon | - | Lorry | Troop Carrier | Hover Carrier |
 | Harvester | Ore Cart | Ore Wagon | Steam Harvester | Harvester | Harvest Drone |
-| Gunship | - | - | Airship (Tech Center) | Gunship (Tech Center) | - |
+| Gunship | - | - | Airship (Tech Center) | Gunship (Tech Center) | Strike Drone (Tech Center) |
 | Fighter | - | - | Biplane | Fighter | Interceptor |
 | Bomber | - | - | Biplane Bomber | Bomber | - |
 | Tower | Watchtower | Cannon Tower | Pillbox | Gun Turret | Laser Turret |
@@ -46,9 +48,12 @@ reason only structures and machines smoke and burn as they are damaged; soldiers
 The future's hover craft run as wheeled vehicles do. The **Project** (12 000 credits, 10 minutes to build,
 20 000 health, 200 power, Tech Center first) stands only in the future and only in a persistent world: it is what
 the world's final age races for. It guards itself against ground and air (`PROJECT_GUARD`, range 15), so a raid
-cannot take it while its side sleeps: alone it beats off six hover bikes with two gunships and twelve hover
-tanks (12 000 credits), but twenty hover tanks bring it down in a minute and six rail cannons, outranging it,
-in about four (`tests/eras.rs`, probes on 2026-11-28).
+cannot take it while its side sleeps: alone it beats off six hover bikes with two gunships, twelve hover tanks
+(12 000 credits), seven juggernauts (11 200) or nine or fourteen strike drones, but twenty hover tanks bring it
+down in a minute, twelve juggernauts in under three and six rail cannons, outranging it, in about four
+(`tests/eras.rs`, probes on 2026-11-28 and, for juggernauts and drones, 2026-12-19). The juggernaut's rail guns
+are made to crack armour and do a third of their damage to structures; at full damage seven of them took the
+Project in under a minute.
 
 A line with no member in an age keeps what it has: a supply wagon stays a supply wagon through the age of
 gunpowder and becomes a troop carrier in the modern one, and the palisade stands in both early ages

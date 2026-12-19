@@ -68,7 +68,10 @@ impl RunningGear {
             | UnitKind::RailCannon
             | UnitKind::HoverCarrier
             | UnitKind::HarvestDrone
-            | UnitKind::WarWagon => RunningGear::Wheels,
+            | UnitKind::WarWagon
+            | UnitKind::Juggernaut
+            | UnitKind::Phantom
+            | UnitKind::Sentinel => RunningGear::Wheels,
             UnitKind::Landship | UnitKind::Ironclad => RunningGear::Tracks,
             UnitKind::Tank
             | UnitKind::Bulwark
@@ -82,7 +85,8 @@ impl RunningGear {
             | UnitKind::Biplane
             | UnitKind::BiplaneBomber
             | UnitKind::Interceptor
-            | UnitKind::Airship => RunningGear::Wings,
+            | UnitKind::Airship
+            | UnitKind::StrikeDrone => RunningGear::Wings,
         }
     }
 

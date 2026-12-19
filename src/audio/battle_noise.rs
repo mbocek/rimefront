@@ -101,7 +101,11 @@ pub fn noise_of_unit(kind: UnitKind, moving: bool, harvesting: bool) -> Option<(
         | UnitKind::HoverTank
         | UnitKind::HoverCarrier
         | UnitKind::HarvestDrone
-        | UnitKind::RailCannon => engine(Noise::HoverDrives),
+        | UnitKind::RailCannon
+        | UnitKind::Juggernaut
+        | UnitKind::StrikeDrone
+        | UnitKind::Phantom
+        | UnitKind::Sentinel => engine(Noise::HoverDrives),
         _ if UnitKind::INFANTRY.contains(&kind) => moving.then_some((Noise::Footsteps, 1.0)),
         _ if !kind.burns_when_destroyed() => moving.then_some((Noise::Hooves, 1.0)),
         _ => engine(Noise::TrackedEngines),

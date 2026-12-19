@@ -88,7 +88,9 @@ pub fn noise_of_unit(kind: UnitKind, moving: bool, harvesting: bool) -> Option<(
     match kind {
         _ if harvesting => Some((Noise::Harvesting, 1.0)),
         UnitKind::Gunship => Some((Noise::Rotors, if moving { 1.0 } else { HOVERING_ROTORS })),
-        UnitKind::Biplane | UnitKind::BiplaneBomber => engine(Noise::PropellerEngines),
+        UnitKind::Biplane | UnitKind::BiplaneBomber | UnitKind::Airship => {
+            engine(Noise::PropellerEngines)
+        }
         UnitKind::Bomber | UnitKind::Fighter | UnitKind::Interceptor => engine(Noise::JetEngines),
         UnitKind::Scout
         | UnitKind::MissileTruck

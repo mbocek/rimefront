@@ -515,6 +515,8 @@ pub enum UnitKind {
     ScorpionCrew,
     WarWagon,
     Jaeger,
+    Ironclad,
+    Airship,
 }
 
 pub struct UnitSpec {
@@ -572,7 +574,7 @@ impl UnitKind {
         UnitKind::Medic,
         UnitKind::Engineer,
     ];
-    pub const VEHICLES: [UnitKind; 38] = [
+    pub const VEHICLES: [UnitKind; 40] = [
         UnitKind::Horseman,
         UnitKind::Chariot,
         UnitKind::Catapult,
@@ -587,10 +589,12 @@ impl UnitKind {
         UnitKind::ArmouredCar,
         UnitKind::Landship,
         UnitKind::SiegeGun,
+        UnitKind::Ironclad,
         UnitKind::Lorry,
         UnitKind::SteamHarvester,
         UnitKind::Biplane,
         UnitKind::BiplaneBomber,
+        UnitKind::Airship,
         UnitKind::HoverBike,
         UnitKind::HoverTank,
         UnitKind::RailCannon,
@@ -613,7 +617,7 @@ impl UnitKind {
         UnitKind::Harvester,
     ];
     /// New kinds go at the end: replays store a unit's look as its place in this list.
-    pub const ALL: [UnitKind; 63] = [
+    pub const ALL: [UnitKind; 65] = [
         UnitKind::Rifleman,
         UnitKind::Rocketeer,
         UnitKind::Medic,
@@ -677,6 +681,8 @@ impl UnitKind {
         UnitKind::ScorpionCrew,
         UnitKind::WarWagon,
         UnitKind::Jaeger,
+        UnitKind::Ironclad,
+        UnitKind::Airship,
     ];
 
     pub fn flies(self) -> bool {
@@ -748,6 +754,8 @@ impl UnitKind {
             UnitKind::ScorpionCrew => &SCORPION_CREW,
             UnitKind::WarWagon => &WAR_WAGON,
             UnitKind::Jaeger => &JAEGER,
+            UnitKind::Ironclad => &IRONCLAD,
+            UnitKind::Airship => &AIRSHIP,
         }
     }
 
@@ -3007,6 +3015,80 @@ const BIPLANE_BOMBER: UnitSpec = UnitSpec {
     faction: None,
     heal_per_sec: 0.0,
     sight: 16.0,
+};
+
+const IRONCLAD_GUN: WeaponSpec = WeaponSpec {
+    range: 10.5,
+    damage: 58.0,
+    reload_secs: 2.0,
+    projectile_speed: 32.0,
+    splash_radius: 0.0,
+    style: ProjectileStyle::Shell,
+    look: ShotLook::Shell,
+    versus_infantry: 0.6,
+    versus_vehicle: 1.0,
+    versus_structure: 1.0,
+    versus_aircraft: 0.0,
+    report: Sound::CannonShot,
+};
+
+const AIRSHIP_BOMBS: WeaponSpec = WeaponSpec {
+    range: 3.0,
+    damage: 70.0,
+    reload_secs: 4.5,
+    projectile_speed: 14.0,
+    splash_radius: 2.2,
+    style: ProjectileStyle::Shell,
+    look: ShotLook::Bomb,
+    versus_infantry: 0.6,
+    versus_vehicle: 0.9,
+    versus_structure: 1.3,
+    versus_aircraft: 0.0,
+    report: Sound::BombDrop,
+};
+
+const IRONCLAD: UnitSpec = UnitSpec {
+    era: Era::Industrial,
+    line: UnitLine::Heavy,
+    name: "Ironclad",
+    role: "Riveted breakthrough tank with a turret gun that cracks landships and pillboxes. Bombers, airships and massed riflemen bring it down.",
+    model_id: "ironclad",
+    cost: 1300,
+    build_secs: 22.0,
+    max_health: 950.0,
+    speed: 1.9,
+    turn_rate: 2.0,
+    radius: 1.6,
+    armor: ArmorClass::Vehicle,
+    weapon: Some(IRONCLAD_GUN),
+    has_turret: true,
+    producer: BuildingKind::Factory,
+    requires: Some(BuildingKind::TechCenter),
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 14.0,
+};
+
+const AIRSHIP: UnitSpec = UnitSpec {
+    era: Era::Industrial,
+    line: UnitLine::Gunship,
+    name: "Airship",
+    role: "Slow airship that hangs over the enemy, drops bombs and sees far. Flak and biplanes tear it apart.",
+    model_id: "airship",
+    cost: 1200,
+    build_secs: 20.0,
+    max_health: 500.0,
+    speed: 3.5,
+    turn_rate: 1.5,
+    radius: 1.8,
+    armor: ArmorClass::Aircraft,
+    weapon: Some(AIRSHIP_BOMBS),
+    has_turret: false,
+    producer: BuildingKind::Helipad,
+    requires: Some(BuildingKind::TechCenter),
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 20.0,
 };
 
 const PILLBOX: BuildingSpec = BuildingSpec {

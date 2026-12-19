@@ -276,6 +276,54 @@ fn a_jaeger_that_keeps_still_hides() {
 }
 
 #[test]
+fn ironclads_crack_landships_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Industrial,
+            winner: (UnitKind::Ironclad, 2),
+            loser: (UnitKind::Landship, 3),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn biplane_bombers_break_an_ironclad_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Industrial,
+            winner: (UnitKind::BiplaneBomber, 2),
+            loser: (UnitKind::Ironclad, 2),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn an_airship_bombs_landships_it_hangs_over() {
+    assert!(
+        fight(Duel {
+            era: Era::Industrial,
+            winner: (UnitKind::Airship, 2),
+            loser: (UnitKind::Landship, 3),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn biplanes_tear_down_an_airship_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Industrial,
+            winner: (UnitKind::Biplane, 2),
+            loser: (UnitKind::Airship, 1),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
 fn a_new_age_refunds_the_old_queue_and_spares_structures_for_a_while() {
     let mut battle = ancient_battle(false, false);
     battle.construct(BuildingKind::Barracks, Team::Azure, BARRACKS_SITE);

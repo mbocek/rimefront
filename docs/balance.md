@@ -152,6 +152,14 @@ biplanes and flak. With Normal's waves for every difficulty (see above), 96 matc
 Normal 73:22 and 69:25, Brutal beats Hard 72:19, Easy wins 8 of 96 against Normal. With their own waves Hard
 had come out even with Normal (40:51, 42:50) and Brutal with Hard (45:47).
 
+The ironclad and the airship stand behind the Laboratory. The ironclad beats landships (+29), siege guns (+44),
+armoured cars (+85) and mortars (+66) and, like the landship, loses to massed fusiliers (-65) and to bombers;
+the airship bombs every ground unit but the fusilier (-22, even with armoured cars at +11) and falls to
+biplanes. With them, 96 matches per pairing: Hard beats Normal 61:25 and 70:25, Brutal beats Hard 73:18, as on
+the commit before (62:26, 70:25, 72:19). Easy against Normal came out 77:11, and 77:8 on the commit before:
+in the industrial age Easy now beats Normal, with or without the new units, which the numbers above predate
+and which is still open.
+
 ## The future
 
 `--era future`, 24 matches per pairing: exo troopers beat lancers (+89), lancers beat hover tanks (+38) and rail

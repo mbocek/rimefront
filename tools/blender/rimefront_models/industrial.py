@@ -3482,3 +3482,136 @@ def _add_workshop_stores():
     add_tarp_roll((-0.3, -1.8, FOUNDATION_HEIGHT + 0.07), (0.25, -1.82, FOUNDATION_HEIGHT + 0.07))
     _add_gas_lamp((1.82, 1.78, FOUNDATION_HEIGHT), 1.5)
     add_flag((1.82, -1.82, FOUNDATION_HEIGHT), 2.4, (0.6, 0.38), heading=LEFT)
+
+
+# Heavy armour and airships
+
+IRONCLAD_DECK = 1.1
+IRONCLAD_TURRET = Vector((-0.2, 0.0, IRONCLAD_DECK))
+IRONCLAD_TRUNNION = IRONCLAD_TURRET + Vector((0.55, 0.0, 0.36))
+IRONCLAD_RECOIL = 0.22
+
+
+def build_ironclad():
+    """A riveted breakthrough tank: a slab-sided hull on long tracks and a squat turret with a short heavy gun."""
+    from .units import make_tracked_chassis
+    make_tracked_chassis(3.6, 0.95, 0.5, 0.72, 7, link_pitch=0.2)
+    hull = [(-1.75, 0.25), (1.5, 0.25), (1.85, 0.7), (1.55, IRONCLAD_DECK), (-1.7, IRONCLAD_DECK), (-1.85, 0.8)]
+    prism("Armor", hull, 1.4, bevel=0.02, name="IroncladHull")
+    upper = [(-1.7, 0.8), (1.6, 0.8), (1.45, IRONCLAD_DECK), (-1.65, IRONCLAD_DECK)]
+    prism("Armor", upper, 2.3, bevel=0.015, name="IroncladUpperHull")
+    for side in (-1, 1):
+        face_y = side * 1.15
+        add_rivets_along((-1.6, face_y, 0.96), (1.4, face_y, 0.96), 14, normal=(0.0, side, 0.0), radius=0.016)
+        box("TeamColor", (1.2, 0.012, 0.16), (-0.3, face_y, 0.9), bevel=0.0, name="HullTeamStripe")
+        for x in (-1.0, 0.0, 1.0):
+            box("ArmorDark", (0.035, 0.012, 0.28), (x, face_y, 0.94), bevel=0.0, name="PlateSeam")
+    box("ArmorDark", (0.5, 0.9, 0.06), (-1.3, 0.0, IRONCLAD_DECK + 0.03), bevel=0.01, name="EngineGrille")
+    for y in (-0.3, 0.3):
+        cylinder("Gunmetal", 0.08, 0.5, (-1.55, y, IRONCLAD_DECK + 0.25), segments=10, name="ExhaustStack")
+    box(GLASS, (0.03, 0.4, 0.06), (1.6, 0.0, 0.98), (0.0, math.radians(-40), 0.0), bevel=0.0, name="DriverSlit")
+    with group(TURRET, IRONCLAD_TURRET):
+        _add_ironclad_turret()
+        with group(BARREL, IRONCLAD_TRUNNION, parent=TURRET):
+            _add_ironclad_gun()
+    animate_vehicle(ground_speed=1.9, recoil=Vector((-IRONCLAD_RECOIL, 0.0, 0.0)))
+
+
+def _add_ironclad_turret():
+    base = IRONCLAD_TURRET
+    cylinder("ArmorDark", 0.78, 0.06, base + Vector((0.0, 0.0, 0.03)), segments=20, name="TurretRing")
+    outline = [(0.7, 0.45), (0.7, -0.45), (0.35, -0.72), (-0.7, -0.72), (-0.85, -0.45), (-0.85, 0.45), (-0.7, 0.72),
+               (0.35, 0.72)]
+    slab("Armor", outline, 0.04, 0.6, top_scale=0.9, location=base, bevel=0.025, name="TurretShell")
+    for side in (-1, 1):
+        add_rivets_along(base + Vector((-0.65, side * 0.71, 0.45)), base + Vector((0.3, side * 0.71, 0.45)), 7,
+                         normal=(0.0, side, 0.0), radius=0.014)
+        box("TeamColor", (0.6, 0.02, 0.14), base + Vector((-0.25, side * 0.71, 0.25)), bevel=0.0,
+            name="TurretTeamPanel")
+    cylinder("ArmorDark", 0.2, 0.18, base + Vector((-0.35, 0.3, 0.69)), segments=12, name="CommanderCupola")
+    box(GLASS, (0.03, 0.12, 0.05), base + Vector((-0.15, 0.3, 0.72)), bevel=0.0, name="CupolaSlit")
+    box("ArmorDark", (0.28, 0.6, 0.4), base + Vector((0.72, 0.0, 0.36)), bevel=0.03, name="Mantlet")
+
+
+def _add_ironclad_gun():
+    lathe("Gunmetal", [(0.0, 0.0), (0.13, 0.0), (0.12, 0.9), (0.15, 0.95), (0.15, 1.12), (0.07, 1.12),
+                       (0.07, 0.9), (0.0, 0.9)], IRONCLAD_TRUNNION + Vector((0.1, 0.0, 0.0)), (0.0, math.pi / 2, 0.0),
+          segments=14, name="IroncladGun")
+
+
+AIRSHIP_LENGTH = 6.4
+AIRSHIP_ENVELOPE_Z = 1.25
+AIRSHIP_GONDOLA_Z = -0.1
+AIRSHIP_PROPELLER_HUB = Vector((-1.55, 0.0, AIRSHIP_GONDOLA_Z))
+
+
+def build_airship():
+    """A rigid airship: a long silvered envelope with cruciform fins, a gondola below with a pusher propeller and
+    bombs hung under it; the game spins the Propeller node."""
+    half = AIRSHIP_LENGTH / 2
+    envelope = [(-half, AIRSHIP_ENVELOPE_Z, 0.06, 0.06), (-half + 0.6, AIRSHIP_ENVELOPE_Z, 0.55, 0.55),
+                (-half + 1.6, AIRSHIP_ENVELOPE_Z, 0.85, 0.85), (0.0, AIRSHIP_ENVELOPE_Z, 0.95, 0.95),
+                (half - 1.3, AIRSHIP_ENVELOPE_Z, 0.85, 0.85), (half - 0.4, AIRSHIP_ENVELOPE_Z, 0.5, 0.5),
+                (half, AIRSHIP_ENVELOPE_Z, 0.08, 0.08)]
+    part("Canvas", lambda bm: geo.add_loft(bm, envelope, segments=20), shading=SMOOTH, name="Envelope")
+    for x in (-1.2, 0.0, 1.2):
+        radius = 0.97 if x == 0.0 else 0.93
+        lathe("TeamColor", [(radius, -0.08), (radius + 0.01, -0.08), (radius + 0.01, 0.08), (radius, 0.08)],
+              (x, 0.0, AIRSHIP_ENVELOPE_Z), (0.0, math.pi / 2, 0.0), segments=20, cap_start=False, cap_end=False,
+              name="EnvelopeBand")
+    _add_envelope_girders(envelope)
+    for angle in (0.0, math.pi / 2, math.pi, 3 * math.pi / 2):
+        fin = [(-half + 0.05, 0.0), (-half + 1.6, 0.0), (-half + 0.9, 1.35), (-half - 0.05, 1.35)]
+        prism("Olive", fin, 0.06, (0.0, 0.0, AIRSHIP_ENVELOPE_Z), (angle, 0.0, 0.0), bevel=0.01, name="Fin")
+        rudder = [(-half - 0.05, 0.75), (-half + 0.3, 0.75), (-half + 0.3, 1.35), (-half - 0.05, 1.35)]
+        prism("TeamColor", rudder, 0.07, (0.0, 0.0, AIRSHIP_ENVELOPE_Z), (angle, 0.0, 0.0), bevel=0.005,
+              name="Rudder")
+    _add_airship_gondola()
+    with group(PROPELLER, AIRSHIP_PROPELLER_HUB):
+        _add_propeller(AIRSHIP_PROPELLER_HUB, 0.6, blades=4)
+
+
+def _add_envelope_girders(envelope):
+    """Strips laid along the envelope's skin: a team-coloured spine on top, a keel below and girders between."""
+    for angle, material_name, width, name in ((0.0, "TeamColor", 0.16, "Spine"), (math.pi, "Olive", 0.12, "Keel"),
+                                              (math.pi / 3, "Steel", 0.03, "Girder"),
+                                              (-math.pi / 3, "Steel", 0.03, "Girder"),
+                                              (2 * math.pi / 3, "Steel", 0.03, "Girder"),
+                                              (-2 * math.pi / 3, "Steel", 0.03, "Girder")):
+        part(material_name, lambda bm, a=angle, w=width: _add_girder(bm, envelope[1:-1], a, w), shading=SMOOTH,
+             name=name)
+
+
+def _add_girder(bm, envelope, angle, half_width, half_depth=0.02):
+    rings = []
+    for x, z, radius, _ in envelope:
+        centre = Vector((x, math.sin(angle) * (radius + 0.012), z + math.cos(angle) * (radius + 0.012)))
+        normal = Vector((0.0, math.sin(angle), math.cos(angle)))
+        tangent = Vector((0.0, math.cos(angle), -math.sin(angle)))
+        ring = [bm.verts.new(centre + tangent * half_width * c + normal * half_depth * s)
+                for c, s in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        rings.append(ring)
+    for lower, upper in zip(rings, rings[1:]):
+        for k in range(4):
+            j = (k + 1) % 4
+            bm.faces.new((lower[k], lower[j], upper[j], upper[k]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+
+
+def _add_airship_gondola():
+    box("Olive", (2.0, 0.6, 0.5), (0.1, 0.0, AIRSHIP_GONDOLA_Z), bevel=0.06, name="Gondola")
+    box(GLASS, (0.04, 0.5, 0.18), (1.1, 0.0, AIRSHIP_GONDOLA_Z + 0.08), bevel=0.0, name="GondolaWindows")
+    box("TeamColor", (1.8, 0.62, 0.08), (0.1, 0.0, AIRSHIP_GONDOLA_Z - 0.12), bevel=0.0, name="GondolaTeamBand")
+    for x in (-0.6, 0.6):
+        for side in (-1, 1):
+            cylinder_between("Steel", (x, side * 0.25, AIRSHIP_GONDOLA_Z + 0.25),
+                             (x, side * 0.45, AIRSHIP_ENVELOPE_Z - 0.85), 0.015, 4, name="GondolaStrut")
+    cylinder_between("Gunmetal", (-0.95, 0.0, AIRSHIP_GONDOLA_Z), AIRSHIP_PROPELLER_HUB, 0.1, 10,
+                     name="EngineNacelle")
+    for k in range(4):
+        x = -0.5 + k * 0.32
+        cylinder_between("Gunmetal", (x - 0.15, 0.0, AIRSHIP_GONDOLA_Z - 0.38),
+                         (x + 0.15, 0.0, AIRSHIP_GONDOLA_Z - 0.38), 0.07, 8, end_radius=0.03, name="HungBomb")
+        cylinder_between("Steel", (x, 0.0, AIRSHIP_GONDOLA_Z - 0.3), (x, 0.0, AIRSHIP_GONDOLA_Z - 0.25), 0.012, 4,
+                         name="BombShackle")

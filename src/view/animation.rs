@@ -93,6 +93,8 @@ fn authored_drive_speed(kind: UnitKind) -> f32 {
         | UnitKind::Jaeger => 2.4,
         UnitKind::WarElephant => 3.0,
         UnitKind::WarWagon => 2.4,
+        UnitKind::Ironclad => 1.9,
+        UnitKind::Airship => 3.5,
         UnitKind::Horseman => 6.2,
         UnitKind::Chariot => 4.6,
         UnitKind::Catapult => 2.0,

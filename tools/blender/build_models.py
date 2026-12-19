@@ -109,6 +109,8 @@ TEAM_MODELS = {
     "pioneer": (industrial.build_pioneer, UNIT_TRIANGLE_BUDGET),
     "armoured_car": (industrial.build_armoured_car, UNIT_TRIANGLE_BUDGET),
     "landship": (industrial.build_landship, UNIT_TRIANGLE_BUDGET),
+    "ironclad": (industrial.build_ironclad, UNIT_TRIANGLE_BUDGET),
+    "airship": (industrial.build_airship, UNIT_TRIANGLE_BUDGET),
     "siege_gun": (industrial.build_siege_gun, UNIT_TRIANGLE_BUDGET),
     "lorry": (industrial.build_lorry, UNIT_TRIANGLE_BUDGET),
     "steam_harvester": (industrial.build_steam_harvester, UNIT_TRIANGLE_BUDGET),
@@ -175,7 +177,7 @@ NEUTRAL_MODELS = {
     "bush_round": (vegetation.build_bush_round, 2_000),
     "bush_flowering": (vegetation.build_bush_flowering, 2_000),
 }
-MODELS_WITH_TURRET = {"troop_carrier", "tank", "stealth_tank", "artillery", "scout", "gun_turret", "bulwark", "flak_track", "flak_cannon", "missile_truck", "rocket_bunker", "watchtower", "field_gun", "cannon_tower", "armoured_car", "siege_gun", "pillbox", "hover_tank", "rail_cannon", "laser_turret"}
+MODELS_WITH_TURRET = {"troop_carrier", "tank", "stealth_tank", "artillery", "scout", "gun_turret", "bulwark", "flak_track", "flak_cannon", "missile_truck", "rocket_bunker", "watchtower", "field_gun", "cannon_tower", "armoured_car", "siege_gun", "pillbox", "hover_tank", "rail_cannon", "laser_turret", "ironclad"}
 INFANTRY_NODES = ("Rig", "Body", "hips", "chest", "head", "rifle", "hand.L", "hand.R")
 INFANTRY_CLIPS = {"Idle": None, "Walk": None, "KneelFire": None, "Death": None}
 REQUIRED_NODES = {
@@ -249,6 +251,7 @@ REQUIRED_ANIMATIONS = {
     "rail_cannon": {"Fire": "Barrel"},
     "steam_harvester": {"Drive": None, "Work": "CollectorDrum"},
     "siege_gun": {"Drive": None, "Fire": "Barrel"},
+    "ironclad": {"Drive": None, "Fire": "Barrel"},
     "ore_cart": {"Drive": None, "Work": "CollectorDrum"},
     "ore_wagon": {"Drive": None, "Work": "CollectorDrum"},
     "field_gun": {"Drive": None, "Fire": "Barrel"},

@@ -24,8 +24,9 @@ bunker and wall.
 | Healer | Healer | Field Surgeon | Orderly | Field Medic | Medtech |
 | Builder | Builder | Sapper | Pioneer | Engineer | Fabricator |
 | Fast | Horseman | Dragoon | Armoured Car | Scout Buggy | Hover Bike |
+| Marksman | - | Jaeger (Tech Center) | - | Sniper (Coalition) | - |
 | Main | Chariot | Cuirassier | Landship | Battle Tank | Hover Tank |
-| Heavy | War Elephant (Tech Center) | - | - | Bulwark (Coalition, Tech Center) | - |
+| Heavy | War Elephant (Tech Center) | War Wagon (Tech Center) | - | Bulwark (Coalition, Tech Center) | - |
 | Siege | Catapult (Tech Center) | Field Gun (Tech Center) | Siege Gun (Tech Center) | Howitzer | Rail Cannon (Tech Center) |
 | Transport | Supply Wagon | - | Lorry | Troop Carrier | Hover Carrier |
 | Harvester | Ore Cart | Ore Wagon | Steam Harvester | Harvester | Harvest Drone |
@@ -52,7 +53,7 @@ A line with no member in an age keeps what it has: a supply wagon stays a supply
 gunpowder and becomes a troop carrier in the modern one, and the palisade stands in both early ages
 (`Eras::Span`).
 
-The other modern lines, marksman, flame, raiders, stealth tanks, rocket artillery, mobile anti-aircraft,
+The other modern lines, flame, raiders, stealth tanks, rocket artillery, mobile anti-aircraft,
 repair and the gunship, have no member before the modern age: an earlier army has none of them, and nothing
 earlier becomes one. A unit whose line skips an age is promoted into the next age that has a member: a
 scorpion crew stays one through the ages of gunpowder and industry and becomes a rocketeer in the modern one. The industrial age takes to the air: the Helipad stands from it on, and
@@ -62,7 +63,10 @@ model's `Propeller` node spins about the length of the plane where a `Rotor` spi
 
 In the age of gunpowder a line of muskets stops heavy cavalry, the cuirassier rides down bombardiers and field
 guns, bombardiers scatter musketeers, and field guns shell any massed infantry. Cuirassiers charge at arm's
-length like spearmen and horsemen.
+length like spearmen and horsemen. Behind the Academy, the war wagon, a rolling fort with a gun, scatters
+anything on foot and falls to cuirassiers, dragoons and field guns, whose shot its planks do not stop; the
+jaeger hides like a sniper when it keeps still, picks off bombardiers from 15 m and is ridden down by any
+rider.
 
 The war elephant is antiquity's heavy unit: it tramples archers, riders and chariots and breaks palisades, and
 falls to a wall of spears or to scorpion crews, whose bolts pierce anything that is not on foot. Both need the

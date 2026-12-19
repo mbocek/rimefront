@@ -134,6 +134,14 @@ it is fast and beats bombardiers. With 96 matches per pairing and Normal's waves
 beats Normal 74:22 and 69:25 (as challenger and as defender), Brutal beats Hard 71:22 and Easy wins 4 of 96
 against Normal; with its own early waves of four Easy had held Normal 12:11. A match takes 7-9 minutes.
 
+The war wagon and the jaeger stand behind the Academy. The wagon beats musketeers (+68), bombardiers (+78) and
+jaegers (+95) and loses to cuirassiers (-47), its own field guns' fire (-23 against them) and evenly to
+dragoons (-7); its gun is made for men, not for horses or gun carriages. The jaeger, like the sniper, loses an
+open fight to the line infantry (-34) and beats bombardiers (+56), and any rider runs it down. With them, 96
+matches per pairing: Hard beats Normal 87:6 and 88:8, Brutal beats Hard 69:24, Easy against Normal 28:63, as
+on the commit before (88:6, 87:8, 71:22, 27:66). Normal mirrors are left unfinished more often, 22 of 96
+against 14 before: a wagon holding a base against foot soldiers stalls waves that bring no cavalry.
+
 ## The industrial age
 
 `--era industrial`, 24 matches per pairing: fusiliers beat landships in numbers (+63) and lose to mortars and

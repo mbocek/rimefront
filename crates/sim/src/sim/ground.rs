@@ -46,6 +46,7 @@ impl RunningGear {
             | UnitKind::Medtech
             | UnitKind::Fabricator
             | UnitKind::ScorpionCrew
+            | UnitKind::Jaeger
             | UnitKind::WarElephant => RunningGear::Feet,
             UnitKind::Scout
             | UnitKind::MissileTruck
@@ -66,7 +67,8 @@ impl RunningGear {
             | UnitKind::HoverTank
             | UnitKind::RailCannon
             | UnitKind::HoverCarrier
-            | UnitKind::HarvestDrone => RunningGear::Wheels,
+            | UnitKind::HarvestDrone
+            | UnitKind::WarWagon => RunningGear::Wheels,
             UnitKind::Landship => RunningGear::Tracks,
             UnitKind::Tank
             | UnitKind::Bulwark

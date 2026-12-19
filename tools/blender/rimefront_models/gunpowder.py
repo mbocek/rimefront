@@ -10,7 +10,7 @@ from .antiquity import (COLLECTOR_DRUM, WHEEL_AXIS, _add_cart_bed, add_axle, add
 from .animation import add_spin_animation
 from .buildings import BARREL, FOUNDATION_HEIGHT, add_band_around, add_tile_field, chamfered_rect, radius_at
 from .details import add_crate, add_flag, add_outline_band, add_railing
-from .mounts import BARDED, DRAUGHT, HORSE_SADDLE_HEIGHT, MountedKit, add_horse, add_seated_figure
+from .mounts import BARDED, DRAUGHT, HORSE_SADDLE_HEIGHT, MountedKit, add_horse, add_seated_figure, add_standing_figure
 from .parts import (AUTO_SMOOTH, FLAT, SMOOTH, TURRET, batch, box, current_assembly, cylinder, cylinder_between, group,
                     lathe, part, prism, slab, sphere)
 from .soldier import (CARRY_NOTHING, CARRY_RIFLE, FACING_FRONT, HANGING_HAND, RIFLE_BUTT, RIFLE_GRIP, RIFLE_HANDGUARD,
@@ -73,6 +73,31 @@ def add_sapper_tools():
     box("TeamColor", (0.012, 0.12, 0.08), (-0.275, -0.05, 1.3), bevel=0.0, name="PackMark")
 
 
+def add_hunting_rifle():
+    axis = (RIFLE_MUZZLE - RIFLE_BUTT).normalized()
+    muzzle = RIFLE_MUZZLE + axis * 0.3
+    cylinder_between("TimberDark", RIFLE_BUTT, RIFLE_BUTT.lerp(muzzle, 0.6), 0.036, 6, end_radius=0.024,
+                     name="RifleStock")
+    cylinder_between("Iron", RIFLE_BUTT.lerp(muzzle, 0.32), muzzle, 0.016, 8, name="RifledBarrel")
+    box("Brass", (0.12, 0.04, 0.035), RIFLE_BUTT.lerp(muzzle, 0.12), bevel=0.0, name="PatchBox")
+    box("Iron", (0.06, 0.03, 0.03), RIFLE_BUTT.lerp(muzzle, 0.34), bevel=0.0, name="RifleLock")
+
+
+def add_feathered_hat():
+    sphere("Felt", 0.112, (0.01, 0.0, 1.67), scale=(1.0, 0.95, 0.75), segments=12, rings=6, name="HatCrown")
+    lathe("Felt", [(0.0, 0.0), (0.19, 0.0), (0.2, 0.025), (0.0, 0.02)], (0.01, 0.0, 1.64), segments=12,
+          name="HatBrim")
+    sphere("TeamColor", 0.1, (-0.06, 0.1, 1.76), scale=(0.35, 0.15, 1.0), rotation=(math.radians(-20),
+           math.radians(-30), 0.0), segments=8, rings=5, name="HatFeather")
+
+
+def add_powder_horn():
+    box("Leather", (0.18, 0.3, 0.05), (0.0, 0.0, 1.03), bevel=0.015, name="Belt")
+    cylinder_between("Ivory", (-0.1, 0.18, 1.12), (-0.16, 0.12, 1.3), 0.05, 8, end_radius=0.015, name="PowderHorn")
+    box("Leather", (0.12, 0.18, 0.14), (-0.19, -0.06, 1.12), bevel=0.02, name="HuntingBag")
+    box("TeamColor", (0.14, 0.32, 0.12), (-0.18, 0.0, 1.42), bevel=0.02, name="Bedroll")
+
+
 MUSKET_HOLD = dict(
     carry=CARRY_RIFLE, weapon_seat=RIFLE_BUTT, weapon_axis=RIFLE_MUZZLE - RIFLE_BUTT,
     hand={"L": RIFLE_HANDGUARD, "R": RIFLE_GRIP},
@@ -88,6 +113,8 @@ MUSKETEER = SoldierKit(add_weapon=add_musket, add_helmet=add_tricorne, add_backp
                        cloth="Wool", gear="Leather", boots="Felt", **MUSKET_HOLD)
 BOMBARDIER = SoldierKit(add_weapon=lambda: add_musket(bayonet=False), add_helmet=add_mitre_cap,
                         add_backpack=add_grenade_bag, cloth="Wool", gear="Leather", boots="Felt", **MUSKET_HOLD)
+JAEGER = SoldierKit(add_weapon=add_hunting_rifle, add_helmet=add_feathered_hat, add_backpack=add_powder_horn,
+                    cloth="Olive", gear="Leather", boots="Felt", **MUSKET_HOLD)
 SURGEON = SoldierKit(add_weapon=lambda: None, add_helmet=lambda: add_tricorne(band="Whitewash"),
                      add_backpack=add_surgeon_bag, cloth="Felt", gear="Leather", boots="Felt", **EMPTY_HANDS)
 SAPPER = SoldierKit(add_weapon=lambda: None, add_helmet=add_tricorne, add_backpack=add_sapper_tools,
@@ -100,6 +127,10 @@ def build_musketeer():
 
 def build_bombardier():
     SoldierBuild(BOMBARDIER).build()
+
+
+def build_jaeger():
+    SoldierBuild(JAEGER).build()
 
 
 def build_surgeon():
@@ -259,6 +290,75 @@ def _add_field_gun_tools():
     cylinder("Iron", 0.135, 0.03, (-0.75, -0.3, 0.42), segments=10, name="BucketHoop")
     for k, (x, y) in enumerate(((-0.95, 0.42), (-1.12, 0.4), (-1.03, 0.55), (-1.03, 0.45))):
         sphere("Iron", 0.085, (x, y, 0.085 + (0.14 if k == 3 else 0.0)), segments=8, rings=5, name="RoundShot")
+
+
+WAR_WAGON_BED_HEIGHT = 0.9
+WAR_WAGON_WALL = 1.05
+WAR_WAGON_LENGTH = 2.6
+WAR_WAGON_WIDTH = 1.6
+WAR_WAGON_TEAM = Vector((2.75, 0.0, 0.0))
+WAR_WAGON_HORSE_SCALE = 0.85
+WAR_WAGON_HORSE_SPREAD = 0.42
+WAR_WAGON_GUN = Vector((1.05, -0.42, WAR_WAGON_BED_HEIGHT + 0.7))
+
+
+def build_war_wagon():
+    """A wagon fort: a heavy wagon walled with loopholed planks, a swivel gun at the front and hand guns along the sides."""
+    for side in (-1, 1):
+        for x in (0.8, -0.85):
+            add_spoked_wheel(Vector((x, side * 0.92, 0.6)), 0.6, spokes=8,
+                             name=f"Wheel_{'F' if x > 0 else 'R'}{'L' if side > 0 else 'R'}")
+    for x in (0.8, -0.85):
+        add_axle(x, 0.92, 0.62)
+    box("TimberDark", (WAR_WAGON_LENGTH, WAR_WAGON_WIDTH, 0.1), (0.0, 0.0, WAR_WAGON_BED_HEIGHT), bevel=0.02,
+        name="WagonFloor")
+    _add_war_wagon_walls()
+    _add_war_wagon_guns()
+    for side in (-1, 1):
+        add_horse(WAR_WAGON_TEAM + Vector((0.0, side * WAR_WAGON_HORSE_SPREAD, 0.0)), scale=WAR_WAGON_HORSE_SCALE,
+                  tack=DRAUGHT)
+    add_team_pole(Vector((WAR_WAGON_LENGTH / 2, 0.0, WAR_WAGON_BED_HEIGHT)), WAR_WAGON_TEAM, WAR_WAGON_HORSE_SCALE,
+                  WAR_WAGON_HORSE_SPREAD)
+    add_seated_figure(Vector((1.0, 0.38, WAR_WAGON_BED_HEIGHT + 0.5)), DRAGOON_KIT,
+                      rein_hand=Vector((1.4, 0.45, WAR_WAGON_BED_HEIGHT + 0.85)))
+    add_standing_figure(Vector((-0.5, 0.3, WAR_WAGON_BED_HEIGHT + 0.05)), DRAGOON_KIT)
+    animate_vehicle(ground_speed=2.4)
+
+
+def _add_war_wagon_walls():
+    wall_z = WAR_WAGON_BED_HEIGHT + 0.05 + WAR_WAGON_WALL / 2
+    for side in (-1, 1):
+        y = side * (WAR_WAGON_WIDTH / 2 - 0.04)
+        box("Timber", (WAR_WAGON_LENGTH, 0.08, WAR_WAGON_WALL), (0.0, y, wall_z), bevel=0.015, name="WallPlanks")
+        box("TeamColor", (WAR_WAGON_LENGTH * 0.9, 0.02, 0.24), (0.0, y + side * 0.045, wall_z + 0.12), bevel=0.0,
+            name="WallBlazon")
+        for x in (-0.9, -0.3, 0.3, 0.9):
+            box("Iron", (0.06, 0.1, WAR_WAGON_WALL), (x, y, wall_z), bevel=0.0, name="WallStrap")
+        for x in (-0.6, 0.0, 0.6):
+            box("Felt", (0.14, 0.1, 0.1), (x, y + side * 0.01, wall_z + 0.3), bevel=0.0, name="Loophole")
+            cylinder_between("Iron", (x, y, wall_z + 0.3), (x, y + side * 0.35, wall_z + 0.3), 0.02, 6,
+                             name="HandGun")
+    box("Timber", (0.08, WAR_WAGON_WIDTH, WAR_WAGON_WALL), (-WAR_WAGON_LENGTH / 2 + 0.04, 0.0, wall_z), bevel=0.015,
+        name="TailBoard")
+    box("Timber", (0.08, WAR_WAGON_WIDTH, WAR_WAGON_WALL * 0.6),
+        (WAR_WAGON_LENGTH / 2 - 0.04, 0.0, WAR_WAGON_BED_HEIGHT + 0.05 + WAR_WAGON_WALL * 0.3), bevel=0.015,
+        name="FrontBoard")
+    for x in (-1.0, 1.0):
+        cylinder_between("TimberDark", (x, -0.75, WAR_WAGON_BED_HEIGHT + WAR_WAGON_WALL + 0.05),
+                         (x, 0.75, WAR_WAGON_BED_HEIGHT + WAR_WAGON_WALL + 0.05), 0.04, 6, name="WallTie")
+    for k in range(2):
+        cylinder("Timber", 0.16, 0.36, (-0.8 + k * 0.38, -0.4, WAR_WAGON_BED_HEIGHT + 0.23), segments=10,
+                 name="PowderKeg")
+
+
+def _add_war_wagon_guns():
+    box("TimberDark", (0.5, 0.3, 0.3), WAR_WAGON_GUN - Vector((0.0, 0.0, 0.25)), bevel=0.02, name="GunBlock")
+    lathe("Bronze", [(0.0, -0.4), (0.11, -0.4), (0.12, -0.3), (0.1, 0.4), (0.12, 0.45), (0.12, 0.5), (0.06, 0.5),
+                     (0.06, 0.3), (0.0, 0.3)], WAR_WAGON_GUN + Vector((0.3, 0.0, 0.0)), FACING_FRONT, segments=12,
+          name="SwivelGun")
+    for side in (-1, 1):
+        cylinder("Iron", 0.03, 0.12, WAR_WAGON_GUN + Vector((0.3, side * 0.1, 0.0)), WHEEL_AXIS, segments=6,
+                 name="SwivelFork")
 
 
 ORE_WAGON_BED_HEIGHT = 0.95

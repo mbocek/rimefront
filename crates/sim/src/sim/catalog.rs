@@ -513,6 +513,8 @@ pub enum UnitKind {
     Interceptor,
     WarElephant,
     ScorpionCrew,
+    WarWagon,
+    Jaeger,
 }
 
 pub struct UnitSpec {
@@ -543,7 +545,7 @@ pub struct UnitSpec {
 }
 
 impl UnitKind {
-    pub const INFANTRY: [UnitKind; 24] = [
+    pub const INFANTRY: [UnitKind; 25] = [
         UnitKind::Spearman,
         UnitKind::Archer,
         UnitKind::Healer,
@@ -553,6 +555,7 @@ impl UnitKind {
         UnitKind::Bombardier,
         UnitKind::Surgeon,
         UnitKind::Sapper,
+        UnitKind::Jaeger,
         UnitKind::Fusilier,
         UnitKind::MortarTeam,
         UnitKind::Orderly,
@@ -569,7 +572,7 @@ impl UnitKind {
         UnitKind::Medic,
         UnitKind::Engineer,
     ];
-    pub const VEHICLES: [UnitKind; 37] = [
+    pub const VEHICLES: [UnitKind; 38] = [
         UnitKind::Horseman,
         UnitKind::Chariot,
         UnitKind::Catapult,
@@ -579,6 +582,7 @@ impl UnitKind {
         UnitKind::Dragoon,
         UnitKind::Cuirassier,
         UnitKind::FieldGun,
+        UnitKind::WarWagon,
         UnitKind::OreWagon,
         UnitKind::ArmouredCar,
         UnitKind::Landship,
@@ -609,7 +613,7 @@ impl UnitKind {
         UnitKind::Harvester,
     ];
     /// New kinds go at the end: replays store a unit's look as its place in this list.
-    pub const ALL: [UnitKind; 61] = [
+    pub const ALL: [UnitKind; 63] = [
         UnitKind::Rifleman,
         UnitKind::Rocketeer,
         UnitKind::Medic,
@@ -671,6 +675,8 @@ impl UnitKind {
         UnitKind::Interceptor,
         UnitKind::WarElephant,
         UnitKind::ScorpionCrew,
+        UnitKind::WarWagon,
+        UnitKind::Jaeger,
     ];
 
     pub fn flies(self) -> bool {
@@ -740,6 +746,8 @@ impl UnitKind {
             UnitKind::Interceptor => &INTERCEPTOR,
             UnitKind::WarElephant => &WAR_ELEPHANT,
             UnitKind::ScorpionCrew => &SCORPION_CREW,
+            UnitKind::WarWagon => &WAR_WAGON,
+            UnitKind::Jaeger => &JAEGER,
         }
     }
 
@@ -2546,6 +2554,80 @@ const ORE_WAGON: UnitSpec = UnitSpec {
     faction: None,
     heal_per_sec: 0.0,
     sight: 10.0,
+};
+
+const WAGON_GUN: WeaponSpec = WeaponSpec {
+    range: 8.5,
+    damage: 36.0,
+    reload_secs: 2.4,
+    projectile_speed: 30.0,
+    splash_radius: 1.4,
+    style: ProjectileStyle::Shell,
+    look: ShotLook::Shell,
+    versus_infantry: 1.0,
+    versus_vehicle: 0.4,
+    versus_structure: 0.5,
+    versus_aircraft: 0.0,
+    report: Sound::CannonShot,
+};
+
+const JAEGER_RIFLE: WeaponSpec = WeaponSpec {
+    range: 15.0,
+    damage: 55.0,
+    reload_secs: 2.6,
+    projectile_speed: 60.0,
+    splash_radius: 0.0,
+    style: ProjectileStyle::Bullet,
+    look: ShotLook::MusketBall,
+    versus_infantry: 1.5,
+    versus_vehicle: 0.1,
+    versus_structure: 0.05,
+    versus_aircraft: 0.0,
+    report: Sound::MusketShot,
+};
+
+const WAR_WAGON: UnitSpec = UnitSpec {
+    era: Era::Gunpowder,
+    line: UnitLine::Heavy,
+    name: "War Wagon",
+    role: "A rolling fort of planks and guns that leads an assault and scatters lines of muskets. Field guns outrange it.",
+    model_id: "war_wagon",
+    cost: 1000,
+    build_secs: 18.0,
+    max_health: 800.0,
+    speed: 2.4,
+    turn_rate: 1.8,
+    radius: 1.4,
+    armor: ArmorClass::Vehicle,
+    weapon: Some(WAGON_GUN),
+    has_turret: false,
+    producer: BuildingKind::Factory,
+    requires: Some(BuildingKind::TechCenter),
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 14.0,
+};
+
+const JAEGER: UnitSpec = UnitSpec {
+    era: Era::Gunpowder,
+    line: UnitLine::Marksman,
+    name: "Jaeger",
+    role: "Rifleman who hides when keeping still and picks off soldiers from far away. Riders run them down.",
+    model_id: "jaeger",
+    cost: 400,
+    build_secs: 9.0,
+    max_health: 55.0,
+    speed: 2.4,
+    turn_rate: 10.0,
+    radius: 0.4,
+    armor: ArmorClass::Infantry,
+    weapon: Some(JAEGER_RIFLE),
+    has_turret: false,
+    producer: BuildingKind::Barracks,
+    requires: Some(BuildingKind::TechCenter),
+    faction: None,
+    heal_per_sec: 0.0,
+    sight: 16.0,
 };
 
 const CANNON_TOWER: BuildingSpec = BuildingSpec {

@@ -3,6 +3,7 @@ mod common;
 use bevy::prelude::*;
 use common::{Battle, BattleSetup};
 use rimefront::missions::levels::{ActiveLevel, BaseSite, Difficulty, SkirmishOptions};
+use rimefront::sim::abilities::Camouflage;
 use rimefront::sim::catalog::{BuildingKind, Team, UnitKind};
 use rimefront::sim::components::{Building, Health, Order, Orders, Unit};
 use rimefront::sim::determinism::SimId;
@@ -130,20 +131,34 @@ struct Duel {
     cells_apart: i32,
 }
 
+fn in_two_ranks(
+    battle: &mut Battle,
+    kind: UnitKind,
+    team: Team,
+    at: IVec2,
+    count: i32,
+) -> Vec<Entity> {
+    (0..count)
+        .map(|k| battle.spawn_unit(kind, team, at + IVec2::new(k % 2, k / 2 - count / 4)))
+        .collect()
+}
+
 /// Fights the duel to the end and tells how many of the expected winners are left.
 fn fight(duel: Duel) -> usize {
     let mut battle = Battle::sandbox();
     turn_the_age(&mut battle, duel.era);
     let (winner_kind, winners) = duel.winner;
     let (loser_kind, losers) = duel.loser;
-    let winners = squad(&mut battle, winner_kind, Team::Azure, FIELD, winners);
-    let losers = squad(
-        &mut battle,
-        loser_kind,
-        Team::Crimson,
-        FIELD + IVec2::new(duel.cells_apart, 0),
-        losers,
-    );
+    let winners = in_two_ranks(&mut battle, winner_kind, Team::Azure, FIELD, winners);
+    let losers_at = FIELD + IVec2::new(duel.cells_apart, 0);
+    let losers = in_two_ranks(&mut battle, loser_kind, Team::Crimson, losers_at, losers);
+    for &winner in &winners {
+        battle
+            .world()
+            .get_mut::<Orders>(winner)
+            .unwrap()
+            .replace_with(Order::AttackMove(losers_at));
+    }
     battle.run_until(150.0, |battle| {
         survivors(battle, &winners) == 0 || survivors(battle, &losers) == 0
     });
@@ -200,6 +215,64 @@ fn spearmen_overrun_scorpion_crews_of_the_same_price() {
             cells_apart: 5,
         }) > 0
     );
+}
+
+#[test]
+fn a_war_wagon_scatters_musketeers_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Gunpowder,
+            winner: (UnitKind::WarWagon, 2),
+            loser: (UnitKind::Musketeer, 16),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn cuirassiers_ride_down_a_war_wagon_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Gunpowder,
+            winner: (UnitKind::Cuirassier, 3),
+            loser: (UnitKind::WarWagon, 2),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn jaegers_pick_off_bombardiers_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Gunpowder,
+            winner: (UnitKind::Jaeger, 3),
+            loser: (UnitKind::Bombardier, 6),
+            cells_apart: 7,
+        }) > 0
+    );
+}
+
+#[test]
+fn dragoons_run_down_jaegers_of_the_same_price() {
+    assert!(
+        fight(Duel {
+            era: Era::Gunpowder,
+            winner: (UnitKind::Dragoon, 2),
+            loser: (UnitKind::Jaeger, 2),
+            cells_apart: 6,
+        }) > 0
+    );
+}
+
+#[test]
+fn a_jaeger_that_keeps_still_hides() {
+    let mut battle = Battle::sandbox();
+    turn_the_age(&mut battle, Era::Gunpowder);
+    let jaeger = battle.spawn_unit(UnitKind::Jaeger, Team::Azure, FIELD);
+    battle.run_for(4.0);
+    let camouflage = battle.world().get::<Camouflage>(jaeger).copied();
+    assert!(camouflage.is_some_and(|camouflage| camouflage.concealed));
 }
 
 #[test]

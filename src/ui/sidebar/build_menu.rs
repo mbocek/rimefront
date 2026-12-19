@@ -8,6 +8,7 @@ pub(super) const TILE_WIDTH: f32 = 88.0;
 pub(super) const TILE_HEIGHT: f32 = 76.0;
 pub(super) const TILE_ICON_SIZE: f32 = 42.0;
 pub(super) const TOOLTIP_WIDTH: f32 = 300.0;
+const TOP_TIER_STRIPE: f32 = 3.0;
 pub(super) const SHIFT_CLICK_BATCH: u32 = 5;
 
 #[derive(Resource)]
@@ -132,6 +133,22 @@ pub(super) fn spawn_build_tile(
         BorderColor::all(FRAME),
     ))
     .with_children(|tile| {
+        if let BuildItem::Unit(kind) = item
+            && kind.needs_tech_center()
+        {
+            tile.spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px(0.0),
+                    top: Val::Px(0.0),
+                    width: Val::Percent(100.0),
+                    height: Val::Px(TOP_TIER_STRIPE),
+                    ..default()
+                },
+                BackgroundColor(ACCENT),
+                Pickable::IGNORE,
+            ));
+        }
         tile.spawn((
             TileIcon(item),
             ImageNode::new(asset_server.load(icon_path(item, Era::default()))),
@@ -524,6 +541,46 @@ pub fn refresh_build_tiles(
     }
 }
 
+fn armor_class_name(armor: ArmorClass) -> &'static str {
+    match armor {
+        ArmorClass::Infantry => tr("infantry"),
+        ArmorClass::Vehicle => tr("vehicles"),
+        ArmorClass::Structure => tr("structures"),
+        ArmorClass::Aircraft => tr("aircraft"),
+    }
+}
+
+fn armor_class_list(classes: &[ArmorClass]) -> String {
+    classes
+        .iter()
+        .map(|&armor| armor_class_name(armor))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// What a unit's weapon is good for and what sets it apart, one line each, each starting on a new line.
+pub(super) fn unit_capabilities(kind: UnitKind) -> String {
+    let mut lines = Vec::new();
+    if let Some(weapon) = kind.spec().weapon {
+        lines.push(tr_fmt(
+            "Good against: {}",
+            &[&armor_class_list(&weapon.strong_against())],
+        ));
+        let blind_spots = weapon.cannot_hit();
+        if !blind_spots.is_empty() {
+            lines.push(tr_fmt("Cannot hit: {}", &[&armor_class_list(&blind_spots)]));
+        }
+        lines.push(tr_fmt("Range {} m", &[&format!("{:.0}", weapon.range)]));
+    }
+    if kind.hides_when_still() {
+        lines.push(tr("Hides when it keeps still").to_string());
+    }
+    if kind.flies() {
+        lines.push(tr("Flies over walls and armour").to_string());
+    }
+    lines.iter().map(|line| format!("\n{line}")).collect()
+}
+
 pub(super) fn describe_item(
     item: BuildItem,
     owned: &[BuildingKind],
@@ -545,7 +602,7 @@ pub(super) fn describe_item(
             (
                 spec.role,
                 spec.build_secs,
-                format!("{:.0} HP", spec.max_health),
+                format!("{:.0} HP{}", spec.max_health, unit_capabilities(kind)),
             )
         }
         BuildItem::Research(upgrade) => {

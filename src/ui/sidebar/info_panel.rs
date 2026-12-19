@@ -1,4 +1,6 @@
 use super::*;
+use crate::app::match_flow::MirroredBattle;
+use crate::sim::abilities::Camouflage;
 use crate::sim::transport::{CARRIER_CAPACITY, Passengers};
 
 #[derive(Component)]
@@ -139,6 +141,14 @@ fn stance_line(stances: &[&Stance]) -> String {
     }
 }
 
+fn concealment_line(camouflage: &Camouflage) -> &'static str {
+    if camouflage.concealed {
+        tr("Hidden from the enemy")
+    } else {
+        tr("Seen by the enemy")
+    }
+}
+
 pub fn refresh_info_panel(
     mut commands: Commands,
     fonts: Res<UiFonts>,
@@ -153,9 +163,11 @@ pub fn refresh_info_panel(
             Option<&Harvester>,
             Option<&Stance>,
             Option<&Passengers>,
+            Option<&Camouflage>,
         ),
         With<Selected>,
     >,
+    mirrored: Option<Res<MirroredBattle>>,
     mut icon: Query<(&mut ImageNode, &mut Node), (With<InfoIcon>, Without<InfoHealthFill>)>,
     mut title: Query<&mut Text, (With<InfoTitle>, Without<InfoBody>)>,
     mut body: Query<&mut Text, (With<InfoBody>, Without<InfoTitle>)>,
@@ -187,7 +199,7 @@ pub fn refresh_info_panel(
             tr("Select units with a click or a drag box.").into(),
             None,
         ),
-        [(unit, building, health, harvester, stance, passengers)] => {
+        [(unit, building, health, harvester, stance, passengers, camouflage)] => {
             let name = unit
                 .map(|u| tr(u.0.spec().name))
                 .or(building.map(|b| tr(b.kind.name_in(era))))
@@ -220,6 +232,11 @@ pub fn refresh_info_panel(
                     &[&riding.0.len(), &CARRIER_CAPACITY],
                 )
             }));
+            if mirrored.is_none()
+                && let Some(camouflage) = camouflage
+            {
+                lines.push(concealment_line(camouflage).to_string());
+            }
             lines.push(role.to_string());
             let details = lines.join("\n");
             (path, name.to_string(), details, Some(health.fraction()))
@@ -234,7 +251,10 @@ pub fn refresh_info_panel(
             roster.sort_by_key(|(kind, _)| UnitKind::ALL.iter().position(|k| k == kind));
             let average =
                 many.iter().map(|(_, _, h, ..)| h.fraction()).sum::<f32>() / many.len() as f32;
-            let stances: Vec<&Stance> = many.iter().filter_map(|(.., stance, _)| *stance).collect();
+            let stances: Vec<&Stance> = many
+                .iter()
+                .filter_map(|(.., stance, _, _)| *stance)
+                .collect();
             (
                 None,
                 tr_fmt("{} units", &[&many.len()]),

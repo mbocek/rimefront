@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::i18n::{tr, tr_fmt};
 use crate::sim::catalog::{Alliance, BuildingKind, Faction, Team, UnitKind};
-use crate::sim::eras::{AgeSchedule, Era};
+use crate::sim::eras::{AgeSchedule, Era, UnitLine};
 use crate::world::map::{MapSize, base_sites};
 use crate::world::season::Season;
 use crate::world::terrain::Landscape;
@@ -566,7 +566,7 @@ impl TechLevel {
     pub fn label(self) -> &'static str {
         match self {
             TechLevel::Basic => tr("Basic (no heavy units)"),
-            TechLevel::Standard => tr("Standard (no Bulwark)"),
+            TechLevel::Standard => tr("Standard (no heaviest units)"),
             TechLevel::Full => tr("Full arsenal"),
         }
     }
@@ -581,7 +581,7 @@ impl TechLevel {
             ],
             TechLevel::Standard => UnitKind::ALL
                 .into_iter()
-                .filter(|&k| !matches!(k, UnitKind::Bulwark | UnitKind::MissileTruck))
+                .filter(|&k| !matches!(k.line(), UnitLine::Heavy | UnitLine::RocketArtillery))
                 .collect(),
             TechLevel::Full => Vec::new(),
         }

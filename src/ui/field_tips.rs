@@ -2,9 +2,10 @@ use bevy::prelude::*;
 
 use crate::app::i18n::{tr, tr_fmt};
 use crate::app::settings::GameSettings;
-use crate::sim::catalog::{BuildingKind, Team, UnitKind};
+use crate::sim::catalog::{ArmorClass, BuildingKind, Team, UnitKind};
 use crate::sim::components::{Building, Selected, Unit};
 use crate::sim::cues::{Sound, SoundCue};
+use crate::sim::eras::UnitLine;
 use crate::ui::key_bindings::{Action, KeyBindings};
 use crate::ui::sidebar::{ACCENT, FRAME_BRIGHT, PANEL, TEXT_DIM, TEXT_MAIN, UiFonts};
 use crate::view::local_view::LocalView;
@@ -20,10 +21,18 @@ pub enum FieldTip {
     Mines,
     Research,
     Camouflage,
+    HeavyUnits,
+    AirRaid,
 }
 
 impl FieldTip {
-    const ALL: [FieldTip; 3] = [FieldTip::Mines, FieldTip::Research, FieldTip::Camouflage];
+    const ALL: [FieldTip; 5] = [
+        FieldTip::Mines,
+        FieldTip::Research,
+        FieldTip::Camouflage,
+        FieldTip::HeavyUnits,
+        FieldTip::AirRaid,
+    ];
 
     /// The name stored in the settings file; it must never change, or players see the tip again.
     fn id(self) -> &'static str {
@@ -31,6 +40,8 @@ impl FieldTip {
             FieldTip::Mines => "mines",
             FieldTip::Research => "research",
             FieldTip::Camouflage => "camouflage",
+            FieldTip::HeavyUnits => "heavy_units",
+            FieldTip::AirRaid => "air_raid",
         }
     }
 
@@ -39,6 +50,8 @@ impl FieldTip {
             FieldTip::Mines => tr("MINES"),
             FieldTip::Research => tr("RESEARCH"),
             FieldTip::Camouflage => tr("CAMOUFLAGE"),
+            FieldTip::HeavyUnits => tr("HEAVY UNITS"),
+            FieldTip::AirRaid => tr("AIR RAID"),
         }
         .to_string()
     }
@@ -54,11 +67,27 @@ impl FieldTip {
             )
             .to_string(),
             FieldTip::Camouflage => tr(
-                "A sniper that keeps still for a few seconds blends into the ground and cannot be targeted, until it fires or an enemy comes within 8 m.",
+                "Marksmen and stealth units that keep still for a few seconds blend into the ground and cannot be targeted, until they fire or an enemy comes within 8 m.",
+            )
+            .to_string(),
+            FieldTip::HeavyUnits => tr(
+                "Heavy units shrug off small arms. Bring anti-armour weapons, siege guns or aircraft, or fall back behind your towers.",
+            )
+            .to_string(),
+            FieldTip::AirRaid => tr(
+                "Aircraft fly over walls and armour. Anti-aircraft guns and fighters bring them down; most ground guns cannot reach them.",
             )
             .to_string(),
         }
     }
+}
+
+fn attacks_the_ground_from_the_air(kind: UnitKind) -> bool {
+    kind.flies()
+        && kind
+            .spec()
+            .weapon
+            .is_some_and(|weapon| weapon.can_hit(ArmorClass::Vehicle))
 }
 
 /// What the player has run into so far in this match.
@@ -66,7 +95,9 @@ impl FieldTip {
 pub struct Encounters {
     pub engineer_selected: bool,
     pub tech_center_owned: bool,
-    pub sniper_met: bool,
+    pub hider_met: bool,
+    pub heavy_enemy_seen: bool,
+    pub ground_attack_aircraft_seen: bool,
 }
 
 /// The tips the player has just earned and not yet read, in a fixed order.
@@ -76,7 +107,9 @@ pub fn tips_due(encounters: Encounters, seen: &[String]) -> Vec<FieldTip> {
         .filter(|tip| match tip {
             FieldTip::Mines => encounters.engineer_selected,
             FieldTip::Research => encounters.tech_center_owned,
-            FieldTip::Camouflage => encounters.sniper_met,
+            FieldTip::Camouflage => encounters.hider_met,
+            FieldTip::HeavyUnits => encounters.heavy_enemy_seen,
+            FieldTip::AirRaid => encounters.ground_attack_aircraft_seen,
         })
         .filter(|tip| !seen.iter().any(|id| id == tip.id()))
         .collect()
@@ -164,12 +197,14 @@ pub fn offer_field_tips(
     let own = view.team();
     let mut encounters = Encounters::default();
     for (unit, &team, transform, selected) in &units {
-        let is_sniper = unit.0 == UnitKind::Sniper;
+        let kind = unit.0;
         if team == own {
-            encounters.engineer_selected |= selected && unit.0.is_engineer();
-            encounters.sniper_met |= is_sniper;
-        } else if is_sniper && view.is_hostile(team) {
-            encounters.sniper_met |= view.sight().is_visible(transform.translation);
+            encounters.engineer_selected |= selected && kind.is_engineer();
+            encounters.hider_met |= kind.hides_when_still();
+        } else if view.is_hostile(team) && view.sight().is_visible(transform.translation) {
+            encounters.hider_met |= kind.hides_when_still();
+            encounters.heavy_enemy_seen |= kind.line() == UnitLine::Heavy;
+            encounters.ground_attack_aircraft_seen |= attacks_the_ground_from_the_air(kind);
         }
     }
     encounters.tech_center_owned = buildings
@@ -212,11 +247,20 @@ mod tests {
         let everything = Encounters {
             engineer_selected: true,
             tech_center_owned: true,
-            sniper_met: true,
+            hider_met: true,
+            ..default()
         };
         assert_eq!(
             tips_due(everything, &["research".to_string()]),
             vec![FieldTip::Mines, FieldTip::Camouflage]
         );
+    }
+
+    #[test]
+    fn only_aircraft_that_strike_the_ground_announce_an_air_raid() {
+        assert!(attacks_the_ground_from_the_air(UnitKind::Gunship));
+        assert!(attacks_the_ground_from_the_air(UnitKind::BiplaneBomber));
+        assert!(!attacks_the_ground_from_the_air(UnitKind::Fighter));
+        assert!(!attacks_the_ground_from_the_air(UnitKind::Tank));
     }
 }

@@ -423,6 +423,31 @@ impl WeaponSpec {
     pub fn can_hit(&self, armor: ArmorClass) -> bool {
         self.multiplier_against(armor) > 0.0
     }
+
+    pub fn strong_against(&self) -> Vec<ArmorClass> {
+        ArmorClass::ALL
+            .into_iter()
+            .filter(|&armor| self.multiplier_against(armor) >= STRONG_MULTIPLIER)
+            .collect()
+    }
+
+    pub fn cannot_hit(&self) -> Vec<ArmorClass> {
+        ArmorClass::ALL
+            .into_iter()
+            .filter(|&armor| !self.can_hit(armor))
+            .collect()
+    }
+}
+
+const STRONG_MULTIPLIER: f32 = 0.9;
+
+impl ArmorClass {
+    pub const ALL: [ArmorClass; 4] = [
+        ArmorClass::Infantry,
+        ArmorClass::Vehicle,
+        ArmorClass::Structure,
+        ArmorClass::Aircraft,
+    ];
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -718,6 +743,10 @@ impl UnitKind {
     /// Aircraft that land on their Helipad when idle there instead of hovering, as only a helicopter can.
     pub fn lands_on_pad(self) -> bool {
         matches!(self.line(), UnitLine::Bomber | UnitLine::Fighter)
+    }
+
+    pub fn needs_tech_center(self) -> bool {
+        self.spec().requires == Some(BuildingKind::TechCenter)
     }
 
     /// Units that blend into the ground after keeping still for a while.
@@ -3273,6 +3302,15 @@ mod tests {
                 > rifle.multiplier_against(ArmorClass::Vehicle)
         );
         assert!(howitzer.range > cannon.range && howitzer.splash_radius > 0.0);
+    }
+
+    #[test]
+    fn every_armed_unit_is_strong_against_something() {
+        for kind in UnitKind::ALL {
+            if let Some(weapon) = kind.spec().weapon {
+                assert!(!weapon.strong_against().is_empty(), "{kind:?}");
+            }
+        }
     }
 
     #[test]

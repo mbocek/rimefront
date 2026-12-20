@@ -3508,13 +3508,40 @@ def build_ironclad():
             box("ArmorDark", (0.035, 0.012, 0.28), (x, face_y, 0.94), bevel=0.0, name="PlateSeam")
     box("ArmorDark", (0.5, 0.9, 0.06), (-1.3, 0.0, IRONCLAD_DECK + 0.03), bevel=0.01, name="EngineGrille")
     for y in (-0.3, 0.3):
-        cylinder("Gunmetal", 0.08, 0.5, (-1.55, y, IRONCLAD_DECK + 0.25), segments=10, name="ExhaustStack")
+        cylinder("Gunmetal", 0.08, 0.5, (-1.6, y, IRONCLAD_DECK + 0.25), segments=10, name="ExhaustStack")
     box(GLASS, (0.03, 0.4, 0.06), (1.6, 0.0, 0.98), (0.0, math.radians(-40), 0.0), bevel=0.0, name="DriverSlit")
+    for side in (-1, 1):
+        _add_ironclad_sponson(side)
+    _add_unditching_beam()
     with group(TURRET, IRONCLAD_TURRET):
         _add_ironclad_turret()
         with group(BARREL, IRONCLAD_TRUNNION, parent=TURRET):
             _add_ironclad_gun()
     animate_vehicle(ground_speed=1.9, recoil=Vector((-IRONCLAD_RECOIL, 0.0, 0.0)))
+
+
+def _add_ironclad_sponson(side):
+    """A riveted machine-gun sponson bulging from the hull side, its gun pointing out and ahead."""
+    centre = Vector((0.55, side * 1.28, 0.92))
+    cylinder("Armor", 0.26, 0.3, centre, segments=14, bevel=0.015, name="Sponson")
+    cylinder("ArmorDark", 0.27, 0.035, centre + Vector((0.0, 0.0, 0.16)), segments=14, name="SponsonRoofRim")
+    add_rivets_along(centre + Vector((-0.18, side * 0.19, 0.1)), centre + Vector((0.18, side * 0.19, 0.1)), 4,
+                     normal=(0.0, side, 0.0), radius=0.013)
+    muzzle = centre + Vector((0.45, side * 0.5, 0.0))
+    cylinder_between("Gunmetal", centre + Vector((0.1, side * 0.15, 0.0)), muzzle, 0.045, 8, name="SponsonGunJacket")
+    cylinder_between("Gunmetal", muzzle, muzzle + Vector((0.1, side * 0.1, 0.0)), 0.018, 6, name="SponsonGunMuzzle")
+    box("TeamColor", (0.3, 0.2, 0.012), centre + Vector((0.0, 0.0, 0.18)), bevel=0.0, name="SponsonTeamPlate")
+
+
+def _add_unditching_beam():
+    """The timber beam carried on rails over the rear deck, chained to the tracks to climb out of a trench."""
+    for y in (-0.75, 0.75):
+        box("ArmorDark", (0.5, 0.06, 0.06), (-1.3, y, IRONCLAD_DECK + 0.05), bevel=0.01, name="BeamRail")
+    cylinder_between("Timber", (-1.22, -1.12, IRONCLAD_DECK + 0.2), (-1.22, 1.12, IRONCLAD_DECK + 0.2), 0.12, 8,
+                     name="UnditchingBeam")
+    for y in (-0.95, 0.95):
+        cylinder("Steel", 0.13, 0.04, (-1.22, y, IRONCLAD_DECK + 0.2), (math.pi / 2, 0.0, 0.0), segments=10,
+                 name="BeamBand")
 
 
 def _add_ironclad_turret():
@@ -3543,6 +3570,7 @@ AIRSHIP_LENGTH = 6.4
 AIRSHIP_ENVELOPE_Z = 1.25
 AIRSHIP_GONDOLA_Z = -0.1
 AIRSHIP_PROPELLER_HUB = Vector((-1.55, 0.0, AIRSHIP_GONDOLA_Z))
+AIRSHIP_ENGINE_CAR = Vector((0.4, 1.5, AIRSHIP_ENVELOPE_Z - 0.1))
 
 
 def build_airship():
@@ -3567,6 +3595,8 @@ def build_airship():
         prism("TeamColor", rudder, 0.07, (0.0, 0.0, AIRSHIP_ENVELOPE_Z), (angle, 0.0, 0.0), bevel=0.005,
               name="Rudder")
     _add_airship_gondola()
+    for side in (-1, 1):
+        _add_airship_engine_car(side)
     with group(PROPELLER, AIRSHIP_PROPELLER_HUB):
         _add_propeller(AIRSHIP_PROPELLER_HUB, 0.6, blades=4)
 
@@ -3609,9 +3639,25 @@ def _add_airship_gondola():
                              (x, side * 0.45, AIRSHIP_ENVELOPE_Z - 0.85), 0.015, 4, name="GondolaStrut")
     cylinder_between("Gunmetal", (-0.95, 0.0, AIRSHIP_GONDOLA_Z), AIRSHIP_PROPELLER_HUB, 0.1, 10,
                      name="EngineNacelle")
-    for k in range(4):
-        x = -0.5 + k * 0.32
-        cylinder_between("Gunmetal", (x - 0.15, 0.0, AIRSHIP_GONDOLA_Z - 0.38),
-                         (x + 0.15, 0.0, AIRSHIP_GONDOLA_Z - 0.38), 0.07, 8, end_radius=0.03, name="HungBomb")
-        cylinder_between("Steel", (x, 0.0, AIRSHIP_GONDOLA_Z - 0.3), (x, 0.0, AIRSHIP_GONDOLA_Z - 0.25), 0.012, 4,
-                         name="BombShackle")
+
+
+def _add_airship_engine_car(side):
+    """An engine car on an outrigger beside the envelope, where the camera above sees it, with a bomb rack under
+    it; only the stern propeller is the spinning Propeller node."""
+    car = AIRSHIP_ENGINE_CAR * Vector((1.0, side, 1.0))
+    root = Vector((car.x, side * 0.85, AIRSHIP_ENVELOPE_Z - 0.25))
+    for dx in (-0.35, 0.35):
+        cylinder_between("Steel", root + Vector((dx, 0.0, 0.0)), car + Vector((dx, -side * 0.12, 0.0)), 0.03, 6,
+                         name="Outrigger")
+    box("Olive", (0.9, 0.12, 0.05), (car.x, side * 1.2, car.z + 0.1), bevel=0.01, name="OutriggerWalkway")
+    lathe("Olive", [(0.0, 0.55), (0.12, 0.5), (0.2, 0.3), (0.21, -0.2), (0.16, -0.45), (0.1, -0.5)], car,
+          (0.0, math.pi / 2, 0.0), segments=14, cap_end=True, shading=SMOOTH, name="EngineCar")
+    box("TeamColor", (0.5, 0.2, 0.012), car + Vector((0.05, 0.0, 0.205)), bevel=0.0, name="EngineCarTeamPanel")
+    cylinder("Gunmetal", 0.05, 0.2, car + Vector((0.1, 0.0, 0.25)), segments=8, name="EngineExhaust")
+    _add_propeller(car + Vector((-0.58, 0.0, 0.0)), 0.42, blades=3)
+    for k in range(3):
+        x = car.x - 0.3 + k * 0.3
+        bomb_z = car.z - 0.32
+        cylinder_between("Steel", (x, car.y, car.z - 0.2), (x, car.y, bomb_z + 0.06), 0.012, 4, name="BombShackle")
+        cylinder_between("Gunmetal", (x - 0.15, car.y, bomb_z), (x + 0.15, car.y, bomb_z), 0.065, 8,
+                         end_radius=0.03, name="HungBomb")

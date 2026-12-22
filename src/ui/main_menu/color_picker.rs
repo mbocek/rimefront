@@ -110,7 +110,7 @@ pub(super) fn spawn_color_picker(
     chosen: Option<SideColor>,
     preview: Option<&SidePreview>,
 ) {
-    panel.spawn(fonts.heading(tr("Side colour"), 18.0, ACCENT));
+    panel.spawn(fonts.heading(tr("Side colour"), LABEL, ACCENT));
     panel
         .spawn(Node {
             flex_direction: FlexDirection::Row,

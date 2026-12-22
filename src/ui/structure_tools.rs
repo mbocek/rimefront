@@ -11,16 +11,14 @@ use crate::sim::player_commands::LocalTeam;
 use crate::sim::player_commands::{CommandIssuer, PlayerCommand};
 use crate::sim::structures::{Repairing, StructureOrderKind, can_sell, repair_cost, sale_refund};
 use crate::ui::key_bindings::{Action, KeyBindings};
-use crate::ui::sidebar::{
-    ACCENT, FRAME, GOOD, TEXT_DIM, TEXT_MAIN, UiFonts, set_field, thin_shadow,
+use crate::ui::sidebar::{UiFonts, set_field, thin_shadow};
+use crate::ui::theme::{
+    ACCENT, BODY, BUTTON, FINE, FRAME, GOOD, TEXT_DIM, TEXT_MAIN, button_edge, button_fill,
 };
 use crate::view::camera::Cursor;
 use crate::view::local_view::LocalView;
 use crate::world::map::{GameMap, footprint_center, world_to_cell};
 
-const BUTTON_IDLE: Color = Color::srgb(0.13, 0.15, 0.17);
-const BUTTON_HOVERED: Color = Color::srgb(0.18, 0.21, 0.24);
-const BUTTON_ACTIVE: Color = Color::srgb(0.30, 0.24, 0.08);
 const HINT_OFFSET: Vec2 = Vec2::new(18.0, 14.0);
 const REPAIR_MARKER_COLOR: Color = Color::srgb(0.35, 1.0, 0.45);
 
@@ -83,11 +81,11 @@ pub fn spawn_tool_buttons(panel: &mut ChildSpawnerCommands, fonts: &UiFonts) {
                         border: UiRect::all(Val::Px(1.0)),
                         ..default()
                     },
-                    BackgroundColor(BUTTON_IDLE),
+                    BackgroundColor(BUTTON),
                     BorderColor::all(FRAME),
                 ))
                 .with_children(|button| {
-                    button.spawn((ToolLabel(tool), fonts.heading("", 13.0, TEXT_MAIN)));
+                    button.spawn((ToolLabel(tool), fonts.heading("", FINE, TEXT_MAIN)));
                 })
                 .observe(
                     move |_: On<PointerClick>,
@@ -106,7 +104,7 @@ pub fn prepare_structure_tools(mut commands: Commands, fonts: Res<UiFonts>) {
     commands.insert_resource(StructureTool::default());
     commands.spawn((
         ToolHint,
-        fonts.heading("", 15.0, ACCENT),
+        fonts.heading("", BODY, ACCENT),
         thin_shadow(),
         Pickable::IGNORE,
         Node {
@@ -192,12 +190,8 @@ pub fn refresh_tool_buttons(
 ) {
     for (button, hovered, mut background, mut border) in &mut buttons {
         let selected = active.0 == Some(button.0);
-        background.0 = match (selected, hovered.get()) {
-            (true, _) => BUTTON_ACTIVE,
-            (false, true) => BUTTON_HOVERED,
-            (false, false) => BUTTON_IDLE,
-        };
-        *border = BorderColor::all(if selected { ACCENT } else { FRAME });
+        background.0 = button_fill(selected, hovered.get());
+        *border = BorderColor::all(button_edge(selected));
     }
 }
 

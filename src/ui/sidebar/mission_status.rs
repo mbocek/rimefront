@@ -41,11 +41,11 @@ pub(super) fn spawn_objective(sidebar: &mut ChildSpawnerCommands, fonts: &UiFont
                     ..default()
                 })
                 .with_children(|header| {
-                    header.spawn(fonts.heading(tr("OBJECTIVE"), 12.0, TEXT_DIM));
-                    header.spawn((MatchTimeText, fonts.heading("0:00", 12.0, TEXT_DIM)));
+                    header.spawn(fonts.heading(tr("OBJECTIVE"), FINE, TEXT_DIM));
+                    header.spawn((MatchTimeText, fonts.heading("0:00", FINE, TEXT_DIM)));
                 });
-            panel.spawn((ObjectiveText, fonts.text("", 14.0, TEXT_MAIN)));
-            panel.spawn((AgeCountdownText, fonts.text("", 12.0, TEXT_DIM)));
+            panel.spawn((ObjectiveText, fonts.text("", BODY, TEXT_MAIN)));
+            panel.spawn((AgeCountdownText, fonts.text("", FINE, TEXT_DIM)));
         });
 }
 
@@ -103,7 +103,7 @@ pub(super) fn spawn_notification_feed(commands: &mut Commands, fonts: &UiFonts) 
             },
             Pickable::IGNORE,
         ))
-        .with_children(|feed| spawn_notification_lines(feed, fonts, Urgency::Pressing, 20.0));
+        .with_children(|feed| spawn_notification_lines(feed, fonts, Urgency::Pressing, TITLE));
     commands
         .spawn((
             Node {
@@ -117,7 +117,7 @@ pub(super) fn spawn_notification_feed(commands: &mut Commands, fonts: &UiFonts) 
             },
             Pickable::IGNORE,
         ))
-        .with_children(|feed| spawn_notification_lines(feed, fonts, Urgency::Routine, 14.0));
+        .with_children(|feed| spawn_notification_lines(feed, fonts, Urgency::Routine, BODY));
 }
 
 fn spawn_notification_lines(

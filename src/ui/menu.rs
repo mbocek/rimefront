@@ -4,6 +4,10 @@ use crate::sim::catalog::{SIDE_PALETTE, SideColor, Team};
 use crate::sim::notifications::Notifications;
 use crate::sim::player_commands::{CommandIssuer, PlayerCommand};
 use crate::ui::structure_tools::StructureTool;
+use crate::ui::theme::{
+    ACCENT, BODY, BUTTON, FINE, FRAME, FRAME_BRIGHT, HEADLINE, LABEL, PANEL, PRIMARY, TEXT_DIM,
+    TEXT_MAIN, TITLE, button_edge, button_fill, primary_fill,
+};
 use crate::view::side_tint::SideColors;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -24,17 +28,14 @@ use crate::sim::economy::Economies;
 use crate::sim::match_stats::MatchStats;
 use crate::sim::outcome::objective_status;
 use crate::sim::player_commands::LocalTeam;
+use crate::ui::frost::FrostLooks;
 use crate::ui::key_bindings::{Action, is_bindable};
 use crate::ui::placement::Placement;
-use crate::ui::sidebar::{ACCENT, FRAME, FRAME_BRIGHT, PANEL, TEXT_DIM, TEXT_MAIN, UiFonts};
+use crate::ui::sidebar::UiFonts;
 
 const MENU_WIDTH: f32 = 620.0;
 const VALUE_BUTTON_WIDTH: f32 = 190.0;
 const KEY_BUTTON_WIDTH: f32 = 110.0;
-const BUTTON_IDLE: Color = Color::srgb(0.13, 0.15, 0.17);
-const BUTTON_HOVERED: Color = Color::srgb(0.19, 0.22, 0.25);
-const PRIMARY: Color = Color::srgb(0.62, 0.45, 0.10);
-const PRIMARY_HOVERED: Color = Color::srgb(0.76, 0.56, 0.14);
 const ACTION_WIDTH: f32 = 220.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
@@ -437,7 +438,6 @@ pub fn spawn_menu(commands: &mut Commands, fonts: &UiFonts, place: MenuPlace) {
             align_items: AlignItems::Center,
             ..default()
         },
-        BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.55)),
         GlobalZIndex(10),
         Visibility::Hidden,
     ));
@@ -466,8 +466,8 @@ pub fn spawn_menu(commands: &mut Commands, fonts: &UiFonts, place: MenuPlace) {
                         ..default()
                     })
                     .with_children(|header| {
-                        header.spawn(fonts.heading("RIMEFRONT", 30.0, ACCENT));
-                        header.spawn(fonts.text(hint, 15.0, TEXT_DIM));
+                        header.spawn(fonts.heading("RIMEFRONT", HEADLINE, ACCENT));
+                        header.spawn(fonts.text(hint, BODY, TEXT_DIM));
                     });
                 panel
                     .spawn(Node {
@@ -490,11 +490,11 @@ pub fn spawn_menu(commands: &mut Commands, fonts: &UiFonts, place: MenuPlace) {
                                     border: UiRect::all(Val::Px(1.0)),
                                     ..default()
                                 },
-                                BackgroundColor(BUTTON_IDLE),
+                                BackgroundColor(BUTTON),
                                 BorderColor::all(FRAME),
                             ))
                             .with_children(|tab| {
-                                tab.spawn(fonts.heading(page.title(), 15.0, TEXT_MAIN));
+                                tab.spawn(fonts.heading(page.title(), BODY, TEXT_MAIN));
                             })
                             .observe(select_page);
                         }
@@ -584,7 +584,9 @@ pub fn open_menu_from_button(mut menu: ResMut<MenuState>) {
 pub fn pause_while_menu_open(
     menu: Res<MenuState>,
     mut time: ResMut<Time<Virtual>>,
-    mut roots: Query<&mut Visibility, With<MenuRoot>>,
+    frosts: Res<FrostLooks>,
+    mut commands: Commands,
+    mut roots: Query<(Entity, &mut Visibility), With<MenuRoot>>,
 ) {
     if !menu.is_changed() {
         return;
@@ -594,8 +596,11 @@ pub fn pause_while_menu_open(
     } else {
         time.unpause();
     }
-    for mut visibility in &mut roots {
+    for (root, mut visibility) in &mut roots {
         *visibility = if menu.open {
+            commands
+                .entity(root)
+                .insert(MaterialNode(frosts.paused.clone()));
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -729,7 +734,7 @@ fn spawn_alliances(
     local: Team,
     colors: &SideColors,
 ) {
-    content.spawn(fonts.heading(tr("ALLIANCES"), 18.0, ACCENT));
+    content.spawn(fonts.heading(tr("ALLIANCES"), LABEL, ACCENT));
     let others: Vec<Team> = politics
         .players
         .iter()
@@ -737,7 +742,7 @@ fn spawn_alliances(
         .filter(|&team| team != local)
         .collect();
     if others.is_empty() {
-        content.spawn(fonts.text(tr("No other players in the world yet."), 15.0, TEXT_DIM));
+        content.spawn(fonts.text(tr("No other players in the world yet."), BODY, TEXT_DIM));
         return;
     }
     for team in others {
@@ -764,12 +769,12 @@ fn spawn_alliances(
                 ..default()
             })
             .with_children(|row| {
-                row.spawn(fonts.heading(team.name(), 16.0, colors.ui_of(team)))
+                row.spawn(fonts.heading(team.name(), BODY, colors.ui_of(team)))
                     .insert(Node {
                         width: Val::Px(190.0),
                         ..default()
                     });
-                row.spawn(fonts.text(status, 15.0, TEXT_DIM)).insert(Node {
+                row.spawn(fonts.text(status, BODY, TEXT_DIM)).insert(Node {
                     width: Val::Px(170.0),
                     ..default()
                 });
@@ -835,11 +840,11 @@ fn spawn_battle_card(row: &mut ChildSpawnerCommands, fonts: &UiFonts, battle: &B
             border: UiRect::left(Val::Px(3.0)),
             ..default()
         },
-        BackgroundColor(BUTTON_IDLE),
+        BackgroundColor(BUTTON),
         BorderColor::all(ACCENT),
     ))
     .with_children(|card| {
-        card.spawn(fonts.heading(tr_owned(&battle.level.0.name), 20.0, ACCENT));
+        card.spawn(fonts.heading(tr_owned(&battle.level.0.name), TITLE, ACCENT));
         for (label, value) in facts {
             card.spawn(Node {
                 column_gap: Val::Px(10.0),
@@ -847,14 +852,14 @@ fn spawn_battle_card(row: &mut ChildSpawnerCommands, fonts: &UiFonts, battle: &B
             })
             .with_children(|line| {
                 line.spawn((
-                    fonts.heading(label, 13.0, TEXT_DIM),
+                    fonts.heading(label, FINE, TEXT_DIM),
                     Node {
                         width: Val::Px(150.0),
                         flex_shrink: 0.0,
                         ..default()
                     },
                 ));
-                line.spawn(fonts.text(value, 15.0, TEXT_MAIN));
+                line.spawn(fonts.text(value, BODY, TEXT_MAIN));
             });
         }
     });
@@ -877,11 +882,11 @@ fn spawn_button(
                 border: UiRect::all(Val::Px(1.0)),
                 ..default()
             },
-            BackgroundColor(BUTTON_IDLE),
+            BackgroundColor(BUTTON),
             BorderColor::all(FRAME),
         ))
         .with_children(|button| {
-            button.spawn(fonts.heading(label, 15.0, TEXT_MAIN));
+            button.spawn(fonts.heading(label, BODY, TEXT_MAIN));
         })
         .id()
 }
@@ -899,7 +904,7 @@ fn spawn_setting_row(
             ..default()
         })
         .with_children(|row| {
-            row.spawn(fonts.text(setting.label(), 17.0, TEXT_MAIN));
+            row.spawn(fonts.text(setting.label(), LABEL, TEXT_MAIN));
             row.spawn((
                 SettingButton(setting),
                 Hovered::default(),
@@ -911,13 +916,13 @@ fn spawn_setting_row(
                     border: UiRect::all(Val::Px(1.0)),
                     ..default()
                 },
-                BackgroundColor(BUTTON_IDLE),
+                BackgroundColor(BUTTON),
                 BorderColor::all(FRAME),
             ))
             .with_children(|button| {
                 button.spawn((
                     SettingValue(setting),
-                    fonts.heading(setting.value(settings), 15.0, ACCENT),
+                    fonts.heading(setting.value(settings), BODY, ACCENT),
                 ));
             })
             .observe(change_setting);
@@ -947,7 +952,7 @@ fn spawn_key_column(
                         ..default()
                     })
                     .with_children(|row| {
-                        row.spawn(fonts.text(action.name(), 15.0, TEXT_MAIN));
+                        row.spawn(fonts.text(action.name(), BODY, TEXT_MAIN));
                         row.spawn((
                             KeyButton(action),
                             Hovered::default(),
@@ -959,13 +964,13 @@ fn spawn_key_column(
                                 border: UiRect::all(Val::Px(1.0)),
                                 ..default()
                             },
-                            BackgroundColor(BUTTON_IDLE),
+                            BackgroundColor(BUTTON),
                             BorderColor::all(FRAME),
                         ))
                         .with_children(|button| {
                             button.spawn((
                                 KeyValue(action),
-                                fonts.heading(settings.keys.label(action), 15.0, ACCENT),
+                                fonts.heading(settings.keys.label(action), BODY, ACCENT),
                             ));
                         })
                         .observe(start_rebinding);
@@ -995,12 +1000,12 @@ fn spawn_slot_row(
                 ..default()
             })
             .with_children(|info| {
-                info.spawn(fonts.heading(slot_label(slot), 17.0, TEXT_MAIN));
+                info.spawn(fonts.heading(slot_label(slot), LABEL, TEXT_MAIN));
                 let (detail, color) = match &summary {
                     Some(summary) => (summary.clone(), TEXT_DIM),
                     None => (tr("empty").to_string(), FRAME_BRIGHT),
                 };
-                info.spawn(fonts.text(detail, 14.0, color));
+                info.spawn(fonts.text(detail, BODY, color));
             });
             let save = spawn_button(row, fonts, tr("Save"), 90.0);
             row.commands()
@@ -1051,7 +1056,7 @@ pub fn rebuild_menu_page(
                         &settings.keys.label(Action::PerformanceOverlay),
                     ],
                 ),
-                16.0,
+                BODY,
                 TEXT_DIM,
             ));
             content
@@ -1093,7 +1098,7 @@ pub fn rebuild_menu_page(
             for setting in GRAPHICS_SETTINGS {
                 spawn_setting_row(content, &fonts, &settings, setting);
             }
-            content.spawn(fonts.text(tr("Left click: next value, right click: previous."), 14.0, TEXT_DIM));
+            content.spawn(fonts.text(tr("Left click: next value, right click: previous."), BODY, TEXT_DIM));
         }
         MenuPage::Gameplay => {
             for setting in GAMEPLAY_SETTINGS {
@@ -1113,7 +1118,7 @@ pub fn rebuild_menu_page(
                 });
             content.spawn(fonts.text(
                 tr("Click an action, then press its new key. A key already in use swaps places. Esc cancels."),
-                14.0,
+                BODY,
                 TEXT_DIM,
             ));
             let reset = spawn_button(content, &fonts, tr("Reset to defaults"), 240.0);
@@ -1168,20 +1173,15 @@ pub fn refresh_menu(
     }
     for (tab, mut border, mut background, hovered) in &mut tabs {
         let active = tab.0 == menu.page;
-        *border = BorderColor::all(if active { ACCENT } else { FRAME });
-        background.0 = if hovered.get() || active {
-            BUTTON_HOVERED
-        } else {
-            BUTTON_IDLE
-        };
+        *border = BorderColor::all(button_edge(active));
+        background.0 = button_fill(active, hovered.get());
     }
     for (hovered, mut background, action) in &mut buttons {
         let primary = action.is_some_and(|action| action.0 == MenuAction::Resume);
-        background.set_if_neq(BackgroundColor(match (primary, hovered.get()) {
-            (true, true) => PRIMARY_HOVERED,
-            (true, false) => PRIMARY,
-            (false, true) => BUTTON_HOVERED,
-            (false, false) => BUTTON_IDLE,
+        background.set_if_neq(BackgroundColor(if primary {
+            primary_fill(hovered.get())
+        } else {
+            button_fill(false, hovered.get())
         }));
     }
 }

@@ -308,10 +308,10 @@ pub(super) fn spawn_quick_battle(
     asset_server: &AssetServer,
     menu: &MainMenu,
 ) {
-    panel.spawn(fonts.heading(tr("Quick battle"), 30.0, ACCENT));
+    panel.spawn(fonts.heading(tr("Quick battle"), HEADLINE, ACCENT));
     panel.spawn(fonts.text(
         tr("Pick a side, a difficulty and an age. One opponent on a standard map; the land, season, weather and corners are rolled every time."),
-        16.0,
+        BODY,
         TEXT_DIM,
     ));
     spawn_quick_choices(panel, fonts, asset_server, menu);
@@ -369,7 +369,7 @@ pub(super) fn spawn_quick_choices(
             )
         }),
     );
-    panel.spawn(fonts.heading(tr("Age"), 17.0, TEXT_MAIN));
+    panel.spawn(fonts.heading(tr("Age"), LABEL, TEXT_MAIN));
     spawn_age_choice(panel, fonts, asset_server, menu.quick_era);
 }
 
@@ -388,12 +388,12 @@ pub(super) fn spawn_generated_mission(
     menu: &MainMenu,
     preview: Option<Handle<Image>>,
 ) {
-    panel.spawn(fonts.heading(tr("Mission generator"), 30.0, ACCENT));
+    panel.spawn(fonts.heading(tr("Mission generator"), HEADLINE, ACCENT));
     spawn_quick_choices(panel, fonts, asset_server, menu);
     let level = menu.generated_mission();
     beside_preview(panel, preview, SMALL_PREVIEW, |column| {
-        column.spawn(fonts.heading(&level.name, 20.0, TEXT_MAIN));
-        column.spawn(fonts.text(&level.briefing, 15.0, TEXT_DIM));
+        column.spawn(fonts.heading(&level.name, TITLE, TEXT_MAIN));
+        column.spawn(fonts.text(&level.briefing, BODY, TEXT_DIM));
         spawn_level_facts(column, fonts, &level);
     });
     spawn_command_button(
@@ -418,10 +418,10 @@ pub(super) fn spawn_random_battle_details(
     menu: &MainMenu,
     preview: Option<Handle<Image>>,
 ) {
-    panel.spawn(fonts.heading(tr("Random battle"), 30.0, ACCENT));
+    panel.spawn(fonts.heading(tr("Random battle"), HEADLINE, ACCENT));
     panel.spawn(fonts.text(
         tr("Choose the opponents, map size and credits; the landscape, season, weather, corners, alliances and the forests, rocks and crystals are rolled. New map rolls them again."),
-        15.0,
+        BODY,
         TEXT_DIM,
     ));
     let rows = RandomField::ALL.map(|field| {
@@ -434,7 +434,7 @@ pub(super) fn spawn_random_battle_details(
     spawn_option_grid(panel, fonts, rows);
     let level = menu.random_level();
     beside_preview(panel, preview, SMALL_PREVIEW, |column| {
-        column.spawn(fonts.heading(&level.name, 20.0, TEXT_MAIN));
+        column.spawn(fonts.heading(&level.name, TITLE, TEXT_MAIN));
         spawn_level_facts(column, fonts, &level);
     });
     spawn_command_button(

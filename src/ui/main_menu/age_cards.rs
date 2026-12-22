@@ -38,7 +38,7 @@ pub(super) fn spawn_ages_to_fight_in(
                 BackgroundColor(HUB_IDLE),
             ))
             .with_children(|label| {
-                label.spawn(fonts.heading(tr("FIGHT IN ANY AGE"), 16.0, ACCENT));
+                label.spawn(fonts.heading(tr("FIGHT IN ANY AGE"), BODY, ACCENT));
             });
         corner
             .spawn(Node {
@@ -97,7 +97,7 @@ fn spawn_age_card(
             padding: UiRect::all(Val::Px(4.0)),
             ..button_node(Val::Px(AGE_CARD_WIDTH))
         },
-        BackgroundColor(BUTTON_IDLE),
+        BackgroundColor(BUTTON),
         BorderColor::all(if chosen { ACCENT } else { FRAME }),
     ))
     .with_children(|card| {
@@ -113,10 +113,10 @@ fn spawn_age_card(
                 ));
             }
             EraChoice::Random => {
-                card.spawn(fonts.heading("?", 40.0, color));
+                card.spawn(fonts.heading("?", DISPLAY, color));
             }
         }
-        card.spawn(fonts.heading(era_choice_label(era), 16.0, color));
+        card.spawn(fonts.heading(era_choice_label(era), BODY, color));
     })
     .observe(run_command);
 }

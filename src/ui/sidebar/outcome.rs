@@ -1,6 +1,11 @@
 use super::*;
 use crate::app::match_flow::MirroredBattle;
+use crate::ui::frost::FrostLooks;
 use crate::view::side_tint::SideColors;
+
+/// Under the game menu, which can still be opened.
+const ABOVE_THE_SIDEBAR: i32 = 5;
+const DEFEAT_COLOR: Color = Color::srgb(0.62, 0.80, 1.0);
 
 #[derive(Component)]
 pub struct OutcomeOverlay;
@@ -20,14 +25,14 @@ pub(super) fn spawn_outcome_overlay(commands: &mut Commands, fonts: &UiFonts) {
                 left: Val::Px(0.0),
                 top: Val::Px(0.0),
                 bottom: Val::Px(0.0),
-                right: Val::Px(SIDEBAR_WIDTH),
+                right: Val::Px(0.0),
                 flex_direction: FlexDirection::Column,
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 row_gap: Val::Px(14.0),
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.55)),
+            GlobalZIndex(ABOVE_THE_SIDEBAR),
             Visibility::Hidden,
         ))
         .with_children(|overlay| {
@@ -38,7 +43,7 @@ pub(super) fn spawn_outcome_overlay(commands: &mut Commands, fonts: &UiFonts) {
             ));
             overlay.spawn((
                 OutcomeSubtitle,
-                fonts.heading("", 22.0, TEXT_MAIN),
+                fonts.heading("", TITLE, TEXT_MAIN),
                 TextShadow::default(),
             ));
             overlay.spawn((
@@ -161,11 +166,11 @@ pub(super) fn spawn_outcome_button(
                 border: UiRect::all(Val::Px(1.0)),
                 ..default()
             },
-            BackgroundColor(if primary { PRIMARY_BUTTON } else { TILE }),
+            BackgroundColor(if primary { PRIMARY } else { BUTTON }),
             BorderColor::all(FRAME_BRIGHT),
         ))
         .with_children(|button| {
-            button.spawn(fonts.heading(action.label(), 18.0, TEXT_MAIN));
+            button.spawn(fonts.heading(action.label(), LABEL, TEXT_MAIN));
         })
         .observe(run_outcome_action);
 }
@@ -302,7 +307,7 @@ pub(super) fn spawn_outcome_table(
                         ..default()
                     })
                     .with_children(|cell| {
-                        cell.spawn(fonts.text(text, 18.0, color));
+                        cell.spawn(fonts.text(text, LABEL, color));
                     });
                 }
             });
@@ -310,7 +315,7 @@ pub(super) fn spawn_outcome_table(
     let minutes = match_secs as u32 / 60;
     let seconds = match_secs as u32 % 60;
     let time = format!("{minutes}:{seconds:02}");
-    table.spawn(fonts.heading(tr_fmt("MATCH TIME  {}", &[&time]), 18.0, ACCENT));
+    table.spawn(fonts.heading(tr_fmt("MATCH TIME  {}", &[&time]), LABEL, ACCENT));
     row(
         table,
         [
@@ -340,14 +345,15 @@ pub fn show_outcome(
     stats: Res<MatchStats>,
     economies: Res<Economies>,
     clock: Res<MatchClock>,
-    mut overlay: Query<&mut Visibility, With<OutcomeOverlay>>,
+    mut overlay: Query<(Entity, &mut Visibility), With<OutcomeOverlay>>,
     mut title: Query<(&mut Text, &mut TextColor), (With<OutcomeTitle>, Without<OutcomeSubtitle>)>,
     mut subtitle: Query<&mut Text, (With<OutcomeSubtitle>, Without<OutcomeTitle>)>,
     level: Res<ActiveLevel>,
-    (session, in_a_world, colors): (
+    (session, in_a_world, colors, frosts): (
         Option<Res<NetSession>>,
         Option<Res<MirroredBattle>>,
         Res<SideColors>,
+        Res<FrostLooks>,
     ),
     (run, library): (Option<Res<CampaignRun>>, Res<CampaignLibrary>),
     button_rows: Query<Entity, With<OutcomeButtons>>,
@@ -356,22 +362,19 @@ pub fn show_outcome(
     if !outcome.is_changed() {
         return;
     }
-    let enemy_side = if local.0 == Team::Azure {
-        Team::Crimson
-    } else {
-        Team::Azure
-    };
     let banner = match *outcome {
         GameOutcome::Ongoing => None,
-        _ if view.is_spectating() => Some((tr("THE BATTLE IS OVER"), local.0)),
-        GameOutcome::Victory => Some((tr("VICTORY"), local.0)),
-        GameOutcome::Defeat => Some((tr("DEFEAT"), enemy_side)),
+        _ if view.is_spectating() => Some((tr("THE BATTLE IS OVER"), TEXT_MAIN, &frosts.paused)),
+        GameOutcome::Victory => Some((tr("VICTORY"), ACCENT, &frosts.victory)),
+        GameOutcome::Defeat => Some((tr("DEFEAT"), DEFEAT_COLOR, &frosts.defeat)),
     };
-    if let Some((message, team)) = banner
+    if let Some((message, tint, frost)) = banner
         && let Ok((mut text, mut color)) = title.single_mut()
+        && let Ok((entity, _)) = overlay.single_mut()
     {
         text.0 = message.into();
-        color.0 = colors.ui_of(team);
+        color.0 = tint;
+        commands.entity(entity).insert(MaterialNode(frost.clone()));
     }
     if banner.is_some() {
         if let Ok(mut subtitle) = subtitle.single_mut() {
@@ -410,7 +413,7 @@ pub fn show_outcome(
             );
         });
     }
-    if let Ok(mut visibility) = overlay.single_mut() {
+    if let Ok((_, mut visibility)) = overlay.single_mut() {
         *visibility = if banner.is_some() {
             Visibility::Visible
         } else {

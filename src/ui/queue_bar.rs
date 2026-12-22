@@ -6,9 +6,8 @@ use crate::sim::player_commands::LocalTeam;
 use crate::sim::player_commands::{CommandIssuer, PlayerCommand};
 use crate::sim::production::{BuildItem, Lane, Production};
 use crate::ui::placement::Placement;
-use crate::ui::sidebar::{
-    ACCENT, FRAME, GOOD, PANEL, SIDEBAR_WIDTH, TEXT_DIM, UiFonts, icon_path, set_field, thin_shadow,
-};
+use crate::ui::sidebar::{SIDEBAR_WIDTH, UiFonts, icon_path, set_field, thin_shadow};
+use crate::ui::theme::{ACCENT, BODY, FINE, FRAME, GOOD, PANEL, TEXT_DIM};
 
 const SLOT_ICON_SIZE: f32 = 50.0;
 const PROGRESS_BAR_HEIGHT: f32 = 5.0;
@@ -85,7 +84,7 @@ pub fn spawn_queue_bar(commands: &mut Commands, fonts: &UiFonts) {
                     Visibility::Hidden,
                 ))
                 .with_children(|bar| {
-                    bar.spawn(fonts.heading(tr("QUEUE"), 15.0, TEXT_DIM));
+                    bar.spawn(fonts.heading(tr("QUEUE"), BODY, TEXT_DIM));
                 });
         });
 }
@@ -179,7 +178,7 @@ fn spawn_slot(
             });
             if matches!(slot, QueueSlot::AwaitingPlacement(_)) {
                 tile.spawn((
-                    fonts.heading(tr("READY"), 13.0, ACCENT),
+                    fonts.heading(tr("READY"), FINE, ACCENT),
                     thin_shadow(),
                     Node {
                         position_type: PositionType::Absolute,

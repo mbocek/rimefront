@@ -17,7 +17,8 @@ use crate::sim::eras::Era;
 use crate::sim::movement::FLIGHT_ALTITUDE;
 use crate::sim::neutral_sites::UnclaimedSite;
 use crate::sim::outcome::GameOutcome;
-use crate::ui::sidebar::{ACCENT, TEXT_MAIN, UiFonts, thin_shadow};
+use crate::ui::sidebar::{UiFonts, thin_shadow};
+use crate::ui::theme::{ACCENT, BODY, TEXT_MAIN, TITLE};
 use crate::view::animation::{ReplayMotion, animated_unit_model};
 use crate::view::assets::ModelLibrary;
 use crate::view::effects::{EffectAssets, ShotFlight, spawn_beam, spawn_blast};
@@ -661,13 +662,13 @@ pub fn spawn_replay_hud(
         .with_children(|hud| {
             hud.spawn((
                 ReplayHud,
-                fonts.heading("", 20.0, ACCENT),
+                fonts.heading("", TITLE, ACCENT),
                 thin_shadow(),
             ));
             hud.spawn((
                 fonts.text(
                     tr("Space pause  ·  + / - speed  ·  Left / Right 10 s  ·  click the bar below to jump  ·  Esc menu"),
-                    15.0,
+                    BODY,
                     TEXT_MAIN,
                 ),
                 thin_shadow(),

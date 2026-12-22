@@ -2,7 +2,8 @@ use bevy::prelude::*;
 
 use crate::app::match_flow::GameState;
 use crate::sim::notifications::LastAlert;
-use crate::ui::sidebar::{DANGER, PANEL, SIDEBAR_WIDTH, set_field};
+use crate::ui::sidebar::{SIDEBAR_WIDTH, set_field};
+use crate::ui::theme::{DANGER, PANEL};
 use crate::view::camera::RtsCamera;
 
 const ARROW_SIZE: f32 = 46.0;

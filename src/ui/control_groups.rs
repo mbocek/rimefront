@@ -5,7 +5,8 @@ use crate::sim::catalog::Team;
 use crate::sim::components::{Selected, Unit};
 use crate::sim::notifications::Notifications;
 use crate::sim::player_commands::LocalTeam;
-use crate::ui::sidebar::{ACCENT, FRAME, PANEL, TEXT_DIM, TEXT_MAIN, UiFonts, set_field};
+use crate::ui::sidebar::{UiFonts, set_field};
+use crate::ui::theme::{ACCENT, BODY, FRAME, PANEL, TEXT_DIM, TEXT_MAIN};
 use crate::view::camera::RtsCamera;
 
 const GROUP_COUNT: usize = 9;
@@ -183,7 +184,7 @@ pub fn spawn_group_bar(commands: &mut Commands, fonts: &UiFonts) {
                     BorderColor::all(FRAME),
                 ))
                 .with_children(|button| {
-                    button.spawn(fonts.heading("", 15.0, TEXT_MAIN));
+                    button.spawn(fonts.heading("", BODY, TEXT_MAIN));
                 })
                 .observe(click_group_button);
             }

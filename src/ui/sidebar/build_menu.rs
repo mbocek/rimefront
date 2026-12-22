@@ -1,8 +1,6 @@
 use super::*;
 use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 
-pub(super) const TILE: Color = Color::srgb(0.13, 0.15, 0.17);
-pub(super) const TILE_HOVERED: Color = Color::srgb(0.18, 0.21, 0.24);
 pub(super) const TILE_READY: Color = Color::srgb(0.12, 0.30, 0.16);
 /// What cannot be built yet keeps its shape, greyed, so the player learns what is to come.
 const LOCKED_ICON: Color = Color::srgba(0.55, 0.62, 0.70, 0.55);
@@ -88,11 +86,11 @@ pub(super) fn spawn_tabs(sidebar: &mut ChildSpawnerCommands, fonts: &UiFonts) {
                         border: UiRect::all(Val::Px(1.0)),
                         ..default()
                     },
-                    BackgroundColor(TILE),
+                    BackgroundColor(BUTTON),
                     BorderColor::all(FRAME),
                 ))
                 .with_children(|tab| {
-                    tab.spawn(fonts.heading(lane_title(lane), 15.0, TEXT_MAIN));
+                    tab.spawn(fonts.heading(lane_title(lane), BODY, TEXT_MAIN));
                 })
                 .observe(select_tab);
             }
@@ -211,7 +209,7 @@ pub(super) fn spawn_build_tile(
             border: UiRect::all(Val::Px(1.0)),
             ..default()
         },
-        BackgroundColor(TILE),
+        BackgroundColor(BUTTON),
         BorderColor::all(FRAME),
     ))
     .with_children(|tile| {
@@ -242,12 +240,12 @@ pub(super) fn spawn_build_tile(
         ));
         tile.spawn((
             TileName(item),
-            fonts.heading(item.name(Era::default()), 12.0, TEXT_MAIN),
+            fonts.heading(item.name(Era::default()), FINE, TEXT_MAIN),
             TextLayout::justify(Justify::Center),
         ));
         tile.spawn((
             TilePrice(item),
-            fonts.heading(format!("${}", item.cost()), 12.0, ACCENT),
+            fonts.heading(format!("${}", item.cost()), FINE, ACCENT),
             TextLayout::justify(Justify::Center),
             Node {
                 margin: UiRect::top(Val::Auto),
@@ -268,7 +266,7 @@ pub(super) fn spawn_build_tile(
         ));
         tile.spawn((
             TileBadge(item),
-            fonts.heading("", 12.0, GOOD),
+            fonts.heading("", FINE, GOOD),
             Node {
                 position_type: PositionType::Absolute,
                 top: Val::Px(2.0),
@@ -355,12 +353,12 @@ pub(super) fn spawn_build_tooltip(commands: &mut Commands, fonts: &UiFonts) {
         .with_children(|tooltip| {
             tooltip.spawn((
                 BuildTooltipTitle,
-                fonts.heading("", 18.0, ACCENT),
+                fonts.heading("", LABEL, ACCENT),
                 Pickable::IGNORE,
             ));
             tooltip.spawn((
                 BuildTooltipBody,
-                fonts.text("", 15.0, TEXT_MAIN),
+                fonts.text("", BODY, TEXT_MAIN),
                 Pickable::IGNORE,
             ));
         });
@@ -587,8 +585,8 @@ pub fn refresh_build_tiles(
         let ready = matches!(state_of(tile.0), TileState::Ready);
         background.set_if_neq(BackgroundColor(match (ready, hovered) {
             (true, _) => TILE_READY,
-            (false, true) => TILE_HOVERED,
-            (false, false) => TILE,
+            (false, true) => BUTTON_HOVERED,
+            (false, false) => BUTTON,
         }));
         border.set_if_neq(BorderColor::all(if ready {
             GOOD.mix(&TEXT_MAIN, pulse * 0.5)
@@ -671,19 +669,11 @@ pub fn refresh_build_tiles(
             .into_iter()
             .any(|item| matches!(state_of(item), TileState::Ready));
         let selected = tab.0 == active.0;
-        background.0 = if selected {
-            PANEL_RAISED
-        } else if hovered.get() {
-            TILE_HOVERED
-        } else {
-            TILE
-        };
+        background.0 = button_fill(selected, hovered.get());
         *border = BorderColor::all(if has_ready {
             GOOD.mix(&TEXT_MAIN, pulse * 0.5)
-        } else if selected {
-            ACCENT
         } else {
-            FRAME
+            button_edge(selected)
         });
     }
 }

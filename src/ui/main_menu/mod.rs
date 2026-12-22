@@ -11,6 +11,7 @@ use crate::sim::outcome::GameOutcome;
 use crate::ui::map_editor::open_map_editor;
 use crate::ui::map_preview::map_preview;
 use crate::ui::menu::{MenuPlace, MenuState, close_settings, open_settings, spawn_menu};
+use crate::ui::theme::*;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -34,9 +35,7 @@ use crate::net::world_client::{OwnWorld, WorldClient};
 use crate::sim::catalog::{Alliance, Faction};
 use crate::sim::catalog::{SideColor, Team};
 use crate::sim::eras::Era;
-use crate::ui::sidebar::{
-    ACCENT, FRAME, FRAME_BRIGHT, GOOD, PANEL, TEXT_DIM, TEXT_MAIN, UiFonts, set_field,
-};
+use crate::ui::sidebar::{UiFonts, set_field};
 use crate::world::map::MapSize;
 use crate::world::season::Season;
 use crate::world::terrain::Landscape;
@@ -73,15 +72,10 @@ const SMALL_PREVIEW: f32 = 170.0;
 const BODY_GAP: f32 = 14.0;
 const EDITOR_FIELD_WIDTH: f32 = 440.0;
 const EDITOR_VALUE_WIDTH: f32 = 230.0;
-const BUTTON_IDLE: Color = Color::srgb(0.13, 0.15, 0.17);
-const BUTTON_HOVERED: Color = Color::srgb(0.19, 0.22, 0.25);
-const BUTTON_SELECTED: Color = Color::srgb(0.17, 0.24, 0.32);
 const BACKDROP: Color = Color::srgb(0.035, 0.045, 0.055);
 /// The veil over the scene is dense on the left, where the text is.
 const VEIL_LEFT: f32 = 0.94;
 const VEIL_RIGHT: f32 = 0.12;
-const PRIMARY_IDLE: Color = Color::srgb(0.62, 0.45, 0.10);
-const PRIMARY_HOVERED: Color = Color::srgb(0.76, 0.56, 0.14);
 const MAP_VARIANTS: u64 = 5;
 const HUB_WIDTH: f32 = 520.0;
 const HUB_GAP: f32 = 8.0;
@@ -381,14 +375,14 @@ fn spawn_title_bar(root: &mut ChildSpawnerCommands, fonts: &UiFonts, settings: &
             ..default()
         })
         .with_children(|title| {
-            title.spawn(fonts.heading("RIMEFRONT", 46.0, ACCENT));
+            title.spawn(fonts.heading("RIMEFRONT", DISPLAY, ACCENT));
             title.spawn(fonts.text(
                 format!(
                     "{}  ·  v{}",
                     tr("Real-time strategy"),
                     env!("CARGO_PKG_VERSION")
                 ),
-                15.0,
+                BODY,
                 TEXT_SOFT,
             ));
         });
@@ -407,11 +401,11 @@ fn spawn_title_bar(root: &mut ChildSpawnerCommands, fonts: &UiFonts, settings: &
                         display: Display::None,
                         ..button_node(Val::Auto)
                     },
-                    BackgroundColor(BUTTON_IDLE),
+                    BackgroundColor(BUTTON),
                     BorderColor::all(GOOD),
                 ))
                 .with_children(|button| {
-                    button.spawn(fonts.heading("", 16.0, GOOD));
+                    button.spawn(fonts.heading("", BODY, GOOD));
                 })
                 .observe(run_command);
             let language = format!("{}: {}", tr("Language"), settings.language.native_name());
@@ -489,12 +483,12 @@ fn spawn_hub_entries(
                     align_items: AlignItems::FlexStart,
                     ..hub_entry_node()
                 },
-                BackgroundColor(PRIMARY_IDLE),
+                BackgroundColor(PRIMARY),
                 BorderColor::all(ACCENT),
             ))
             .with_children(|button| {
-                button.spawn(fonts.heading(title, 20.0, TEXT_MAIN));
-                button.spawn(fonts.text(summary, 14.0, TEXT_MAIN));
+                button.spawn(fonts.heading(title, TITLE, TEXT_MAIN));
+                button.spawn(fonts.text(summary, BODY, TEXT_MAIN));
             })
             .observe(run_command);
         }
@@ -559,8 +553,8 @@ fn spawn_hub_entry<'a>(
                 ..default()
             })
             .with_children(|words| {
-                words.spawn(fonts.heading(title, 24.0, TEXT_MAIN));
-                words.spawn(fonts.text(blurb, 15.0, TEXT_SOFT));
+                words.spawn(fonts.heading(title, TITLE, TEXT_MAIN));
+                words.spawn(fonts.text(blurb, BODY, TEXT_SOFT));
             });
     });
     entry
@@ -696,7 +690,7 @@ fn spawn_section_column(body: &mut ChildSpawnerCommands, fonts: &UiFonts, group:
     })
     .with_children(|column| {
         spawn_command_button(column, fonts, tr("< Back"), MenuCommand::BackToHub);
-        column.spawn(fonts.heading(group.title(), 24.0, ACCENT));
+        column.spawn(fonts.heading(group.title(), TITLE, ACCENT));
         let sections = group.sections();
         for &section in sections.iter().filter(|_| sections.len() > 1) {
             column
@@ -707,11 +701,11 @@ fn spawn_section_column(body: &mut ChildSpawnerCommands, fonts: &UiFonts, group:
                         min_height: Val::Px(46.0),
                         ..button_node(Val::Percent(100.0))
                     },
-                    BackgroundColor(BUTTON_IDLE),
+                    BackgroundColor(BUTTON),
                     BorderColor::all(FRAME),
                 ))
                 .with_children(|button| {
-                    button.spawn(fonts.heading(section.label(), 19.0, TEXT_MAIN));
+                    button.spawn(fonts.heading(section.label(), LABEL, TEXT_MAIN));
                 })
                 .observe(open_section);
         }
@@ -752,7 +746,7 @@ fn rebuild_level_list(commands: &mut Commands, list: Entity, fonts: &UiFonts, me
                 if !any {
                     list.spawn(fonts.text(
                         tr("No custom levels yet - make one in the battle editor."),
-                        15.0,
+                        BODY,
                         TEXT_DIM,
                     ));
                 }
@@ -767,7 +761,7 @@ fn rebuild_level_list(commands: &mut Commands, list: Entity, fonts: &UiFonts, me
                     spawn_list_button(list, fonts, &label, Selection::Replay(index));
                 }
                 if menu.replays.is_empty() {
-                    list.spawn(fonts.text(tr("Every battle is recorded here."), 15.0, TEXT_DIM));
+                    list.spawn(fonts.text(tr("Every battle is recorded here."), BODY, TEXT_DIM));
                 }
             }
             MenuSection::Quick
@@ -855,7 +849,7 @@ fn spawn_level_facts(column: &mut ChildSpawnerCommands, fonts: &UiFonts, level: 
             })
             .with_children(|row| {
                 row.spawn((
-                    fonts.heading(label, 14.0, TEXT_DIM),
+                    fonts.heading(label, BODY, TEXT_DIM),
                     Node {
                         width: Val::Px(FACT_LABEL_WIDTH),
                         flex_shrink: 0.0,
@@ -863,7 +857,7 @@ fn spawn_level_facts(column: &mut ChildSpawnerCommands, fonts: &UiFonts, level: 
                     },
                 ));
                 row.spawn((
-                    fonts.text(value, 16.0, color),
+                    fonts.text(value, BODY, color),
                     Node {
                         flex_shrink: 1.0,
                         ..default()
@@ -1074,9 +1068,9 @@ fn rebuild_details(
             }
             Selection::Level(index) => {
                 let level = &menu.entries[index].level;
-                panel.spawn(fonts.heading(tr_owned(&level.name), 30.0, ACCENT));
+                panel.spawn(fonts.heading(tr_owned(&level.name), HEADLINE, ACCENT));
                 beside_preview(panel, preview, LARGE_PREVIEW, |column| {
-                    column.spawn(fonts.text(tr_owned(&level.briefing), 17.0, TEXT_MAIN));
+                    column.spawn(fonts.text(tr_owned(&level.briefing), LABEL, TEXT_MAIN));
                     column.spawn(Node {
                         height: Val::Px(4.0),
                         ..default()
@@ -1097,17 +1091,17 @@ fn rebuild_details(
             }
             Selection::Replay(index) => {
                 let replay = &menu.replays[index];
-                panel.spawn(fonts.heading(tr_owned(&replay.title), 30.0, ACCENT));
+                panel.spawn(fonts.heading(tr_owned(&replay.title), HEADLINE, ACCENT));
                 panel.spawn(fonts.text(
                     format!("{}  ·  {}", tr_owned(&replay.outcome), minutes(replay.recorded_secs)),
-                    17.0,
+                    LABEL,
                     TEXT_MAIN,
                 ));
                 panel.spawn(fonts.text(
                     tr(
                         "Watch the whole battle again without the fog of war. Space pauses, + and - change the speed, Esc returns here.",
                     ),
-                    15.0,
+                    BODY,
                     TEXT_DIM,
                 ));
                 spawn_command_button(panel, fonts, tr("WATCH REPLAY"), MenuCommand::WatchReplay);
@@ -1120,27 +1114,27 @@ fn rebuild_details(
             Selection::Quick => spawn_quick_battle(panel, fonts, asset_server, menu),
             Selection::Generated => spawn_generated_mission(panel, fonts, asset_server, menu, preview),
             Selection::Nothing(section) => {
-                panel.spawn(fonts.heading(section.label(), 30.0, ACCENT));
+                panel.spawn(fonts.heading(section.label(), HEADLINE, ACCENT));
                 let hint = match section {
                     MenuSection::Custom => tr(
                         "Levels saved from the battle editor or the map editor appear here. Open the battle editor, set up a battle and save it, or edit its map.",
                     ),
                     _ => tr("Finish or leave a battle and its replay appears here."),
                 };
-                panel.spawn(fonts.text(hint, 16.0, TEXT_DIM));
+                panel.spawn(fonts.text(hint, BODY, TEXT_DIM));
             }
             Selection::Editor => {
-                panel.spawn(fonts.heading(tr("Battle editor"), 30.0, ACCENT));
+                panel.spawn(fonts.heading(tr("Battle editor"), HEADLINE, ACCENT));
                 panel.spawn(fonts.text(
                     tr("Left click: next value, right click: previous."),
-                    15.0,
+                    BODY,
                     TEXT_DIM,
                 ));
                 spawn_editor_fields(panel, fonts, &menu.options, &EDITOR_FIELDS);
                 beside_preview(panel, preview, SMALL_PREVIEW, |column| {
                     column.spawn(fonts.text(
                         menu.options.to_level().objective.describe(),
-                        16.0,
+                        BODY,
                         TEXT_DIM,
                     ));
                 });
@@ -1157,7 +1151,7 @@ fn rebuild_details(
         });
     if let Some(message) = &menu.message {
         commands.entity(panel).with_children(|panel| {
-            panel.spawn(fonts.text(message.clone(), 15.0, GOOD));
+            panel.spawn(fonts.text(message.clone(), BODY, GOOD));
         });
     }
 }
@@ -1300,7 +1294,7 @@ pub fn refresh_main_menu(
     for (entry, hovered, mut background, mut border) in &mut hub_entries {
         background.set_if_neq(BackgroundColor(match (entry.highlighted, hovered.get()) {
             (true, true) => PRIMARY_HOVERED,
-            (true, false) => PRIMARY_IDLE,
+            (true, false) => PRIMARY,
             (false, true) => HUB_HOVERED,
             (false, false) => HUB_IDLE,
         }));
@@ -1314,24 +1308,16 @@ pub fn refresh_main_menu(
     let open = menu.section();
     for (section, hovered, mut background, mut border) in &mut sections {
         let selected = section.0 == open;
-        background.set_if_neq(BackgroundColor(if selected {
-            BUTTON_SELECTED
-        } else if hovered.get() {
-            BUTTON_HOVERED
-        } else {
-            BUTTON_IDLE
-        }));
-        border.set_if_neq(BorderColor::all(if selected { ACCENT } else { FRAME }));
+        background.set_if_neq(BackgroundColor(button_fill(selected, hovered.get())));
+        border.set_if_neq(BorderColor::all(button_edge(selected)));
     }
     for (hovered, mut background, list_button, command) in &mut buttons {
         let selected = list_button.is_some_and(|button| button.0 == menu.selection);
         let primary = command.is_some_and(|command| command.is_primary());
-        background.set_if_neq(BackgroundColor(match (selected, primary, hovered.get()) {
-            (true, ..) => BUTTON_SELECTED,
-            (false, true, true) => PRIMARY_HOVERED,
-            (false, true, false) => PRIMARY_IDLE,
-            (false, false, true) => BUTTON_HOVERED,
-            (false, false, false) => BUTTON_IDLE,
+        background.set_if_neq(BackgroundColor(if primary && !selected {
+            primary_fill(hovered.get())
+        } else {
+            button_fill(selected, hovered.get())
         }));
     }
 }

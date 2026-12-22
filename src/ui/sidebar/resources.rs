@@ -37,7 +37,7 @@ pub(super) fn spawn_power(sidebar: &mut ChildSpawnerCommands, fonts: &UiFonts) {
         .with_children(|row| {
             row.spawn((
                 PowerText,
-                fonts.text(tr_fmt("POWER {} used of {}", &[&0, &0]), 14.0, TEXT_MAIN),
+                fonts.text(tr_fmt("POWER {} used of {}", &[&0, &0]), BODY, TEXT_MAIN),
             ));
             row.spawn((
                 Node {

@@ -36,7 +36,8 @@ fn texture_extent() -> Extent3d {
     }
 }
 const UNEXPLORED_SHADE: u8 = 0;
-/// Explored ground stays readable but clearly darker than what units can currently see.
+/// Explored ground stays readable but clearly darker than what units can currently see. EXPLORED in
+/// terrain.wesl and water.wesl is the same.
 const EXPLORED_SHADE: u8 = 184;
 const VISIBLE_SHADE: u8 = 255;
 

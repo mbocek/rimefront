@@ -9,7 +9,7 @@ pub struct ControlsHint;
 pub(super) fn spawn_controls_help(commands: &mut Commands, fonts: &UiFonts) {
     commands.spawn((
         ControlsHint,
-        fonts.text("", 15.0, TEXT_MAIN),
+        fonts.text("", BODY, TEXT_MAIN),
         thin_shadow(),
         Pickable::IGNORE,
         Node {
@@ -201,7 +201,7 @@ pub fn fill_controls_help(
         }
         commands.entity(panel).despawn_related::<Children>();
         commands.entity(panel).with_children(|panel| {
-            panel.spawn(fonts.heading(tr("CONTROLS"), 18.0, ACCENT));
+            panel.spawn(fonts.heading(tr("CONTROLS"), LABEL, ACCENT));
             for (action, keys) in controls_overview(&settings.keys) {
                 panel
                     .spawn(Node {
@@ -210,13 +210,13 @@ pub fn fill_controls_help(
                     })
                     .with_children(|row| {
                         row.spawn((
-                            fonts.heading(action, 15.0, TEXT_MAIN),
+                            fonts.heading(action, BODY, TEXT_MAIN),
                             Node {
                                 width: Val::Px(110.0),
                                 ..default()
                             },
                         ));
-                        row.spawn(fonts.text(keys, 15.0, TEXT_DIM));
+                        row.spawn(fonts.text(keys, BODY, TEXT_DIM));
                     });
             }
         });

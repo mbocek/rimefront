@@ -28,9 +28,9 @@ pub(super) fn spawn_command_button_sized(
     width: Val,
 ) {
     let (height, size, background) = if command.is_primary() {
-        (44.0, 20.0, PRIMARY_IDLE)
+        (44.0, TITLE, PRIMARY)
     } else {
-        (32.0, 17.0, BUTTON_IDLE)
+        (32.0, LABEL, BUTTON)
     };
     parent
         .spawn((
@@ -95,13 +95,13 @@ pub(super) fn spawn_list_button_with_badge(
                 justify_content: JustifyContent::SpaceBetween,
                 ..button_node(Val::Percent(100.0))
             },
-            BackgroundColor(BUTTON_IDLE),
+            BackgroundColor(BUTTON),
             BorderColor::all(FRAME),
         ))
         .with_children(|button| {
-            button.spawn(fonts.heading(label, 17.0, TEXT_MAIN));
+            button.spawn(fonts.heading(label, LABEL, TEXT_MAIN));
             if let Some((badge, color)) = badge {
-                button.spawn(fonts.heading(badge, 13.0, color));
+                button.spawn(fonts.heading(badge, FINE, color));
             }
         })
         .observe(select_entry);
@@ -129,7 +129,7 @@ pub(super) fn spawn_option_grid<M: Component>(
                     ..default()
                 })
                 .with_children(|row| {
-                    row.spawn(fonts.text(label, 17.0, TEXT_MAIN));
+                    row.spawn(fonts.text(label, LABEL, TEXT_MAIN));
                     row.spawn((
                         marker,
                         Hovered::default(),
@@ -137,12 +137,12 @@ pub(super) fn spawn_option_grid<M: Component>(
                             justify_content: JustifyContent::SpaceBetween,
                             ..button_node(Val::Px(EDITOR_VALUE_WIDTH))
                         },
-                        BackgroundColor(BUTTON_IDLE),
+                        BackgroundColor(BUTTON),
                         BorderColor::all(FRAME),
                     ))
                     .with_children(|button| {
-                        button.spawn(fonts.heading(value, 16.0, ACCENT));
-                        button.spawn(fonts.heading("›", 18.0, TEXT_DIM));
+                        button.spawn(fonts.heading(value, BODY, ACCENT));
+                        button.spawn(fonts.heading("›", LABEL, TEXT_DIM));
                     })
                     .observe(change_option);
                 });
@@ -157,7 +157,7 @@ pub(super) fn spawn_choice_row(
     label: &str,
     choices: impl Iterator<Item = (String, MenuCommand, bool)>,
 ) {
-    panel.spawn(fonts.heading(label, 17.0, TEXT_MAIN));
+    panel.spawn(fonts.heading(label, LABEL, TEXT_MAIN));
     panel
         .spawn(Node {
             column_gap: Val::Px(8.0),
@@ -175,13 +175,13 @@ pub(super) fn spawn_choice_row(
                         justify_content: JustifyContent::Center,
                         ..button_node(Val::Auto)
                     },
-                    BackgroundColor(BUTTON_IDLE),
+                    BackgroundColor(BUTTON),
                     BorderColor::all(if chosen { ACCENT } else { FRAME }),
                 ))
                 .with_children(|button| {
                     button.spawn(fonts.heading(
                         text,
-                        17.0,
+                        LABEL,
                         if chosen { ACCENT } else { TEXT_MAIN },
                     ));
                 })
@@ -204,14 +204,14 @@ pub(super) fn spawn_text_field(
             ..default()
         })
         .with_children(|row| {
-            row.spawn(fonts.text(label, 18.0, TEXT_MAIN));
+            row.spawn(fonts.text(label, LABEL, TEXT_MAIN));
             row.spawn((
                 button_node(Val::Px(260.0)),
-                BackgroundColor(BUTTON_IDLE),
+                BackgroundColor(BUTTON),
                 BorderColor::all(ACCENT),
             ))
             .with_children(|field| {
-                field.spawn((marker, fonts.heading(value, 16.0, ACCENT)));
+                field.spawn((marker, fonts.heading(value, BODY, ACCENT)));
             });
         });
 }

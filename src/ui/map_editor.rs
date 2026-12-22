@@ -19,7 +19,10 @@ use crate::missions::level_editing::{
 use crate::missions::level_events::{EventAction, Trigger};
 use crate::missions::levels::{ActiveLevel, LevelDefinition, save_custom_level};
 use crate::sim::catalog::{BuildingKind, Team};
-use crate::ui::sidebar::{ACCENT, FRAME, GOOD, PANEL, SIDEBAR_WIDTH, TEXT_DIM, TEXT_MAIN, UiFonts};
+use crate::ui::sidebar::{SIDEBAR_WIDTH, UiFonts};
+use crate::ui::theme::{
+    ACCENT, BODY, FRAME, GOOD, PANEL, TEXT_DIM, TEXT_MAIN, TITLE, button_edge, button_fill,
+};
 use crate::view::camera::Cursor;
 use crate::view::terrain_chunks::{GroundPlan, TerrainChunk, resoil_terrain_chunks};
 use crate::world::map::{
@@ -34,8 +37,6 @@ const BRUSH_KEYS: [KeyCode; 4] = [
     KeyCode::Digit3,
     KeyCode::Digit4,
 ];
-const BUTTON_IDLE: Color = Color::srgb(0.11, 0.13, 0.15);
-const BUTTON_ACTIVE: Color = Color::srgb(0.17, 0.24, 0.32);
 
 /// The open map editor: the level being repainted, where it is saved and how the brush is set.
 #[derive(Resource)]
@@ -158,7 +159,7 @@ pub fn rebuild_map_editor_panel(
             BorderColor::all(FRAME),
         ))
         .with_children(|panel| {
-            panel.spawn(fonts.heading(tr("MAP EDITOR"), 24.0, ACCENT));
+            panel.spawn(fonts.heading(tr("MAP EDITOR"), TITLE, ACCENT));
             row(panel, |row| {
                 for (page, label) in [
                     (EditorPage::Paint, tr("PAINT")),
@@ -183,13 +184,13 @@ pub fn rebuild_map_editor_panel(
             spawn_button(panel, &fonts, tr("SAVE"), EditorButton::Save, false);
             spawn_button(panel, &fonts, tr("BACK TO MENU"), EditorButton::Exit, false);
             if let Some(message) = &editor.message {
-                panel.spawn(fonts.text(message.clone(), 14.0, GOOD));
+                panel.spawn(fonts.text(message.clone(), BODY, GOOD));
             }
         });
 }
 
 fn spawn_paint_page(panel: &mut ChildSpawnerCommands, fonts: &UiFonts, editor: &MapEditor) {
-    panel.spawn(fonts.heading(tr("BRUSH"), 15.0, TEXT_DIM));
+    panel.spawn(fonts.heading(tr("BRUSH"), BODY, TEXT_DIM));
     for (index, brush) in Brush::ALL.into_iter().enumerate() {
         let label = format!("{}  {}", index + 1, tr(brush.name()));
         spawn_button(
@@ -200,7 +201,7 @@ fn spawn_paint_page(panel: &mut ChildSpawnerCommands, fonts: &UiFonts, editor: &
             editor.brush == brush,
         );
     }
-    panel.spawn(fonts.heading(tr("SIZE"), 15.0, TEXT_DIM));
+    panel.spawn(fonts.heading(tr("SIZE"), BODY, TEXT_DIM));
     row(panel, |row| {
         for radius in BRUSH_SIZES {
             let label = (2 * radius + 1).to_string();
@@ -221,7 +222,7 @@ fn spawn_paint_page(panel: &mut ChildSpawnerCommands, fonts: &UiFonts, editor: &
     spawn_button(panel, fonts, mirror, EditorButton::Mirror, editor.mirror);
     panel.spawn(fonts.text(
         tr("Left button paints, right button clears. Bases stay open. Mirroring keeps both halves of the map equally fair."),
-        14.0,
+        BODY,
         TEXT_DIM,
     ));
 }
@@ -236,7 +237,7 @@ fn spawn_level_page(
         (LevelText::Name, tr("Name"), &level.name),
         (LevelText::Briefing, tr("Briefing"), &level.briefing),
     ] {
-        panel.spawn(fonts.heading(label, 15.0, TEXT_DIM));
+        panel.spawn(fonts.heading(label, BODY, TEXT_DIM));
         let cursor = if typing == Some(target) { "_" } else { "" };
         spawn_button(
             panel,
@@ -246,7 +247,7 @@ fn spawn_level_page(
             typing == Some(target),
         );
     }
-    panel.spawn(fonts.heading(tr("Objective"), 15.0, TEXT_DIM));
+    panel.spawn(fonts.heading(tr("Objective"), BODY, TEXT_DIM));
     spawn_button(
         panel,
         fonts,
@@ -254,7 +255,7 @@ fn spawn_level_page(
         EditorButton::Objective,
         false,
     );
-    panel.spawn(fonts.heading(tr("SIDES"), 15.0, TEXT_DIM));
+    panel.spawn(fonts.heading(tr("SIDES"), BODY, TEXT_DIM));
     let faction = tr_owned(&Team::Azure.name_in(level.player_faction));
     let faction_label = tr_fmt("Your faction: {}", &[&faction]);
     spawn_button(panel, fonts, &faction_label, EditorButton::Faction, false);
@@ -266,7 +267,7 @@ fn spawn_level_page(
     );
     for (side, (name, site, difficulty)) in sides.enumerate() {
         row(panel, |row| {
-            row.spawn(fonts.text(name, 15.0, Team::ALL[side].ui_color()));
+            row.spawn(fonts.text(name, BODY, Team::ALL[side].ui_color()));
             spawn_button(row, fonts, site.name(), EditorButton::MoveSide(side), false);
             if let Some((enemy, difficulty)) = difficulty {
                 let label = tr_owned(&format!("{difficulty:?}"));
@@ -323,7 +324,7 @@ fn spawn_events_page(
         } else {
             tr_fmt("Event {} of {}", &[&(index + 1), &count])
         };
-        row.spawn(fonts.heading(shown, 15.0, TEXT_MAIN));
+        row.spawn(fonts.heading(shown, BODY, TEXT_MAIN));
         spawn_button(row, fonts, ">", EditorButton::StepEvent(1), false);
     });
     row(panel, |row| {
@@ -337,17 +338,17 @@ fn spawn_events_page(
     let Some(event) = level.events.get(index) else {
         panel.spawn(fonts.text(
             tr("An event happens once during the mission: after some minutes, or when a side is down to a few structures or units. It can show a message and send reinforcements or credits."),
-            14.0,
+            BODY,
             TEXT_DIM,
         ));
         return;
     };
-    panel.spawn(fonts.heading(tr("WHEN"), 15.0, TEXT_DIM));
+    panel.spawn(fonts.heading(tr("WHEN"), BODY, TEXT_DIM));
     let (trigger, number) = trigger_label(level, event.when);
     spawn_button(panel, fonts, &trigger, EditorButton::EventTrigger, false);
     row(panel, |row| {
         spawn_button(row, fonts, "-", EditorButton::EventTriggerNumber(-1), false);
-        row.spawn(fonts.heading(number, 15.0, TEXT_MAIN));
+        row.spawn(fonts.heading(number, BODY, TEXT_MAIN));
         spawn_button(row, fonts, "+", EditorButton::EventTriggerNumber(1), false);
         if !matches!(event.when, Trigger::AfterMinutes { .. }) {
             spawn_button(
@@ -359,7 +360,7 @@ fn spawn_events_page(
             );
         }
     });
-    panel.spawn(fonts.heading(tr("MESSAGE"), 15.0, TEXT_DIM));
+    panel.spawn(fonts.heading(tr("MESSAGE"), BODY, TEXT_DIM));
     let target = LevelText::EventMessage(index);
     let typing = editor.typing == Some(target);
     let written = message(event).unwrap_or_default();
@@ -369,7 +370,7 @@ fn spawn_events_page(
         (false, false) => written.to_string(),
     };
     spawn_button(panel, fonts, &shown, EditorButton::Type(target), typing);
-    panel.spawn(fonts.heading(tr("THEN"), 15.0, TEXT_DIM));
+    panel.spawn(fonts.heading(tr("THEN"), BODY, TEXT_DIM));
     let action = main_action(event);
     let action_name = match action {
         Some(EventAction::Reinforcements { .. }) => tr("Reinforcements"),
@@ -409,7 +410,7 @@ fn spawn_events_page(
             );
             row(panel, |row| {
                 spawn_button(row, fonts, "-", EditorButton::EventCredits(-1), false);
-                row.spawn(fonts.heading(format!("${amount}"), 15.0, TEXT_MAIN));
+                row.spawn(fonts.heading(format!("${amount}"), BODY, TEXT_MAIN));
                 spawn_button(row, fonts, "+", EditorButton::EventCredits(1), false);
             });
         }
@@ -446,11 +447,11 @@ fn spawn_button(
                 border: UiRect::all(Val::Px(1.0)),
                 ..default()
             },
-            BackgroundColor(if active { BUTTON_ACTIVE } else { BUTTON_IDLE }),
-            BorderColor::all(if active { ACCENT } else { FRAME }),
+            BackgroundColor(button_fill(active, false)),
+            BorderColor::all(button_edge(active)),
         ))
         .with_children(|button| {
-            button.spawn(fonts.heading(label, 15.0, TEXT_MAIN));
+            button.spawn(fonts.heading(label, BODY, TEXT_MAIN));
         })
         .observe(press_editor_button);
 }

@@ -10,6 +10,7 @@ use crate::sim::player_commands::{CommandIssuer, PlayerCommand};
 use crate::sim::research::Upgrade;
 use crate::ui::key_bindings::{Action, KeyBindings};
 use crate::ui::structure_tools::spawn_tool_buttons;
+use crate::ui::theme::*;
 use crate::view::assets::building_model;
 use crate::view::local_view::LocalView;
 use crate::view::sky::{RAINING, WeatherCycle};
@@ -53,17 +54,6 @@ pub use resources::*;
 
 pub const SIDEBAR_WIDTH: f32 = 300.0;
 
-pub(crate) const PANEL: Color = Color::srgb(0.065, 0.075, 0.085);
-const PANEL_RAISED: Color = Color::srgb(0.10, 0.115, 0.13);
-pub(crate) const FRAME: Color = Color::srgb(0.22, 0.25, 0.28);
-pub(crate) const FRAME_BRIGHT: Color = Color::srgb(0.38, 0.43, 0.47);
-pub(crate) const TEXT_MAIN: Color = Color::srgb(0.90, 0.92, 0.93);
-pub(crate) const TEXT_DIM: Color = Color::srgb(0.52, 0.56, 0.60);
-pub(crate) const ACCENT: Color = Color::srgb(0.96, 0.74, 0.26);
-pub(crate) const GOOD: Color = Color::srgb(0.35, 0.86, 0.42);
-const WARNING: Color = Color::srgb(0.95, 0.78, 0.22);
-pub(crate) const DANGER: Color = Color::srgb(1.0, 0.33, 0.28);
-const PRIMARY_BUTTON: Color = Color::srgb(0.62, 0.45, 0.10);
 const MINIMAP_SIZE: f32 = 236.0;
 /// In a low window the minimap gives way to the build menu.
 const MINIMAP_SHARE_OF_HEIGHT: f32 = 22.0;
@@ -205,9 +195,9 @@ fn spawn_header(
         })
         .with_children(|header| {
             if playing {
-                header.spawn((CreditsText, fonts.heading("$ 0", 30.0, ACCENT)));
+                header.spawn((CreditsText, fonts.heading("$ 0", HEADLINE, ACCENT)));
             }
-            header.spawn(fonts.heading(title, 16.0, team.ui_color()));
+            header.spawn(fonts.heading(title, BODY, team.ui_color()));
             header
                 .spawn((
                     Node {
@@ -215,11 +205,11 @@ fn spawn_header(
                         border: UiRect::all(Val::Px(1.0)),
                         ..default()
                     },
-                    BackgroundColor(TILE),
+                    BackgroundColor(BUTTON),
                     BorderColor::all(FRAME_BRIGHT),
                 ))
                 .with_children(|button| {
-                    button.spawn(fonts.heading("MENU", 14.0, TEXT_MAIN));
+                    button.spawn(fonts.heading("MENU", BODY, TEXT_MAIN));
                 })
                 .observe(|_: On<PointerClick>, menu: ResMut<MenuState>| {
                     open_menu_from_button(menu)

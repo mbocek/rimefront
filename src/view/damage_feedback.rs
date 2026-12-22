@@ -9,6 +9,7 @@ use crate::sim::components::{BodyRadius, Health, Selected, Unit};
 use crate::sim::cues::BlastSize;
 use crate::sim::player_commands::LocalTeam;
 use crate::ui::sidebar::{UiFonts, thin_shadow};
+use crate::ui::theme::{BODY, TITLE};
 use crate::view::camera::RtsCamera;
 use crate::view::effects::{EffectAssets, spawn_blast};
 
@@ -18,8 +19,8 @@ const MERGE_WINDOW_SECS: f32 = 0.4;
 const NUMBER_RISE_METERS: f32 = 1.6;
 const NUMBER_HEIGHT_UNIT: f32 = 3.2;
 const NUMBER_HEIGHT_BUILDING: f32 = 7.6;
-const SMALL_HIT_FONT: f32 = 14.0;
-const HEAVY_HIT_FONT: f32 = 20.0;
+const SMALL_HIT_FONT: f32 = BODY;
+const HEAVY_HIT_FONT: f32 = TITLE;
 const HEAVY_HIT: f32 = 40.0;
 const PLAYER_LOSS_COLOR: Color = Color::srgb(1.0, 0.36, 0.30);
 const ENEMY_LOSS_COLOR: Color = Color::srgb(1.0, 0.86, 0.32);

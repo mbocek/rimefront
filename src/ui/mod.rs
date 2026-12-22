@@ -1,6 +1,7 @@
 pub mod alert_arrow;
 pub mod control_groups;
 pub mod field_tips;
+pub mod frost;
 pub mod key_bindings;
 pub mod main_menu;
 pub mod map_editor;
@@ -15,4 +16,5 @@ pub mod queue_bar;
 pub mod sidebar;
 pub mod structure_tools;
 pub mod support_tools;
+pub mod theme;
 pub mod tutorial;

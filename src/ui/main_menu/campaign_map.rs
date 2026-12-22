@@ -37,11 +37,11 @@ pub(super) fn spawn_operations_map(
                 ListButton(menu.campaign_page(index)),
                 Hovered::default(),
                 button_node(Val::Auto),
-                BackgroundColor(BUTTON_IDLE),
+                BackgroundColor(BUTTON),
                 BorderColor::all(if index == shown { ACCENT } else { FRAME }),
             ))
             .with_children(|tab| {
-                tab.spawn(fonts.heading(progress, 15.0, TEXT_MAIN));
+                tab.spawn(fonts.heading(progress, BODY, TEXT_MAIN));
             })
             .observe(select_entry);
         }
@@ -107,7 +107,7 @@ pub(super) fn spawn_operations_map(
                         border: UiRect::all(Val::Px(1.0)),
                         ..default()
                     },
-                    BackgroundColor(BUTTON_IDLE),
+                    BackgroundColor(BUTTON),
                     BorderColor::all(if mission == chosen {
                         ACCENT
                     } else if Some(mission) == next {
@@ -125,11 +125,11 @@ pub(super) fn spawn_operations_map(
                         ..default()
                     })
                     .with_children(|badge| {
-                        badge.spawn(fonts.heading(mark, 18.0, mark_color));
+                        badge.spawn(fonts.heading(mark, LABEL, mark_color));
                     });
-                    node.spawn(fonts.heading(short_mission_name(level), 15.0, label_color));
+                    node.spawn(fonts.heading(short_mission_name(level), BODY, label_color));
                     if won {
-                        node.spawn(fonts.heading(tr("WON"), 12.0, GOOD));
+                        node.spawn(fonts.heading(tr("WON"), FINE, GOOD));
                     }
                 })
                 .observe(select_entry);
@@ -166,12 +166,12 @@ pub(super) fn spawn_mission_briefing(
                 &chosen.missions.len(),
             ],
         ),
-        15.0,
+        BODY,
         TEXT_DIM,
     ));
-    panel.spawn(fonts.heading(tr_owned(&level.name), 30.0, ACCENT));
+    panel.spawn(fonts.heading(tr_owned(&level.name), HEADLINE, ACCENT));
     beside_preview(panel, preview, LARGE_PREVIEW, |column| {
-        column.spawn(fonts.text(tr_owned(&level.briefing), 17.0, TEXT_MAIN));
+        column.spawn(fonts.text(tr_owned(&level.briefing), LABEL, TEXT_MAIN));
         column.spawn(Node {
             height: Val::Px(4.0),
             ..default()
@@ -201,7 +201,7 @@ pub(super) fn spawn_mission_briefing(
                 "Locked: win {} first.",
                 &[&tr_owned(&chosen.missions[mission - 1].name)],
             ),
-            16.0,
+            BODY,
             TEXT_DIM,
         ));
     }

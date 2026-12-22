@@ -9,14 +9,14 @@ use crate::sim::cues::{Sound, SoundCue};
 use crate::sim::player_commands::{CommandIssuer, PlayerCommand};
 use crate::sim::support_powers::{SupportPower, SupportPowers, owned_kinds};
 use crate::ui::key_bindings::{Action, KeyBindings};
-use crate::ui::sidebar::{ACCENT, FRAME, TEXT_DIM, TEXT_MAIN, UiFonts};
+use crate::ui::sidebar::UiFonts;
 use crate::ui::structure_tools::StructureTool;
+use crate::ui::theme::{
+    ACCENT, BUTTON, FINE, FRAME, TEXT_DIM, TEXT_MAIN, button_edge, button_fill,
+};
 use crate::view::camera::Cursor;
 use crate::world::map::world_to_cell;
 
-const BUTTON_IDLE: Color = Color::srgb(0.13, 0.15, 0.17);
-const BUTTON_HOVERED: Color = Color::srgb(0.18, 0.21, 0.24);
-const BUTTON_AIMING: Color = Color::srgb(0.30, 0.24, 0.08);
 const AIMING_COLOR: Color = Color::srgb(1.0, 0.55, 0.2);
 /// The ring drawn round the pointer while aiming a power, in meters.
 const AIMING_RING: f32 = 7.0;
@@ -78,11 +78,11 @@ pub fn spawn_support_buttons(panel: &mut ChildSpawnerCommands, fonts: &UiFonts) 
                         border: UiRect::all(Val::Px(1.0)),
                         ..default()
                     },
-                    BackgroundColor(BUTTON_IDLE),
+                    BackgroundColor(BUTTON),
                     BorderColor::all(FRAME),
                 ))
                 .with_children(|button| {
-                    button.spawn((SupportLabel(power), fonts.heading("", 12.0, TEXT_MAIN)));
+                    button.spawn((SupportLabel(power), fonts.heading("", FINE, TEXT_MAIN)));
                 })
                 .observe(
                     move |_: On<PointerClick>,
@@ -179,12 +179,8 @@ pub fn refresh_support_buttons(
     let owned = owned_kinds(&buildings, local.0);
     for (button, hovered, mut background, mut border) in &mut buttons {
         let aimed = aiming.0 == Some(button.0);
-        background.set_if_neq(BackgroundColor(match (aimed, hovered.get()) {
-            (true, _) => BUTTON_AIMING,
-            (false, true) => BUTTON_HOVERED,
-            (false, false) => BUTTON_IDLE,
-        }));
-        border.set_if_neq(BorderColor::all(if aimed { ACCENT } else { FRAME }));
+        background.set_if_neq(BackgroundColor(button_fill(aimed, hovered.get())));
+        border.set_if_neq(BorderColor::all(button_edge(aimed)));
     }
     for (label_of, mut text, mut color) in &mut labels {
         let power = label_of.0;

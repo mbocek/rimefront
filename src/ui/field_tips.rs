@@ -7,7 +7,8 @@ use crate::sim::components::{Building, Selected, Unit};
 use crate::sim::cues::{Sound, SoundCue};
 use crate::sim::eras::UnitLine;
 use crate::ui::key_bindings::{Action, KeyBindings};
-use crate::ui::sidebar::{ACCENT, FRAME_BRIGHT, PANEL, TEXT_DIM, TEXT_MAIN, UiFonts};
+use crate::ui::sidebar::UiFonts;
+use crate::ui::theme::{ACCENT, BODY, FINE, FRAME_BRIGHT, PANEL, TEXT_DIM, TEXT_MAIN};
 use crate::view::local_view::LocalView;
 
 const PANEL_WIDTH: f32 = 380.0;
@@ -154,16 +155,16 @@ pub fn spawn_tip_panel(mut commands: Commands, fonts: Res<UiFonts>) {
                     ..default()
                 })
                 .with_children(|header| {
-                    header.spawn((TipTitle, fonts.heading("", 14.0, ACCENT)));
+                    header.spawn((TipTitle, fonts.heading("", BODY, ACCENT)));
                     header
-                        .spawn(fonts.text(tr("got it  ×"), 13.0, TEXT_DIM))
+                        .spawn(fonts.text(tr("got it  ×"), FINE, TEXT_DIM))
                         .observe(|_: On<PointerClick>, mut panels: Query<&mut TipPanel>| {
                             for mut panel in &mut panels {
                                 panel.shown_secs = SHOWN_FOR_SECS;
                             }
                         });
                 });
-            panel.spawn((TipText, fonts.text("", 16.0, TEXT_MAIN)));
+            panel.spawn((TipText, fonts.text("", BODY, TEXT_MAIN)));
         });
 }
 

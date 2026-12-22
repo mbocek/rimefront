@@ -126,10 +126,10 @@ pub(super) fn spawn_network_details(
     lobby: &NetLobby,
     options: &SkirmishOptions,
 ) {
-    panel.spawn(fonts.heading(tr("Network battle"), 30.0, ACCENT));
+    panel.spawn(fonts.heading(tr("Network battle"), HEADLINE, ACCENT));
     panel.spawn(fonts.text(
         tr("Two to four players on their own computers. The host leads the faction chosen in the battle editor's settings and can still change them; the others take the computer corners. Anyone who joins once every seat is taken watches the whole battle. The host starts when everyone is ready. Everyone needs the same version of the game, and the host's port 47300 must be reachable."),
-        15.0,
+        BODY,
         TEXT_DIM,
     ));
     if !lobby.is_busy() {
@@ -160,7 +160,7 @@ pub(super) fn spawn_network_details(
         );
         panel.spawn(fonts.text(
             tr("On a dedicated server, type ws://server/room/NAME above: the first to open the room picks the battle from the battle editor's settings, and everyone else joins the same address."),
-            14.0,
+            BODY,
             TEXT_DIM,
         ));
         spawn_command_row(
@@ -177,11 +177,11 @@ pub(super) fn spawn_network_details(
         );
         panel.spawn(fonts.text(
             tr("A persistent world grows as players arrive; each newcomer gets a base of their own and a computer neighbour. Type ws://server/world above to enter a server's world, or play one alone: it is kept for your next game, and a new one puts it aside."),
-            14.0,
+            BODY,
             TEXT_DIM,
         ));
     }
-    panel.spawn((NetworkStatusText, fonts.text("", 16.0, GOOD)));
+    panel.spawn((NetworkStatusText, fonts.text("", BODY, GOOD)));
     if lobby.is_hosting() {
         let while_hosting: Vec<EditorField> = EDITOR_FIELDS
             .into_iter()
@@ -238,7 +238,7 @@ pub(super) fn spawn_chat(panel: &mut ChildSpawnerCommands, fonts: &UiFonts, lobb
             tr_owned(&line.team.name())
         };
         let color = line.team.ui_color();
-        panel.spawn(fonts.text(format!("{who}: {}", line.text), 15.0, color));
+        panel.spawn(fonts.text(format!("{who}: {}", line.text), BODY, color));
     }
     let label = tr("Message (Enter sends)");
     spawn_text_field(

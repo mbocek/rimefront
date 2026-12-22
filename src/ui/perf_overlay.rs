@@ -7,7 +7,8 @@ use bevy::prelude::*;
 use crate::app::settings::GameSettings;
 use crate::sim::components::Unit;
 use crate::ui::key_bindings::Action;
-use crate::ui::sidebar::{FRAME, PANEL, SIDEBAR_WIDTH, TEXT_MAIN, UiFonts};
+use crate::ui::sidebar::{SIDEBAR_WIDTH, UiFonts};
+use crate::ui::theme::{BODY, FRAME, PANEL, TEXT_MAIN};
 
 const REFRESH_SECS: f32 = 0.25;
 const RENDER_ROOT: &str = "render";
@@ -39,7 +40,7 @@ pub fn spawn_performance_overlay(commands: &mut Commands, fonts: &UiFonts) {
         .with_children(|panel| {
             panel.spawn((
                 PerformanceText,
-                fonts.text("", 14.0, TEXT_MAIN),
+                fonts.text("", BODY, TEXT_MAIN),
                 Pickable::IGNORE,
             ));
         });

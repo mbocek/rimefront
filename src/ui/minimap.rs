@@ -216,6 +216,9 @@ impl CellsUnderPixels {
     }
 }
 
+/// Same as UNEXPLORED_HAZE in terrain.wesl, as the display shows it.
+const UNEXPLORED_HAZE: [u8; 3] = [38, 46, 54];
+
 /// Marks each cell holding crystal: its middle pixel while a cell has pixels to spare, otherwise the pixels
 /// whose centre it lies under, so a large map costs no more than its picture.
 fn for_each_crystal_mark(under: &CellsUnderPixels, mut mark: impl FnMut(IVec2, IVec2)) {
@@ -233,13 +236,16 @@ fn for_each_crystal_mark(under: &CellsUnderPixels, mut mark: impl FnMut(IVec2, I
     }
 }
 
-/// Black for unexplored ground, dimmed for explored ground the player cannot currently see.
+/// Plain haze for unexplored ground, dimmed for explored ground the player cannot currently see.
 fn darken_by_fog(pixels: &mut [u8], fog: &FogOfWar, under: &CellsUnderPixels) {
     let width = under.columns.len() as i32;
     for (index, texel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let pixel = IVec2::new(index as i32 % width, index as i32 / width);
         let factor = match fog.sight_at(under.at(pixel)) {
-            CellSight::Unexplored => 0.0,
+            CellSight::Unexplored => {
+                texel[..3].copy_from_slice(&UNEXPLORED_HAZE);
+                continue;
+            }
             CellSight::Explored => EXPLORED_BRIGHTNESS,
             CellSight::Visible => continue,
         };

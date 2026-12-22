@@ -400,12 +400,14 @@ impl Plugin for DisplayPlugin {
             capture::CapturePlugin,
             fog_view::FogUploadPlugin,
             UiMaterialPlugin::<main_menu::FrozenWindow>::default(),
+            UiMaterialPlugin::<crate::ui::frost::Frost>::default(),
             MaterialPlugin::<terrain_material::TerrainMaterial>::default(),
             MaterialPlugin::<terrain_material::WaterMaterial>::default(),
             MaterialPlugin::<motion_material::MovingMaterial>::default(),
             MaterialPlugin::<crate::view::side_tint::SideTintedMaterial>::default(),
         ))
         .init_resource::<crate::view::side_tint::SideColors>()
+        .init_resource::<crate::ui::frost::FrostLooks>()
         .init_resource::<crate::view::side_tint::SideTintedMaterials>()
         .add_systems(
             Update,

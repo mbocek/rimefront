@@ -53,8 +53,8 @@ pub(super) fn spawn_info_panel(sidebar: &mut ChildSpawnerCommands, fonts: &UiFon
                     ..default()
                 })
                 .with_children(|column| {
-                    column.spawn((InfoTitle, fonts.heading("", 18.0, TEXT_MAIN)));
-                    column.spawn((InfoBody, fonts.text("", 14.0, TEXT_DIM)));
+                    column.spawn((InfoTitle, fonts.heading("", LABEL, TEXT_MAIN)));
+                    column.spawn((InfoBody, fonts.text("", BODY, TEXT_DIM)));
                     column.spawn((
                         InfoRoster,
                         Node {
@@ -102,7 +102,7 @@ pub(super) fn spawn_roster_chip(
             border: UiRect::all(Val::Px(1.0)),
             ..default()
         },
-        BackgroundColor(TILE),
+        BackgroundColor(BUTTON),
         BorderColor::all(FRAME),
     ))
     .with_children(|chip| {
@@ -114,7 +114,7 @@ pub(super) fn spawn_roster_chip(
                 ..default()
             },
         ));
-        chip.spawn(fonts.heading(format!("{count}"), 15.0, TEXT_MAIN));
+        chip.spawn(fonts.heading(format!("{count}"), BODY, TEXT_MAIN));
     });
 }
 

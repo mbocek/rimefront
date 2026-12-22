@@ -9,7 +9,8 @@ use crate::sim::cues::{Sound, SoundCue};
 use crate::sim::eras::{Era, UnitLine};
 use crate::sim::production::Production;
 use crate::ui::key_bindings::{Action, KeyBindings};
-use crate::ui::sidebar::{ACCENT, FRAME_BRIGHT, GOOD, PANEL, TEXT_DIM, TEXT_MAIN, UiFonts};
+use crate::ui::sidebar::UiFonts;
+use crate::ui::theme::{ACCENT, BODY, FINE, FRAME_BRIGHT, GOOD, PANEL, TEXT_DIM, TEXT_MAIN};
 
 const PANEL_WIDTH: f32 = 380.0;
 const DONE_FLASH_SECS: f32 = 1.2;
@@ -183,14 +184,14 @@ pub fn start_tutorial(mut commands: Commands, level: Res<ActiveLevel>, fonts: Re
                     ..default()
                 })
                 .with_children(|header| {
-                    header.spawn((TutorialCounter, fonts.heading(tr("TUTORIAL"), 14.0, ACCENT)));
+                    header.spawn((TutorialCounter, fonts.heading(tr("TUTORIAL"), BODY, ACCENT)));
                     header
-                        .spawn(fonts.text(tr("hide  ×"), 13.0, TEXT_DIM))
+                        .spawn(fonts.text(tr("hide  ×"), FINE, TEXT_DIM))
                         .observe(|_: On<PointerClick>, mut tutorial: ResMut<Tutorial>| {
                             tutorial.hidden = true;
                         });
                 });
-            panel.spawn((TutorialText, fonts.text("", 16.0, TEXT_MAIN)));
+            panel.spawn((TutorialText, fonts.text("", BODY, TEXT_MAIN)));
         });
 }
 

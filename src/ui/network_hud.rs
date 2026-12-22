@@ -6,7 +6,8 @@ use crate::net::network::{NetSession, SessionState};
 use crate::sim::notifications::Notifications;
 use crate::sim::player_commands::LocalTeam;
 use crate::sim::player_commands::SimulationTick;
-use crate::ui::sidebar::{ACCENT, SIDEBAR_WIDTH, TEXT_DIM, UiFonts, set_field, thin_shadow};
+use crate::ui::sidebar::{SIDEBAR_WIDTH, UiFonts, set_field, thin_shadow};
+use crate::ui::theme::{ACCENT, BODY, HEADLINE, LABEL, TEXT_DIM};
 
 /// A short stall is ordinary network jitter; only a longer one is worth telling the player about.
 const STALL_WORTH_SHOWING_SECS: f32 = 0.5;
@@ -20,7 +21,7 @@ pub struct WaitingBanner;
 pub fn spawn_network_hud(commands: &mut Commands, fonts: &UiFonts) {
     commands.spawn((
         LatencyText,
-        fonts.text("", 14.0, TEXT_DIM),
+        fonts.text("", BODY, TEXT_DIM),
         thin_shadow(),
         Pickable::IGNORE,
         Node {
@@ -32,7 +33,7 @@ pub fn spawn_network_hud(commands: &mut Commands, fonts: &UiFonts) {
     ));
     commands.spawn((
         WaitingBanner,
-        fonts.heading("", 26.0, ACCENT),
+        fonts.heading("", HEADLINE, ACCENT),
         thin_shadow(),
         Pickable::IGNORE,
         Node {
@@ -120,7 +121,7 @@ pub struct ChatDraftLine;
 pub fn spawn_chat_line(commands: &mut Commands, fonts: &UiFonts) {
     commands.spawn((
         ChatDraftLine,
-        fonts.heading("", 17.0, ACCENT),
+        fonts.heading("", LABEL, ACCENT),
         thin_shadow(),
         Pickable::IGNORE,
         Node {

@@ -9,6 +9,10 @@ import bevy_pbr::render::pbr_functions::{apply_pbr_lighting, main_pass_post_ligh
 
 // Same as FOG_GAMMA in terrain.wesl.
 const FOG_GAMMA: f32 = 2.2;
+// Same as in terrain.wesl.
+const UNEXPLORED_HAZE: vec3<f32> = vec3<f32>(0.020, 0.028, 0.038);
+// EXPLORED_SHADE in src/view/fog_view.rs, from where on the haze is gone.
+const EXPLORED: f32 = 184.0 / 255.0;
 
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
@@ -20,6 +24,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let map_uv = (in.world_position.xz - map_area.xy) / map_area.zw;
     // The sampler clamps to the edge, so ground beyond the map takes the fog of the nearest edge.
     let fog = textureSampleLevel(fog_texture, fog_sampler, map_uv, 0.0).r;
-    out.color = vec4<f32>(out.color.rgb * pow(fog, FOG_GAMMA), out.color.a);
+    let haze = UNEXPLORED_HAZE * (1.0 - smoothstep(0.0, EXPLORED, fog));
+    out.color = vec4<f32>(out.color.rgb * pow(fog, FOG_GAMMA) + haze, out.color.a);
     return out;
 }

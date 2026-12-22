@@ -30,6 +30,10 @@ const ANTI_TILE_SCALE: f32 = 0.37;
 const HEIGHT_BLEND_SHARPNESS: f32 = 0.25;
 // The fog texture stores perceived brightness; lighting is linear, so it is raised to the display gamma.
 const FOG_GAMMA: f32 = 2.2;
+// Unexplored ground is this one colour whatever lies there; UNEXPLORED_HAZE in src/ui/minimap.rs matches it.
+const UNEXPLORED_HAZE: vec3<f32> = vec3<f32>(0.020, 0.028, 0.038);
+// EXPLORED_SHADE in src/view/fog_view.rs, from where on the haze is gone.
+const EXPLORED: f32 = 184.0 / 255.0;
 const CLOUD_DRIFT: vec2<f32> = vec2<f32>(1.6, 0.9);
 const CLOUD_SCALE: f32 = 0.011;
 const CLOUD_SHADOW_DEPTH: f32 = 0.32;
@@ -237,6 +241,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let map_uv = (world_xz - terrain.map_area.xy) / terrain.map_area.zw;
     // The sampler clamps to the edge, so ground beyond the map takes the fog of the nearest edge.
     let fog = textureSampleLevel(fog_texture, fog_sampler, map_uv, 0.0).r;
-    out.color = vec4<f32>(out.color.rgb * pow(fog, FOG_GAMMA), out.color.a);
+    let haze = UNEXPLORED_HAZE * (1.0 - smoothstep(0.0, EXPLORED, fog));
+    out.color = vec4<f32>(out.color.rgb * pow(fog, FOG_GAMMA) + haze, out.color.a);
     return out;
 }

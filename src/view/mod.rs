@@ -20,4 +20,5 @@ pub mod side_tint;
 pub mod sky;
 pub mod terrain_chunks;
 pub mod terrain_material;
+pub mod unit_markers;
 pub mod wall_joints;

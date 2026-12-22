@@ -22,7 +22,7 @@
 | Touchpad: two fingers / pinch / twist | drag the map / zoom / rotate (macOS, where *Touchpad drags the map* is on by default; off in the menu, two fingers zoom instead); two fingers drag only once they have scrolled sideways or pinched, so a wheel smoothed into gestures (Logi Options+, Mos) still zooms; with Ctrl or Cmd held, two fingers or a Magic Mouse zoom; a two-finger click or tap is the right click |
 | Minimap: click / drag | jump to that spot |
 | Minimap: right click | send the selected units there (with Ctrl, Alt, Shift as on the map), or set a rally point |
-| Mouse wheel / Q, E / R | zoom / rotate / reset rotation |
+| Mouse wheel / Q, E / R | zoom / rotate / reset rotation; from high up every unit wears a sign in its side's colour: circle infantry, square vehicles, triangle artillery, arrowhead aircraft, cross healers and builders, diamond harvesters |
 | Space or Home | back to base |
 | X / Esc | stop / deselect, cancel placement |
 | double-click / Ctrl+click a unit | select every unit of that kind on screen |

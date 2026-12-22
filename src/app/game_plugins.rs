@@ -13,7 +13,7 @@ use crate::{
     view::crystal_models, view::damage_feedback, view::dressing, view::effects, view::flat_scenery,
     view::fog_view, view::graphics, view::interpolation, view::local_view, view::motion_material,
     view::overlay, view::scenery_view, view::sky, view::terrain_chunks, view::terrain_material,
-    view::wall_joints, world::map, world::map_edits,
+    view::unit_markers, view::wall_joints, world::map, world::map_edits,
 };
 
 /// Draws what the simulation moves part way between ticks.
@@ -65,6 +65,8 @@ impl Plugin for BattleViewPlugin {
             .init_gizmo_group::<overlay::SelectionGizmos>()
             .init_gizmo_group::<overlay::SelectionOutlineGizmos>()
             .init_gizmo_group::<overlay::RouteGizmos>()
+            .init_gizmo_group::<unit_markers::UnitMarkerGizmos>()
+            .init_gizmo_group::<unit_markers::UnitMarkerOutlineGizmos>()
             .add_systems(
                 Update,
                 (
@@ -238,6 +240,7 @@ impl Plugin for BattleViewPlugin {
                     (
                         (
                             overlay::draw_overlays,
+                            unit_markers::draw_unit_markers,
                             overlay::draw_planned_routes,
                             overlay::draw_weapon_ranges,
                         ),
@@ -551,6 +554,7 @@ impl Plugin for AssetLoadingPlugin {
                 placement::create_ghost_materials,
                 camera::setup_scene,
                 overlay::configure_gizmos,
+                unit_markers::configure_marker_gizmos,
                 sidebar::load_fonts,
                 fog_view::create_fog_texture,
                 sound::load_sounds,

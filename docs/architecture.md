@@ -102,6 +102,7 @@ The code is a Cargo workspace of three crates:
 | `dressing` | models for the units, structures and sites the simulation spawns; turrets and harvester loads following the simulation; fallen infantry; the local side's mines |
 | `sky` | the weather on screen: sunlight, sky light, wet ground, and telling the player when rain sets in |
 | `overlay` | health bars, selection |
+| `unit_markers` | signs of the unit types in their side's colour, fading in as the camera rises |
 | `battlefield` | scorch marks, vehicle wrecks and rain |
 | `wall_joints` | joins neighbouring wall segments of a side into one continuous wall |
 

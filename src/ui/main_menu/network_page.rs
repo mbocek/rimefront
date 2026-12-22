@@ -147,35 +147,33 @@ pub(super) fn spawn_network_details(
             String::new(),
             NicknameText,
         );
-        spawn_command_button(panel, fonts, tr("JOIN"), MenuCommand::JoinNetworkBattle);
-        spawn_command_button(
+        spawn_command_row(
             panel,
             fonts,
-            tr("OPEN THIS ROOM ON THE SERVER"),
-            MenuCommand::OpenServerRoom,
+            &[
+                (tr("JOIN"), MenuCommand::JoinNetworkBattle),
+                (
+                    tr("OPEN THIS ROOM ON THE SERVER"),
+                    MenuCommand::OpenServerRoom,
+                ),
+            ],
         );
         panel.spawn(fonts.text(
             tr("On a dedicated server, type ws://server/room/NAME above: the first to open the room picks the battle from the battle editor's settings, and everyone else joins the same address."),
             14.0,
             TEXT_DIM,
         ));
-        spawn_command_button(
+        spawn_command_row(
             panel,
             fonts,
-            tr("ENTER THE SERVER'S WORLD"),
-            MenuCommand::EnterServerWorld,
-        );
-        spawn_command_button(
-            panel,
-            fonts,
-            tr("PLAY A WORLD ALONE"),
-            MenuCommand::PlayWorldAlone,
-        );
-        spawn_command_button(
-            panel,
-            fonts,
-            tr("NEW WORLD ALONE"),
-            MenuCommand::NewWorldAlone,
+            &[
+                (
+                    tr("ENTER THE SERVER'S WORLD"),
+                    MenuCommand::EnterServerWorld,
+                ),
+                (tr("PLAY A WORLD ALONE"), MenuCommand::PlayWorldAlone),
+                (tr("NEW WORLD ALONE"), MenuCommand::NewWorldAlone),
+            ],
         );
         panel.spawn(fonts.text(
             tr("A persistent world grows as players arrive; each newcomer gets a base of their own and a computer neighbour. Type ws://server/world above to enter a server's world, or play one alone: it is kept for your next game, and a new one puts it aside."),

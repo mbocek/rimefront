@@ -35,10 +35,11 @@ Each step is seconds since start, then `move x y` (pixels of the 1600 x 900 capt
 `left` or `right`, or `shot`, which saves `run-1.png`, `run-2.png` and so on.
 
 The main menu's backdrop (`assets/ui/menu_backdrop.jpg`) is a capture without the interface
-(`RIMEFRONT_CAPTURE_SCENE_ONLY=1`) of a custom level: map seed 77, Plains, Autumn, no fog, the player in the
-south-west with two power plants, a refinery, barracks, factory, gun turret and tech centre and a few tanks,
-taken 8 s in with `RIMEFRONT_CAPTURE_ZOOM=78 RIMEFRONT_CAPTURE_FOCUS_CELL=9,45`, so the base sits below the
-menu's tiles and the forest on the left. Saved as JPEG at quality 85.
+(`RIMEFRONT_CAPTURE_SCENE_ONLY=1`) of a custom level: map seed 77, River, Winter, no fog, the player in the
+south-west with two power plants, a refinery, barracks, factory, gun turret and tech centre, six tanks, a scout,
+artillery and four riflemen, taken 6 s in with `RIMEFRONT_CAPTURE_SIZE=3200,1800 RIMEFRONT_CAPTURE_ZOOM=66
+RIMEFRONT_CAPTURE_FOCUS_CELL=12,49`. The 2120 x 1192 pixels from (0, 300) are cut out, so the base stands right
+of the menu's entries, and saved at 1920 x 1080 as JPEG at quality 85.
 
 ## Packages and releases
 

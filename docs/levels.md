@@ -1,9 +1,11 @@
 # Missions and custom levels
 
-The game opens on a start screen of large tiles: *Campaigns*, *Skirmish* (random battles and custom levels),
+The game opens on a start screen with a column of entries: *Campaigns*, *Skirmish* (random battles and custom levels),
 *Multiplayer*, *Editor* (battle editor and custom levels), *Replays* and *Settings* (graphics, sound, controls and
-gameplay, the same pages as in the pause menu), with *Continue* above them when there is a quick save. Each tile
-opens a screen with a *Back* button; Esc goes back too.
+gameplay, the same pages as in the pause menu), with *Continue* above them when there is a quick save. Each entry
+opens a screen with a *Back* button; Esc goes back too. The cards in the bottom right corner open a quick battle
+with that age already chosen. The scene behind the menu is seen through a frozen window: the pointer melts the
+rime, which grows back within a few seconds and covers the whole window on the inner screens.
 - **Campaigns:** the Coalition campaign of twelve missions and the Syndicate campaign of eight (S1-S8)
   (`assets/levels/*.json`), each mission with its own objective. Each campaign goes through the ages: the
   Coalition plays missions 1-2 in antiquity, 3-4 with gunpowder, 5-6 in the industrial age, 7-11 in the modern age

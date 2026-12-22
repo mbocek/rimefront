@@ -183,11 +183,10 @@ pub(super) fn spawn_mission_briefing(
         tr("Campaign difficulty"),
         tr_owned(&format!("{:?}", menu.campaign_difficulty))
     );
-    spawn_command_button(
+    spawn_command_row(
         panel,
         fonts,
-        &difficulty,
-        MenuCommand::CycleCampaignDifficulty,
+        &[(&difficulty, MenuCommand::CycleCampaignDifficulty)],
     );
     if chosen.unlocked(mission, &menu.completed_missions) {
         spawn_command_button(

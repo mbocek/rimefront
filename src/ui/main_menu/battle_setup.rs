@@ -305,6 +305,7 @@ pub(super) fn alliance_name(alliance: Alliance) -> &'static str {
 pub(super) fn spawn_quick_battle(
     panel: &mut ChildSpawnerCommands,
     fonts: &UiFonts,
+    asset_server: &AssetServer,
     menu: &MainMenu,
 ) {
     panel.spawn(fonts.heading(tr("Quick battle"), 30.0, ACCENT));
@@ -313,7 +314,7 @@ pub(super) fn spawn_quick_battle(
         16.0,
         TEXT_DIM,
     ));
-    spawn_quick_choices(panel, fonts, menu);
+    spawn_quick_choices(panel, fonts, asset_server, menu);
     panel.spawn(Node {
         height: Val::Px(12.0),
         ..default()
@@ -330,6 +331,7 @@ pub(super) fn spawn_quick_battle(
 pub(super) fn spawn_quick_choices(
     panel: &mut ChildSpawnerCommands,
     fonts: &UiFonts,
+    asset_server: &AssetServer,
     menu: &MainMenu,
 ) {
     let factions = [
@@ -367,21 +369,11 @@ pub(super) fn spawn_quick_choices(
             )
         }),
     );
-    spawn_choice_row(
-        panel,
-        fonts,
-        tr("Age"),
-        EraChoice::all().into_iter().map(|era| {
-            (
-                era_choice_label(era).to_string(),
-                MenuCommand::QuickEra(era),
-                era == menu.quick_era,
-            )
-        }),
-    );
+    panel.spawn(fonts.heading(tr("Age"), 17.0, TEXT_MAIN));
+    spawn_age_choice(panel, fonts, asset_server, menu.quick_era);
 }
 
-fn era_choice_label(choice: EraChoice) -> &'static str {
+pub(super) fn era_choice_label(choice: EraChoice) -> &'static str {
     match choice {
         EraChoice::Fixed(era) => era.label(),
         EraChoice::Random => tr("Random"),
@@ -392,11 +384,12 @@ fn era_choice_label(choice: EraChoice) -> &'static str {
 pub(super) fn spawn_generated_mission(
     panel: &mut ChildSpawnerCommands,
     fonts: &UiFonts,
+    asset_server: &AssetServer,
     menu: &MainMenu,
     preview: Option<Handle<Image>>,
 ) {
     panel.spawn(fonts.heading(tr("Mission generator"), 30.0, ACCENT));
-    spawn_quick_choices(panel, fonts, menu);
+    spawn_quick_choices(panel, fonts, asset_server, menu);
     let level = menu.generated_mission();
     beside_preview(panel, preview, SMALL_PREVIEW, |column| {
         column.spawn(fonts.heading(&level.name, 20.0, TEXT_MAIN));
@@ -409,17 +402,13 @@ pub(super) fn spawn_generated_mission(
         tr("START MISSION"),
         MenuCommand::StartEditorBattle,
     );
-    spawn_command_button(
+    spawn_command_row(
         panel,
         fonts,
-        tr("NEW MISSION"),
-        MenuCommand::RerollRandomBattle,
-    );
-    spawn_command_button(
-        panel,
-        fonts,
-        tr("SAVE AS CUSTOM LEVEL"),
-        MenuCommand::SaveEditorLevel,
+        &[
+            (tr("NEW MISSION"), MenuCommand::RerollRandomBattle),
+            (tr("SAVE AS CUSTOM LEVEL"), MenuCommand::SaveEditorLevel),
+        ],
     );
 }
 
@@ -454,14 +443,15 @@ pub(super) fn spawn_random_battle_details(
         tr("START BATTLE"),
         MenuCommand::StartEditorBattle,
     );
-    spawn_command_button(panel, fonts, tr("NEW MAP"), MenuCommand::RerollRandomBattle);
-    spawn_command_button(
+    spawn_command_row(
         panel,
         fonts,
-        tr("SAVE AS CUSTOM LEVEL"),
-        MenuCommand::SaveEditorLevel,
+        &[
+            (tr("NEW MAP"), MenuCommand::RerollRandomBattle),
+            (tr("SAVE AS CUSTOM LEVEL"), MenuCommand::SaveEditorLevel),
+            (tr("EDIT MAP"), MenuCommand::EditMap),
+        ],
     );
-    spawn_command_button(panel, fonts, tr("EDIT MAP"), MenuCommand::EditMap);
 }
 
 pub(super) fn change_option(

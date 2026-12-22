@@ -41,19 +41,24 @@ use crate::world::map::MapSize;
 use crate::world::season::Season;
 use crate::world::terrain::Landscape;
 
+mod age_cards;
 mod battle_setup;
 mod campaign_map;
 mod color_picker;
 mod commands;
+mod frozen_window;
 mod network_page;
 mod update_banner;
 mod widgets;
 
+use age_cards::*;
 pub use battle_setup::*;
 pub use campaign_map::*;
 use color_picker::spawn_color_picker;
 pub use color_picker::{SidePreview, run_side_preview, set_up_side_preview};
 pub use commands::*;
+use frozen_window::spawn_frozen_window;
+pub use frozen_window::{FrozenWindow, run_frozen_window};
 pub use network_page::*;
 pub use update_banner::*;
 use widgets::*;
@@ -72,15 +77,25 @@ const BUTTON_IDLE: Color = Color::srgb(0.13, 0.15, 0.17);
 const BUTTON_HOVERED: Color = Color::srgb(0.19, 0.22, 0.25);
 const BUTTON_SELECTED: Color = Color::srgb(0.17, 0.24, 0.32);
 const BACKDROP: Color = Color::srgb(0.035, 0.045, 0.055);
-/// A battle scene behind the menu, darkened by the backdrop colour at this opacity so text stays readable.
-const BACKDROP_IMAGE: &str = "ui/menu_backdrop.jpg";
-const BACKDROP_VEIL: f32 = 0.8;
+/// The veil over the scene is dense on the left, where the text is.
+const VEIL_LEFT: f32 = 0.94;
+const VEIL_RIGHT: f32 = 0.12;
 const PRIMARY_IDLE: Color = Color::srgb(0.62, 0.45, 0.10);
 const PRIMARY_HOVERED: Color = Color::srgb(0.76, 0.56, 0.14);
 const MAP_VARIANTS: u64 = 5;
-const HUB_TILE_WIDTH: f32 = 420.0;
-const HUB_TILE_HEIGHT: f32 = 120.0;
-const HUB_GAP: f32 = 16.0;
+const HUB_WIDTH: f32 = 520.0;
+const HUB_GAP: f32 = 8.0;
+const HUB_ICON: f32 = 60.0;
+const HUB_EDGE: f32 = 4.0;
+const HUB_PADDING: f32 = 16.0;
+/// How far an entry's contents slide in under the pointer.
+const HUB_SLIDE: f32 = 14.0;
+const HUB_SLIDE_RATE: f32 = 14.0;
+const HUB_IDLE: Color = Color::srgba(0.065, 0.075, 0.085, 0.72);
+const HUB_HOVERED: Color = Color::srgba(0.17, 0.20, 0.23, 0.95);
+/// Blurbs lie over the scene, where the panels' dim text would drown.
+const TEXT_SOFT: Color = Color::srgb(0.70, 0.74, 0.78);
+const SETTINGS_ICON: &str = "repair_bay";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Selection {
@@ -179,6 +194,17 @@ impl MenuGroup {
         }
     }
 
+    /// The game model whose icon stands for the group.
+    fn icon(self) -> &'static str {
+        match self {
+            MenuGroup::Campaigns => "command_center",
+            MenuGroup::Skirmish => "tank",
+            MenuGroup::Multiplayer => "troop_carrier",
+            MenuGroup::Editor => "engineer",
+            MenuGroup::Replays => "scout",
+        }
+    }
+
     fn sections(self) -> &'static [MenuSection] {
         match self {
             MenuGroup::Campaigns => &[MenuSection::Campaign],
@@ -214,6 +240,12 @@ pub struct SectionButton(MenuSection);
 
 #[derive(Component)]
 pub struct HubTile(MenuGroup);
+
+/// Any row of the start screen, highlighted when it continues a battle.
+#[derive(Component)]
+pub struct HubEntry {
+    highlighted: bool,
+}
 
 /// Holds the current screen's contents; rebuilt whenever the screen changes.
 #[derive(Component)]
@@ -267,6 +299,8 @@ pub fn build_main_menu(
     fonts: Res<UiFonts>,
     asset_server: Res<AssetServer>,
     library: Res<CampaignLibrary>,
+    mut images: ResMut<Assets<Image>>,
+    mut frozen_windows: ResMut<Assets<FrozenWindow>>,
 ) {
     // The menu is built on the first frame, before the language from the saved settings is otherwise applied.
     set_language(settings.language);
@@ -289,17 +323,12 @@ pub fn build_main_menu(
         message: None,
         needs_rebuild: true,
     };
-    commands.spawn((
-        DespawnOnExit(GameState::MainMenu),
-        ImageNode::new(asset_server.load(BACKDROP_IMAGE)),
-        Node {
-            position_type: PositionType::Absolute,
-            width: Val::Percent(100.0),
-            height: Val::Percent(100.0),
-            ..default()
-        },
-        GlobalZIndex(-1),
-    ));
+    spawn_frozen_window(
+        &mut commands,
+        &asset_server,
+        &mut images,
+        &mut frozen_windows,
+    );
     commands
         .spawn((
             MainMenuRoot,
@@ -316,7 +345,10 @@ pub fn build_main_menu(
                 row_gap: Val::Px(18.0),
                 ..default()
             },
-            BackgroundColor(BACKDROP.with_alpha(BACKDROP_VEIL)),
+            BackgroundGradient::from(LinearGradient::to_right(vec![
+                ColorStop::percent(BACKDROP.with_alpha(VEIL_LEFT), 22.0),
+                ColorStop::percent(BACKDROP.with_alpha(VEIL_RIGHT), 72.0),
+            ])),
         ))
         .with_children(|root| {
             spawn_title_bar(root, &fonts, &settings);
@@ -324,6 +356,7 @@ pub fn build_main_menu(
                 ScreenBody,
                 Node {
                     width: Val::Px(full_width()),
+                    flex_grow: 1.0,
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Center,
                     ..default()
@@ -356,7 +389,7 @@ fn spawn_title_bar(root: &mut ChildSpawnerCommands, fonts: &UiFonts, settings: &
                     env!("CARGO_PKG_VERSION")
                 ),
                 15.0,
-                TEXT_DIM,
+                TEXT_SOFT,
             ));
         });
         bar.spawn(Node {
@@ -400,102 +433,137 @@ fn spawn_title_bar(root: &mut ChildSpawnerCommands, fonts: &UiFonts, settings: &
     });
 }
 
-/// The start screen: a tile for each group, settings, and the quick save to continue from.
+/// The start screen: battles to continue, an entry for each group and the settings down the left edge, and the
+/// ages in the bottom right corner, so the scene shows between them.
 fn spawn_hub(
     body: &mut ChildSpawnerCommands,
     fonts: &UiFonts,
+    asset_server: &AssetServer,
     quick_save: Option<String>,
     campaign_to_continue: Option<String>,
 ) {
     body.spawn(Node {
-        flex_direction: FlexDirection::Column,
-        row_gap: Val::Px(HUB_GAP),
-        margin: UiRect::top(Val::Px(40.0)),
+        width: Val::Percent(100.0),
+        flex_grow: 1.0,
+        justify_content: JustifyContent::SpaceBetween,
         ..default()
     })
     .with_children(|hub| {
-        if let Some(summary) = quick_save {
-            hub.spawn((
-                MenuCommand::ContinueQuickSave,
-                Hovered::default(),
-                Node {
-                    width: Val::Px(HUB_TILE_WIDTH * 2.0 + HUB_GAP),
-                    flex_direction: FlexDirection::Column,
-                    ..button_node(Val::Auto)
-                },
-                BackgroundColor(BUTTON_IDLE),
-                BorderColor::all(ACCENT),
-            ))
-            .with_children(|button| {
-                button.spawn(fonts.heading(tr("CONTINUE"), 20.0, ACCENT));
-                button.spawn(fonts.text(summary, 14.0, TEXT_DIM));
-            })
-            .observe(run_command);
-        }
-        if let Some(summary) = campaign_to_continue {
-            hub.spawn((
+        spawn_hub_entries(hub, fonts, asset_server, quick_save, campaign_to_continue);
+        spawn_ages_to_fight_in(hub, fonts, asset_server);
+    });
+}
+
+fn spawn_hub_entries(
+    hub: &mut ChildSpawnerCommands,
+    fonts: &UiFonts,
+    asset_server: &AssetServer,
+    quick_save: Option<String>,
+    campaign_to_continue: Option<String>,
+) {
+    hub.spawn(Node {
+        width: Val::Px(HUB_WIDTH),
+        align_self: AlignSelf::FlexStart,
+        flex_direction: FlexDirection::Column,
+        row_gap: Val::Px(HUB_GAP),
+        margin: UiRect::top(Val::Px(12.0)),
+        ..default()
+    })
+    .with_children(|hub| {
+        let continues = [
+            (tr("CONTINUE"), quick_save, MenuCommand::ContinueQuickSave),
+            (
+                tr("CONTINUE CAMPAIGN"),
+                campaign_to_continue,
                 MenuCommand::ContinueCampaign,
+            ),
+        ];
+        for (title, summary, command) in continues {
+            let Some(summary) = summary else { continue };
+            hub.spawn((
+                command,
+                HubEntry { highlighted: true },
                 Hovered::default(),
                 Node {
-                    width: Val::Px(HUB_TILE_WIDTH * 2.0 + HUB_GAP),
                     flex_direction: FlexDirection::Column,
-                    ..button_node(Val::Auto)
+                    align_items: AlignItems::FlexStart,
+                    ..hub_entry_node()
                 },
-                BackgroundColor(BUTTON_IDLE),
+                BackgroundColor(PRIMARY_IDLE),
                 BorderColor::all(ACCENT),
             ))
             .with_children(|button| {
-                button.spawn(fonts.heading(tr("CONTINUE CAMPAIGN"), 20.0, ACCENT));
-                button.spawn(fonts.text(summary, 14.0, TEXT_DIM));
+                button.spawn(fonts.heading(title, 20.0, TEXT_MAIN));
+                button.spawn(fonts.text(summary, 14.0, TEXT_MAIN));
             })
             .observe(run_command);
         }
-        let tiles: Vec<Option<MenuGroup>> =
-            MenuGroup::ALL.into_iter().map(Some).chain([None]).collect();
-        for row in tiles.chunks(2) {
-            hub.spawn(Node {
-                column_gap: Val::Px(HUB_GAP),
+        for group in MenuGroup::ALL {
+            spawn_hub_entry(
+                hub,
+                fonts,
+                asset_server.load(format!("icons/{}.png", group.icon())),
+                (group.title(), group.blurb()),
+            )
+            .insert(HubTile(group))
+            .observe(open_group);
+        }
+        spawn_hub_entry(
+            hub,
+            fonts,
+            asset_server.load(format!("icons/{SETTINGS_ICON}.png")),
+            (tr("SETTINGS"), tr("Graphics, sound, controls and gameplay")),
+        )
+        .insert(MenuCommand::OpenSettings)
+        .observe(run_command);
+    });
+}
+
+fn hub_entry_node() -> Node {
+    Node {
+        padding: UiRect::axes(Val::Px(HUB_PADDING), Val::Px(6.0)),
+        border: UiRect::left(Val::Px(HUB_EDGE)),
+        ..button_node(Val::Percent(100.0))
+    }
+}
+
+fn spawn_hub_entry<'a>(
+    hub: &'a mut ChildSpawnerCommands,
+    fonts: &UiFonts,
+    icon: Handle<Image>,
+    (title, blurb): (&str, &str),
+) -> EntityCommands<'a> {
+    let mut entry = hub.spawn((
+        HubEntry { highlighted: false },
+        Hovered::default(),
+        Node {
+            column_gap: Val::Px(16.0),
+            ..hub_entry_node()
+        },
+        BackgroundColor(HUB_IDLE),
+        BorderColor::all(FRAME),
+    ));
+    entry.with_children(|entry| {
+        entry.spawn((
+            ImageNode::new(icon),
+            Node {
+                width: Val::Px(HUB_ICON),
+                height: Val::Px(HUB_ICON),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        entry
+            .spawn(Node {
+                flex_direction: FlexDirection::Column,
                 ..default()
             })
-            .with_children(|row_node| {
-                for &tile in row {
-                    let (title, blurb) = match tile {
-                        Some(group) => (group.title(), group.blurb()),
-                        None => (tr("SETTINGS"), tr("Graphics, sound, controls and gameplay")),
-                    };
-                    let mut button = row_node.spawn((
-                        Hovered::default(),
-                        Node {
-                            width: Val::Px(HUB_TILE_WIDTH),
-                            height: Val::Px(HUB_TILE_HEIGHT),
-                            flex_direction: FlexDirection::Column,
-                            justify_content: JustifyContent::Center,
-                            padding: UiRect::axes(Val::Px(22.0), Val::Px(10.0)),
-                            row_gap: Val::Px(6.0),
-                            border: UiRect::all(Val::Px(1.0)),
-                            ..default()
-                        },
-                        BackgroundColor(BUTTON_IDLE),
-                        BorderColor::all(FRAME),
-                    ));
-                    button.with_children(|tile_node| {
-                        tile_node.spawn(fonts.heading(title, 26.0, TEXT_MAIN));
-                        tile_node.spawn(fonts.text(blurb, 15.0, TEXT_DIM));
-                    });
-                    match tile {
-                        Some(group) => {
-                            button.insert(HubTile(group)).observe(open_group);
-                        }
-                        None => {
-                            button
-                                .insert(MenuCommand::OpenSettings)
-                                .observe(run_command);
-                        }
-                    }
-                }
+            .with_children(|words| {
+                words.spawn(fonts.heading(title, 24.0, TEXT_MAIN));
+                words.spawn(fonts.text(blurb, 15.0, TEXT_SOFT));
             });
-        }
     });
+    entry
 }
 
 /// One group's screen: its sections down the left, a list beside them and the details of what is chosen.
@@ -559,6 +627,7 @@ fn open_group(click: On<PointerClick>, tiles: Query<&HubTile>, mut menu: ResMut<
 pub fn rebuild_screen(
     mut commands: Commands,
     fonts: Res<UiFonts>,
+    asset_server: Res<AssetServer>,
     save_directory: Res<SaveDirectory>,
     settings: Res<GameSettings>,
     menu: Option<ResMut<MainMenu>>,
@@ -587,6 +656,7 @@ pub fn rebuild_screen(
         Screen::Hub => spawn_hub(
             body,
             &fonts,
+            &asset_server,
             slot_summary(&save_directory, QUICK_SAVE_SLOT),
             continue_summary.clone(),
         ),
@@ -866,6 +936,13 @@ impl MainMenu {
         self.needs_new_screen = true;
     }
 
+    /// The quick battle page with the age already chosen.
+    fn open_quick_battle_in(&mut self, era: Era) {
+        self.quick_era = EraChoice::Fixed(era);
+        self.open_group(MenuGroup::Skirmish);
+        self.selection = Selection::Quick;
+    }
+
     fn show_hub(&mut self) {
         self.screen = Screen::Hub;
         self.message = None;
@@ -982,6 +1059,7 @@ fn rebuild_details(
     commands: &mut Commands,
     panel: Entity,
     fonts: &UiFonts,
+    asset_server: &AssetServer,
     menu: &MainMenu,
     preview: Option<Handle<Image>>,
     network: (&str, &NetLobby, Option<SideColor>, Option<&SidePreview>),
@@ -1007,12 +1085,13 @@ fn rebuild_details(
                 });
                 spawn_command_button(panel, fonts, tr("START MISSION"), MenuCommand::StartSelected);
                 if matches!(menu.entries[index].source, LevelSource::Custom(_)) {
-                    spawn_command_button(panel, fonts, tr("EDIT MAP"), MenuCommand::EditMap);
-                    spawn_command_button(
+                    spawn_command_row(
                         panel,
                         fonts,
-                        tr("ADD TO MY CAMPAIGN"),
-                        MenuCommand::AddToMyCampaign,
+                        &[
+                            (tr("EDIT MAP"), MenuCommand::EditMap),
+                            (tr("ADD TO MY CAMPAIGN"), MenuCommand::AddToMyCampaign),
+                        ],
                     );
                 }
             }
@@ -1038,8 +1117,8 @@ fn rebuild_details(
                 spawn_network_details(panel, fonts, join_address, lobby, &menu.options);
             }
             Selection::Random => spawn_random_battle_details(panel, fonts, menu, preview),
-            Selection::Quick => spawn_quick_battle(panel, fonts, menu),
-            Selection::Generated => spawn_generated_mission(panel, fonts, menu, preview),
+            Selection::Quick => spawn_quick_battle(panel, fonts, asset_server, menu),
+            Selection::Generated => spawn_generated_mission(panel, fonts, asset_server, menu, preview),
             Selection::Nothing(section) => {
                 panel.spawn(fonts.heading(section.label(), 30.0, ACCENT));
                 let hint = match section {
@@ -1066,13 +1145,14 @@ fn rebuild_details(
                     ));
                 });
                 spawn_command_button(panel, fonts, tr("START BATTLE"), MenuCommand::StartEditorBattle);
-                spawn_command_button(
+                spawn_command_row(
                     panel,
                     fonts,
-                    tr("SAVE AS CUSTOM LEVEL"),
-                    MenuCommand::SaveEditorLevel,
+                    &[
+                        (tr("SAVE AS CUSTOM LEVEL"), MenuCommand::SaveEditorLevel),
+                        (tr("EDIT MAP"), MenuCommand::EditMap),
+                    ],
                 );
-                spawn_command_button(panel, fonts, tr("EDIT MAP"), MenuCommand::EditMap);
             }
         });
     if let Some(message) = &menu.message {
@@ -1127,9 +1207,31 @@ fn select_entry(click: On<PointerClick>, buttons: Query<&ListButton>, mut menu: 
     }
 }
 
+/// The contents of the start screen's entry under the pointer slide in a little.
+pub fn slide_hub_entries(
+    time: Res<Time<Real>>,
+    mut entries: Query<(&Hovered, &mut Node), With<HubEntry>>,
+) {
+    for (hovered, mut node) in &mut entries {
+        let goal = HUB_PADDING + if hovered.get() { HUB_SLIDE } else { 0.0 };
+        let Val::Px(mut padding) = node.padding.left else {
+            continue;
+        };
+        if padding == goal {
+            continue;
+        }
+        padding.smooth_nudge(&goal, HUB_SLIDE_RATE, time.delta_secs());
+        if (padding - goal).abs() < 0.1 {
+            padding = goal;
+        }
+        node.padding.left = Val::Px(padding);
+    }
+}
+
 pub fn refresh_main_menu(
     mut commands: Commands,
     fonts: Res<UiFonts>,
+    asset_server: Res<AssetServer>,
     settings: Res<GameSettings>,
     mut lobby: ResMut<NetLobby>,
     menu: Option<ResMut<MainMenu>>,
@@ -1144,15 +1246,9 @@ pub fn refresh_main_menu(
         &mut BorderColor,
     )>,
     panels: Query<Entity, With<DetailPanel>>,
-    mut hub_tiles: Query<
-        (&Hovered, &mut BackgroundColor, &mut BorderColor),
-        (
-            With<HubTile>,
-            Without<SectionButton>,
-            Without<ListButton>,
-            Without<MenuCommand>,
-            Without<EditorOption>,
-        ),
+    mut hub_entries: Query<
+        (&HubEntry, &Hovered, &mut BackgroundColor, &mut BorderColor),
+        Without<SectionButton>,
     >,
     mut buttons: Query<
         (
@@ -1164,6 +1260,7 @@ pub fn refresh_main_menu(
         (
             Or<(With<ListButton>, With<MenuCommand>, With<EditorOption>)>,
             Without<SectionButton>,
+            Without<HubEntry>,
         ),
     >,
 ) {
@@ -1189,6 +1286,7 @@ pub fn refresh_main_menu(
             &mut commands,
             panel,
             &fonts,
+            &asset_server,
             &menu,
             preview,
             (
@@ -1199,13 +1297,19 @@ pub fn refresh_main_menu(
             ),
         );
     }
-    for (hovered, mut background, mut border) in &mut hub_tiles {
-        background.set_if_neq(BackgroundColor(if hovered.get() {
-            BUTTON_HOVERED
-        } else {
-            BUTTON_IDLE
+    for (entry, hovered, mut background, mut border) in &mut hub_entries {
+        background.set_if_neq(BackgroundColor(match (entry.highlighted, hovered.get()) {
+            (true, true) => PRIMARY_HOVERED,
+            (true, false) => PRIMARY_IDLE,
+            (false, true) => HUB_HOVERED,
+            (false, false) => HUB_IDLE,
         }));
-        border.set_if_neq(BorderColor::all(if hovered.get() { ACCENT } else { FRAME }));
+        let edge = if entry.highlighted || hovered.get() {
+            ACCENT
+        } else {
+            FRAME_BRIGHT
+        };
+        border.set_if_neq(BorderColor::all(edge));
     }
     let open = menu.section();
     for (section, hovered, mut background, mut border) in &mut sections {

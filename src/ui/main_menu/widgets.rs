@@ -50,6 +50,26 @@ pub(super) fn spawn_command_button_sized(
         .observe(run_command);
 }
 
+/// The lesser actions of a page side by side, so its main button stands out.
+pub(super) fn spawn_command_row(
+    parent: &mut ChildSpawnerCommands,
+    fonts: &UiFonts,
+    actions: &[(&str, MenuCommand)],
+) {
+    parent
+        .spawn(Node {
+            flex_wrap: FlexWrap::Wrap,
+            column_gap: Val::Px(8.0),
+            row_gap: Val::Px(8.0),
+            ..default()
+        })
+        .with_children(|row| {
+            for &(label, command) in actions {
+                spawn_command_button_sized(row, fonts, label, command, Val::Auto);
+            }
+        });
+}
+
 pub(super) fn spawn_list_button(
     parent: &mut ChildSpawnerCommands,
     fonts: &UiFonts,
@@ -113,12 +133,16 @@ pub(super) fn spawn_option_grid<M: Component>(
                     row.spawn((
                         marker,
                         Hovered::default(),
-                        button_node(Val::Px(EDITOR_VALUE_WIDTH)),
+                        Node {
+                            justify_content: JustifyContent::SpaceBetween,
+                            ..button_node(Val::Px(EDITOR_VALUE_WIDTH))
+                        },
                         BackgroundColor(BUTTON_IDLE),
                         BorderColor::all(FRAME),
                     ))
                     .with_children(|button| {
                         button.spawn(fonts.heading(value, 16.0, ACCENT));
+                        button.spawn(fonts.heading("›", 18.0, TEXT_DIM));
                     })
                     .observe(change_option);
                 });

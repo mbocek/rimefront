@@ -73,6 +73,8 @@ const FIREFIGHT_SQUAD: i32 = 3;
 const FIREFIGHT_HALF_GAP_CELLS: i32 = 4;
 /// `RIMEFRONT_CAPTURE_SCENE_ONLY=1` hides the interface, for pictures such as the main menu's backdrop.
 const CAPTURE_SCENE_ONLY_VAR: &str = "RIMEFRONT_CAPTURE_SCENE_ONLY";
+/// `RIMEFRONT_CAPTURE_SIZE=2560,1440` renders a bigger picture than the usual one.
+const CAPTURE_SIZE_VAR: &str = "RIMEFRONT_CAPTURE_SIZE";
 const LOAD_AFTER_SECS: f32 = 1.5;
 /// A hosting capture run starts the battle only after this, so spectators can join too.
 const HOST_WAITS_FOR_GUESTS_SECS: f32 = 10.0;
@@ -182,9 +184,13 @@ fn spawn_capture_camera(
     let Ok((game_camera, mut window_view)) = game_cameras.single_mut() else {
         return;
     };
+    let size = std::env::var(CAPTURE_SIZE_VAR)
+        .ok()
+        .and_then(|value| parse_cell(&value))
+        .map_or(CAPTURE_SIZE, IVec2::as_uvec2);
     let target = images.add(Image::new_target_texture(
-        CAPTURE_SIZE.x,
-        CAPTURE_SIZE.y,
+        size.x,
+        size.y,
         TextureFormat::Rgba8UnormSrgb,
         None,
     ));

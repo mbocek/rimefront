@@ -20,6 +20,7 @@ const NUMBER_RISE_METERS: f32 = 1.6;
 const NUMBER_HEIGHT_UNIT: f32 = 3.2;
 const NUMBER_HEIGHT_BUILDING: f32 = 7.6;
 const SMALL_HIT_FONT: f32 = BODY;
+const NUMBER_GAP_PX: f32 = 1.0;
 const HEAVY_HIT_FONT: f32 = TITLE;
 const HEAVY_HIT: f32 = 40.0;
 const PLAYER_LOSS_COLOR: Color = Color::srgb(1.0, 0.36, 0.30);
@@ -128,12 +129,17 @@ pub fn spawn_damage_numbers(
 /// as it can go above them.
 fn clear_of_others(wanted: Vec2, half_size: Vec2, placed: &[Rect]) -> Rect {
     let mut spot = Rect::from_center_half_size(wanted, half_size);
-    while let Some(covered) = placed
-        .iter()
-        .find(|other| !other.intersect(spot).is_empty())
-    {
-        let above = Vec2::new(wanted.x, covered.min.y - half_size.y);
-        spot = Rect::from_center_half_size(above, half_size);
+    // Every move passes one number for good. Looping until nothing overlaps froze the game: rounding can leave
+    // a number touching the one it was just moved above.
+    for _ in placed {
+        let Some(covered) = placed
+            .iter()
+            .find(|other| !other.intersect(spot).is_empty())
+        else {
+            break;
+        };
+        let above = covered.min.y - NUMBER_GAP_PX - half_size.y;
+        spot = Rect::from_center_half_size(Vec2::new(wanted.x, above), half_size);
     }
     spot
 }
@@ -266,5 +272,23 @@ mod tests {
             }
         }
         assert_eq!(placed[0].center(), Vec2::splat(100.0));
+    }
+
+    #[test]
+    fn stacking_ends_wherever_on_the_screen_the_numbers_are() {
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for step in 0..20_000 {
+                let wanted = Vec2::new(640.0, 0.037 * step as f32 + 0.013);
+                let half_size = Vec2::new(12.3, 6.0 + 0.0007 * step as f32);
+                let mut placed = Vec::new();
+                for _ in 0..4 {
+                    placed.push(clear_of_others(wanted, half_size, &placed));
+                }
+            }
+            done.send(()).unwrap();
+        });
+        let waited = finished.recv_timeout(std::time::Duration::from_secs(10));
+        assert!(waited.is_ok(), "a number never found its place");
     }
 }

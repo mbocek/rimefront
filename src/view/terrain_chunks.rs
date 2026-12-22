@@ -25,7 +25,34 @@ const SKIRT_DEPTH: f32 = 3.0;
 pub const DETAILED_SPACING: f32 = 0.5;
 pub const COARSE_SPACING: f32 = 2.0;
 
-/// The ground over `area` with its layer weights as vertex colours. Normals come from the heights around each
+/// Landscapes without roads are infinitely far from one, which the GPU could not interpolate.
+const FAR_FROM_ROAD: f32 = 100.0;
+
+/// Crystal soil is whole this close to the middle of a crystal cell and gone at the second distance, which must
+/// stay within `CELL_SIZE`: only the neighbouring cells are asked.
+const SOIL_WHOLE_WITHIN: f32 = 0.7;
+const SOIL_GONE_BEYOND: f32 = 1.9;
+
+/// How much of the ground at `at` is bare soil, from 0 to 1, rounded off around the crystal cells.
+fn soil_around_crystals(at: Vec2, has_crystal: impl Fn(IVec2) -> bool) -> f32 {
+    let cell = (at / CELL_SIZE).floor().as_ivec2();
+    let mut soil = 0.0;
+    for y in -1..=1 {
+        for x in -1..=1 {
+            let neighbour = cell + IVec2::new(x, y);
+            if has_crystal(neighbour) {
+                let distance = at.distance((neighbour.as_vec2() + 0.5) * CELL_SIZE);
+                let faded = ((distance - SOIL_WHOLE_WITHIN)
+                    / (SOIL_GONE_BEYOND - SOIL_WHOLE_WITHIN))
+                    .clamp(0.0, 1.0);
+                soil += 1.0 - faded * faded * (3.0 - 2.0 * faded);
+            }
+        }
+    }
+    soil.min(1.0)
+}
+
+/// The ground over `area` with its layer weights as vertex colours and the distance to the nearest road as U. Normals come from the heights around each
 /// vertex, so neighbouring patches meet without a lighting seam, and a skirt hangs from the edges to hide the
 /// crack where a patch meets a coarser one.
 pub fn build_terrain_patch(
@@ -54,11 +81,7 @@ pub fn build_terrain_patch(
     for z in 0..vertices.y {
         for x in 0..vertices.x {
             let at = point(x, z);
-            let soil = if crystal_soil((at / CELL_SIZE).floor().as_ivec2()) {
-                1.0
-            } else {
-                0.0
-            };
+            let soil = soil_around_crystals(at, &crystal_soil);
             let slope_x = height(x + 1, z) - height(x - 1, z);
             let slope_z = height(x, z + 1) - height(x, z - 1);
             positions.push([at.x, height(x, z), at.y]);
@@ -68,7 +91,7 @@ pub fn build_terrain_patch(
                     .to_array(),
             );
             colors.push(ground.weights(at, soil).to_array());
-            uvs.push([at.x, at.y]);
+            uvs.push([ground.distance_to_road(at).min(FAR_FROM_ROAD), 0.0]);
         }
     }
 
@@ -168,13 +191,13 @@ fn ground_patches() -> Vec<(Rect, f32)> {
     patches
 }
 
-/// The crystal cells under a patch, including the row and column its far edge touches.
+/// The crystal cells under a patch and right around it, whose soil reaches in.
 fn crystal_soil_under(map: &GameMap, area: Rect, spacing: f32) -> Vec<IVec2> {
     if spacing != DETAILED_SPACING {
         return Vec::new();
     }
-    let first = (area.min / CELL_SIZE).floor().as_ivec2();
-    let last = (area.max / CELL_SIZE).floor().as_ivec2();
+    let first = (area.min / CELL_SIZE).floor().as_ivec2() - IVec2::ONE;
+    let last = (area.max / CELL_SIZE).floor().as_ivec2() + IVec2::ONE;
     (first.y..=last.y)
         .flat_map(|y| (first.x..=last.x).map(move |x| IVec2::new(x, y)))
         .filter(|&cell| map.crystal_at(cell) > 0)
@@ -411,6 +434,18 @@ pub fn follow_widened_ground(
 mod tests {
     use super::*;
     use crate::world::map::{MapBounds, set_map_bounds};
+
+    #[test]
+    fn crystal_soil_is_whole_at_the_crystal_and_rounded_at_the_corners() {
+        let only_origin = |cell: IVec2| cell == IVec2::ZERO;
+        let middle = Vec2::splat(CELL_SIZE / 2.0);
+        assert_eq!(soil_around_crystals(middle, only_origin), 1.0);
+        let edge = soil_around_crystals(Vec2::new(CELL_SIZE, CELL_SIZE / 2.0), only_origin);
+        let corner = soil_around_crystals(Vec2::splat(CELL_SIZE), only_origin);
+        assert!(corner < edge && edge < 1.0, "{corner} {edge}");
+        let next_cell = middle + Vec2::X * CELL_SIZE;
+        assert_eq!(soil_around_crystals(next_cell, only_origin), 0.0);
+    }
 
     #[test]
     fn patches_cover_the_ground_once_and_the_map_in_detail() {

@@ -139,6 +139,11 @@ shader tints grass in lush and dry patches and paints the bed under water by its
 only a thin transparent sheet. With the whole of a standard map in view, 8 s of it took 8.2 s of CPU time before
 both and 8.1 s after (three runs each, Apple M5 Pro), at the display's 60 frames a second either way.
 
+The ground mesh carries the distance to the nearest road as its U coordinate, from which the shader draws wheel
+ruts and a grassy strip between them, and rounds the soil off around crystal cells. Both happen in
+`terrain_chunks`, not in `terrain::layer_weights`: that one also decides where scenery grows, so changing it
+would change maps.
+
 Horses, oxen and the people on them are shared too (`mounts.py`): an animal is lofted from elliptical
 sections along its body, neck, head and legs (`geometry.add_loft`), harnessed for riding, draught or in
 armour, and riders and drivers are the infantry's body seated or standing, dressed by a `MountedKit`.

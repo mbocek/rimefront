@@ -39,6 +39,10 @@ const LUSH_MEADOW: vec3<f32> = vec3<f32>(0.74, 0.96, 0.78);
 const DRY_MEADOW: vec3<f32> = vec3<f32>(1.14, 1.05, 1.0);
 const SHALLOW_WATER: vec3<f32> = vec3<f32>(0.13, 0.42, 0.4);
 const DEEP_WATER: vec3<f32> = vec3<f32>(0.004, 0.04, 0.075);
+// Metres from the middle of a road to the track a wheel leaves, and half that track's width.
+const RUT_DISTANCE: f32 = 0.75;
+const RUT_HALF_WIDTH: f32 = 0.34;
+const SNOW_SHADE: vec3<f32> = vec3<f32>(0.62, 0.72, 0.88);
 // Same as SNOW in src/season.rs.
 const SNOW_COLOR: vec3<f32> = vec3<f32>(0.82, 0.86, 0.92);
 
@@ -69,6 +73,13 @@ fn meadow(world_xz: vec2<f32>, broad_patches: f32) -> vec3<f32> {
     return mix(LUSH_MEADOW, DRY_MEADOW, dryness);
 }
 
+// Wheel tracks along a road, from 0 to 1, wandering a little and worn unevenly.
+fn wheel_ruts(world_xz: vec2<f32>, road_distance: f32) -> f32 {
+    let wander = (value_noise(world_xz * 0.22) - 0.5) * 0.5;
+    let track = 1.0 - smoothstep(0.0, RUT_HALF_WIDTH, abs(road_distance + wander - RUT_DISTANCE));
+    return track * (0.55 + 0.45 * value_noise(world_xz * 0.8));
+}
+
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
     var pbr_input = pbr_input_from_standard_material(in, is_front);
@@ -79,9 +90,25 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     {
         splat = clamp(in.color, vec4<f32>(0.0), vec4<f32>(1.0));
     }
+    var grass = max(1.0 - (splat.x + splat.y + splat.z + splat.w), 0.0);
+    var dirt = splat.x;
+    var ruts = 0.0;
+    if dirt > 0.001 {
+        let road_distance = in.uv.x;
+        if road_distance < RUT_DISTANCE * 2.0 {
+            ruts = wheel_ruts(world_xz, road_distance) * smoothstep(0.3, 0.8, dirt);
+        }
+        // Tufts and bare spots where grass meets dirt, and a grassy strip between the wheel tracks.
+        let tufts = value_noise(world_xz * 1.3) * 0.6 + value_noise(ANTI_TILE_ROTATION * world_xz * 3.1) * 0.4;
+        let open_ground = grass + dirt;
+        let raggedness = 4.0 * grass * dirt / (open_ground * open_ground);
+        let verge = (1.0 - smoothstep(0.1, 0.6, road_distance)) * smoothstep(0.4, 0.6, tufts) * 0.6;
+        dirt = clamp(dirt + (tufts - 0.5) * 1.6 * raggedness * open_ground - verge * dirt + ruts * grass, 0.0, open_ground);
+        grass = open_ground - dirt;
+    }
     var weights = array<f32, 5>(
-        max(1.0 - (splat.x + splat.y + splat.z + splat.w), 0.0),
-        splat.x,
+        grass,
+        dirt,
         splat.y,
         splat.z,
         splat.w,
@@ -144,12 +171,21 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let broad_shading = 1.0 + (value_noise(world_xz * 0.018) - 0.5) * 2.0 * terrain.macro_variation;
     albedo *= broad_shading;
 
+    albedo *= 1.0 - 0.38 * ruts;
+
     if terrain.snow_cover > 0.0 {
-        let drift = value_noise(world_xz * 0.3) * 0.6 + value_noise(world_xz * 1.9) * 0.4;
+        // Bending the coordinates hides the noise's square lattice, which showed as blocky bare spots.
+        let bend = vec2<f32>(value_noise(world_xz * 0.5), value_noise(world_xz * 0.5 + vec2<f32>(31.0, 7.0))) * 2.4;
+        let bent = ANTI_TILE_ROTATION * world_xz + bend;
+        let drift = value_noise(bent * 0.3) * 0.6 + value_noise(bent * 1.1) * 0.25 + value_noise(world_xz * 4.3) * 0.15
+            + ruts * 0.3;
         let flat_ground = smoothstep(0.7, 0.95, pbr_input.world_normal.y);
         let above_water = smoothstep(terrain.water_level + 0.15, terrain.water_level + 0.7, in.world_position.y);
         let snow = flat_ground * above_water * smoothstep(0.55, 0.3, drift - terrain.snow_cover * 0.45);
-        albedo = mix(albedo, SNOW_COLOR, snow);
+        // Wind piles snow into long low ridges across its way; their lee side lies in a blue shade.
+        let ridges = value_noise(vec2<f32>(bent.x * 0.16, bent.y * 0.75));
+        let snow_color = mix(SNOW_COLOR, SNOW_SHADE, 0.55 * smoothstep(0.45, 0.85, ridges) + 0.3 * ruts);
+        albedo = mix(albedo, snow_color, snow);
         roughness = mix(roughness, 0.6, snow);
     }
 

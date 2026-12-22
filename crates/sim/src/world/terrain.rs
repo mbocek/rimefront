@@ -492,6 +492,13 @@ fn distance_to_polyline(point: Vec2, polyline: &[Vec2]) -> f32 {
         .fold(f32::MAX, f32::min)
 }
 
+fn distance_to_roads(position: Vec2, roads: &[Vec<Vec2>]) -> f32 {
+    roads
+        .iter()
+        .map(|road| distance_to_polyline(position, road))
+        .fold(f32::MAX, f32::min)
+}
+
 pub struct GroundLayers {
     landscape: Landscape,
     roads: Vec<Vec<Vec2>>,
@@ -507,6 +514,10 @@ impl GroundLayers {
             landscape,
             roads: landscape.roads(),
         }
+    }
+
+    pub fn distance_to_road(&self, position: Vec2) -> f32 {
+        distance_to_roads(position, &self.roads)
     }
 
     /// Blend weights of the terrain layers dirt, rock, riverbed and base gravel; grass fills the remainder.
@@ -547,10 +558,7 @@ fn layer_weights(
         .min(1.0);
     let riverbed = smoothstep(0.05, 0.5, landscape.water_depth(column, row))
         .max(1.0 - smoothstep(1.4, 2.6, landscape.distance_to_water(column, row)));
-    let road_distance = roads
-        .iter()
-        .map(|road| distance_to_polyline(position, road))
-        .fold(f32::MAX, f32::min);
+    let road_distance = distance_to_roads(position, roads);
     let road_edge_noise = fractal_noise(position * 0.6, 2, 31) * 0.6;
     let road = 1.0
         - smoothstep(

@@ -9,7 +9,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 from . import geometry as geo
 from .animation import finish_rig_action, frames_for, start_rig_action
 from .details import add_pipe_run
-from .parts import AUTO_SMOOTH, BODY, box, current_assembly, cylinder, cylinder_between, group, lathe, part, sphere
+from .parts import AUTO_SMOOTH, BODY, box, current_assembly, cylinder, cylinder_between, group, lathe, part, slab, sphere
 
 GLASS = "Glass"
 FACING_FRONT = (0.0, math.pi / 2, 0.0)
@@ -42,9 +42,26 @@ LAUNCHER_SEAT = Vector((0.0, -0.19, 1.5))
 LAUNCHER_GRIP = Vector((0.17, -0.19, 1.36))
 LAUNCHER_FOREGRIP = Vector((0.35, -0.17, 1.38))
 
+# A foot as level outlines from the ground up: (height, heel, toe) measured from the ankle, and the half width.
+FOOT_SHAPE = ((0.022, -0.085, 0.195, 0.062), (0.06, -0.085, 0.195, 0.064), (0.095, -0.08, 0.15, 0.058),
+              (0.13, -0.07, 0.075, 0.056), (0.175, -0.066, 0.066, 0.06))
+SOLE_HEIGHT = 0.024
+CHEST_LEAN = (0.0, math.radians(6), 0.0)
+
 HANGING_HAND = {"L": Vector((0.06, 0.26, 0.86)), "R": Vector((0.06, -0.26, 0.86))}
 
 CARRY_RIFLE, CARRY_LAUNCHER, CARRY_NOTHING = "rifle", "launcher", "nothing"
+
+
+@dataclass(frozen=True)
+class Outfit:
+    """The clothes of an age: what covers the legs and the chest. None for a material means the kit's own."""
+    add_thigh: Callable
+    add_shin: Callable
+    add_foot: Callable
+    add_chest: Callable
+    forearm: str | None = None
+    hand: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,6 +79,7 @@ class SoldierKit:
     cloth: str = "Uniform"
     gear: str = "Webbing"
     boots: str = "Rubber"
+    outfit: Outfit = field(default_factory=lambda: COMBAT_DRESS)
     shouldered_offset: Vector = field(default_factory=Vector)
     ready_poles: tuple = (Vector((-0.2, -0.6, -1.0)), Vector((0.4, 0.5, -1.0)))
     aim_poles: tuple = (Vector((-0.1, -1.0, -0.4)), Vector((0.2, 0.3, -1.0)))
@@ -110,6 +128,63 @@ def limb(material_name, start, end, shape, name):
     profile = [(radius, (along - 0.5) * length) for along, radius in shape]
     return part(material_name, lambda bm: geo.add_lathe(bm, profile, matrix, LIMB_SEGMENTS), shading=AUTO_SMOOTH,
                 name=name)
+
+
+def add_foot_shape(upper_material, sole_material, ankle):
+    """A foot narrowing at the instep and rounded at the toe, on a sole of its own."""
+    def outline(heel, toe, half_width):
+        length = toe - heel
+        half = [(heel, 0.55), (heel + 0.12 * length, 0.95), (heel + 0.66 * length, 1.0), (heel + 0.9 * length, 0.72),
+                (toe, 0.3)]
+        right = [(ankle.x + x, ankle.y - share * half_width) for x, share in half]
+        left = [(ankle.x + x, ankle.y + share * half_width) for x, share in reversed(half)]
+        return right + left
+
+    def build_upper(bm):
+        rings = [[bm.verts.new((x, y, z)) for x, y in outline(heel, toe, half_width)]
+                 for z, heel, toe, half_width in FOOT_SHAPE]
+        for lower, upper in zip(rings, rings[1:]):
+            geo.bridge_closed_loops(bm, lower, upper)
+        bm.faces.new(rings[-1])
+
+    _, heel, toe, half_width = FOOT_SHAPE[0]
+    part(upper_material, build_upper, shading=AUTO_SMOOTH, name="Foot")
+    slab(sole_material, outline(heel - 0.006, toe + 0.006, half_width + 0.006), 0.0, SOLE_HEIGHT, bevel=0.0,
+         name="Sole")
+
+
+def add_boot(kit, ankle):
+    add_foot_shape(kit.boots, "Rubber", ankle)
+
+
+def add_combat_thigh(kit, hip, knee, sign):
+    limb(kit.cloth, hip, knee, THIGH_SHAPE, "Thigh")
+    pocket_out = limb_radius(THIGH_SHAPE, 0.4) - 0.012
+    box(kit.gear, (0.07, 0.07, 0.15), hip.lerp(knee, 0.4) + Vector((0, sign * pocket_out, 0)), bevel=0.015,
+        name="ThighPocket")
+
+
+def add_padded_shin(kit, knee, ankle):
+    limb(kit.cloth, knee, ankle, SHIN_SHAPE, "Shin")
+    sphere(kit.cloth, KNEE_RADIUS, knee, segments=LIMB_SEGMENTS, rings=6, name="Knee")
+    box(kit.gear, (0.05, 0.11, 0.12), knee + Vector((KNEE_RADIUS - 0.008, 0, 0.0)), bevel=0.015, name="KneePad")
+
+
+def add_shoulder_straps(material_name):
+    for sign in (-1, 1):
+        box(material_name, (0.29, 0.06, 0.02), (0.0, sign * 0.11, 1.42), CHEST_LEAN, bevel=0.005,
+            name="ShoulderStrap")
+
+
+def add_plate_carrier(kit):
+    box(kit.gear, (0.29, 0.37, 0.3), (0.01, 0.0, 1.25), CHEST_LEAN, bevel=0.03, name="PlateCarrier")
+    for y in (-0.1, 0.0, 0.1):
+        box(kit.gear, (0.06, 0.08, 0.1), (0.165, y, 1.15), CHEST_LEAN, bevel=0.015, name="MagPouch")
+    add_shoulder_straps(kit.gear)
+
+
+COMBAT_DRESS = Outfit(add_thigh=add_combat_thigh, add_shin=add_padded_shin, add_foot=add_boot,
+                      add_chest=add_plate_carrier)
 
 
 def add_armband(build, side, half_width, proud, material_name, name):
@@ -167,20 +242,11 @@ class SoldierBuild:
         for side, sign in (("L", 1), ("R", -1)):
             hip, knee, ankle = HIP_JOINT[side], KNEE[side], ANKLE[side]
             with self.bone_mesh(f"thigh.{side}"):
-                limb(self.kit.cloth, hip, knee, THIGH_SHAPE, "Thigh")
-                pocket_out = limb_radius(THIGH_SHAPE, 0.4) - 0.012
-                box(self.kit.gear, (0.07, 0.07, 0.15), hip.lerp(knee, 0.4) + Vector((0, sign * pocket_out, 0)),
-                    bevel=0.015, name="ThighPocket")
+                self.kit.outfit.add_thigh(self.kit, hip, knee, sign)
             with self.bone_mesh(f"shin.{side}"):
-                limb(self.kit.cloth, knee, ankle, SHIN_SHAPE, "Shin")
-                sphere(self.kit.cloth, KNEE_RADIUS, knee, segments=LIMB_SEGMENTS, rings=6, name="Knee")
-                box(self.kit.gear, (0.05, 0.11, 0.12), knee + Vector((KNEE_RADIUS - 0.008, 0, 0.0)), bevel=0.015,
-                    name="KneePad")
+                self.kit.outfit.add_shin(self.kit, knee, ankle)
             with self.bone_mesh(f"foot.{side}"):
-                box(self.kit.boots, (0.28, 0.13, 0.12), Vector((ankle.x + 0.055, ankle.y, 0.06)), bevel=0.03,
-                    name="Boot")
-                box(self.kit.gear, (0.15, 0.14, 0.07), Vector((ankle.x, ankle.y, 0.135)), bevel=0.025,
-                    name="BootCuff")
+                self.kit.outfit.add_foot(self.kit, ankle)
 
     def _add_torso(self):
         with self.bone_mesh("hips"):
@@ -191,19 +257,13 @@ class SoldierBuild:
         with self.bone_mesh("spine"):
             box(self.kit.cloth, (0.21, 0.35, 0.16), (0.0, 0.0, 1.11), bevel=0.05, name="Waist")
         with self.bone_mesh("chest"):
-            box(self.kit.cloth, (0.24, 0.4, 0.3), (0.0, 0.0, 1.3), (0, math.radians(6), 0), bevel=0.07, name="Torso")
-            box(self.kit.gear, (0.29, 0.37, 0.3), (0.01, 0.0, 1.25), (0, math.radians(6), 0), bevel=0.03,
-                name="PlateCarrier")
-            for y in (-0.1, 0.0, 0.1):
-                box(self.kit.gear, (0.06, 0.08, 0.1), (0.165, y, 1.15), (0, math.radians(6), 0), bevel=0.015,
-                    name="MagPouch")
+            box(self.kit.cloth, (0.24, 0.4, 0.3), (0.0, 0.0, 1.3), CHEST_LEAN, bevel=0.07, name="Torso")
+            self.kit.outfit.add_chest(self.kit)
             for sign in (-1, 1):
                 sphere(self.kit.cloth, SHOULDER_RADIUS, (0.0, sign * 0.2, 1.39), segments=LIMB_SEGMENTS, rings=6,
                        name="Shoulder")
                 box("TeamColor", (0.09, 0.012, 0.07), (0.0, sign * (0.196 + SHOULDER_RADIUS), 1.355), bevel=0.0,
                     name="ShoulderPatch")
-                box(self.kit.gear, (0.29, 0.06, 0.02), (0.0, sign * 0.11, 1.42), (0, math.radians(6), 0), bevel=0.005,
-                    name="ShoulderStrap")
 
     def _add_arm(self, side):
         shoulder, elbow, hand = SHOULDER[side], self.kit.elbow[side], self.kit.hand[side]
@@ -211,10 +271,10 @@ class SoldierBuild:
             limb(self.kit.cloth, shoulder, elbow, UPPER_ARM_SHAPE, "UpperArm")
             sphere(self.kit.cloth, ELBOW_RADIUS, elbow, segments=LIMB_SEGMENTS, rings=6, name="Elbow")
         with self.bone_mesh(f"forearm.{side}"):
-            limb(self.kit.cloth, elbow, hand, FOREARM_SHAPE, "Forearm")
+            limb(self.kit.outfit.forearm or self.kit.cloth, elbow, hand, FOREARM_SHAPE, "Forearm")
         with self.bone_mesh(f"hand.{side}"):
-            sphere(self.kit.gear, HAND_RADIUS, hand, scale=(1.1, 0.9, 1.0), segments=LIMB_SEGMENTS, rings=6,
-                   name="Glove")
+            sphere(self.kit.outfit.hand or self.kit.gear, HAND_RADIUS, hand, scale=(1.1, 0.9, 1.0), segments=LIMB_SEGMENTS, rings=6,
+                   name="Hand")
 
     def _rig_and_animate(self, root, merged):
         rig = _create_rig(root, self.skeleton)

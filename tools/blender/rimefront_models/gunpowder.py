@@ -11,6 +11,7 @@ from .animation import add_spin_animation
 from .buildings import BARREL, FOUNDATION_HEIGHT, add_band_around, add_tile_field, chamfered_rect, radius_at
 from .details import add_crate, add_flag, add_outline_band, add_railing
 from .mounts import BARDED, DRAUGHT, HORSE_SADDLE_HEIGHT, MountedKit, add_horse, add_seated_figure, add_standing_figure
+from .outfits import COAT
 from .parts import (AUTO_SMOOTH, FLAT, SMOOTH, TURRET, batch, box, current_assembly, cylinder, cylinder_between, group,
                     lathe, part, prism, slab, sphere)
 from .soldier import (CARRY_NOTHING, CARRY_RIFLE, FACING_FRONT, HANGING_HAND, RIFLE_BUTT, RIFLE_GRIP, RIFLE_HANDGUARD,
@@ -110,15 +111,15 @@ EMPTY_HANDS = dict(
     elbow=_elbows(HANGING_HAND, {"L": Vector((-0.3, 0.3, 0.0)), "R": Vector((-0.3, -0.3, 0.0))}),
 )
 MUSKETEER = SoldierKit(add_weapon=add_musket, add_helmet=add_tricorne, add_backpack=add_cartridge_box,
-                       cloth="Wool", gear="Leather", boots="Felt", **MUSKET_HOLD)
+                       cloth="Wool", gear="Leather", boots="Felt", outfit=COAT, **MUSKET_HOLD)
 BOMBARDIER = SoldierKit(add_weapon=lambda: add_musket(bayonet=False), add_helmet=add_mitre_cap,
-                        add_backpack=add_grenade_bag, cloth="Wool", gear="Leather", boots="Felt", **MUSKET_HOLD)
+                        add_backpack=add_grenade_bag, cloth="Wool", gear="Leather", boots="Felt", outfit=COAT, **MUSKET_HOLD)
 JAEGER = SoldierKit(add_weapon=add_hunting_rifle, add_helmet=add_feathered_hat, add_backpack=add_powder_horn,
-                    cloth="Olive", gear="Leather", boots="Felt", **MUSKET_HOLD)
+                    cloth="Olive", gear="Leather", boots="Felt", outfit=COAT, **MUSKET_HOLD)
 SURGEON = SoldierKit(add_weapon=lambda: None, add_helmet=lambda: add_tricorne(band="Whitewash"),
-                     add_backpack=add_surgeon_bag, cloth="Felt", gear="Leather", boots="Felt", **EMPTY_HANDS)
+                     add_backpack=add_surgeon_bag, cloth="Felt", gear="Leather", boots="Felt", outfit=COAT, **EMPTY_HANDS)
 SAPPER = SoldierKit(add_weapon=lambda: None, add_helmet=add_tricorne, add_backpack=add_sapper_tools,
-                    cloth="Canvas", gear="Leather", boots="Felt", **EMPTY_HANDS)
+                    cloth="Canvas", gear="Leather", boots="Felt", outfit=COAT, **EMPTY_HANDS)
 
 
 def build_musketeer():

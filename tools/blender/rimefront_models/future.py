@@ -14,6 +14,7 @@ from .details import (add_antenna, add_beacon, add_bolt_circle, add_flag, add_ha
                       add_vent_grille)
 from .gunpowder import EMPTY_HANDS, MUSKET_HOLD
 from .ore import Crystal, add_crystal
+from .outfits import EXOSUIT
 from .parts import (AUTO_SMOOTH, FLAT, TURRET, batch, box, current_assembly, cylinder, cylinder_between, group, lathe,
                     part, prism, slab, sphere)
 from .soldier import RIFLE_BUTT, RIFLE_MUZZLE, SoldierBuild, SoldierKit
@@ -61,7 +62,7 @@ def add_fabricator_pack():
 
 
 def _exosuit(**kit):
-    return SoldierKit(cloth="Plating", gear="PlatingDark", boots="PlatingDark", **kit)
+    return SoldierKit(cloth="Plating", gear="PlatingDark", boots="PlatingDark", outfit=EXOSUIT, **kit)
 
 
 EXO_TROOPER = _exosuit(add_weapon=add_pulse_rifle, add_helmet=add_visor_helm, add_backpack=add_power_pack,
@@ -2610,9 +2611,21 @@ def build_sentinel():
         _add_thruster((-1.34, side * 0.22, 0.68), 0.1)
     add_lamp((1.31, 0.0, 0.8), FACING_FRONT, radius=0.045, depth=0.05)
     _add_tail_lamps(-1.29, 0.36, 0.84)
+    _add_sentinel_deck()
     with group(TURRET, SENTINEL_TURRET_PIVOT):
         _build_sentinel_mount(SENTINEL_TURRET_PIVOT)
     animate_vehicle(ground_speed=5.0, recoil=Vector((-0.08, 0.0, 0.0)))
+
+
+def _add_sentinel_deck():
+    deck_z = SENTINEL_TURRET_PIVOT.z
+    _add_hatch((0.55, 0.0, deck_z), 0.3, 0.32)
+    box("TeamColor", (0.24, 0.34, 0.012), (0.85, 0.0, deck_z + 0.006), bevel=0.0, name="BowTeamPlate")
+    _add_panel_seams([((0.36, -0.42, deck_z), (0.36, 0.42, deck_z)), ((-0.58, -0.42, deck_z), (-0.58, 0.42, deck_z))])
+    for side in (-1, 1):
+        add_vent_grille((-0.85, side * 0.21, deck_z), 0.42, 0.32, 6, frame_material="PlatingDark")
+        box("Glow", (0.5, 0.012, 0.03), (0.0, side * 0.445, deck_z - 0.035), bevel=0.0, name="DeckEdgeLight")
+    add_antenna((-1.12, 0.3, deck_z), 0.7)
 
 
 def _build_sentinel_mount(base):
@@ -2620,7 +2633,7 @@ def _build_sentinel_mount(base):
     lathe("Plating", [(0.4, 0.06), (0.38, 0.22), (0.26, 0.34), (0.0, 0.36)], base, segments=20, cap_start=False,
           name="SensorDome")
     cylinder("TeamColor", 0.4, 0.04, base + Vector((0.0, 0.0, 0.12)), segments=20, name="DomeTeamBand")
-    _add_sensor_pod(base + Vector((-0.2, 0.0, 0.32)), heading=0.0)
+    _add_sky_radar(base + Vector((-0.34, 0.0, 0.2)))
     tilt = geo.placement(SENTINEL_BARREL_PIVOT, (0.0, -SENTINEL_ELEVATION, 0.0))
     with group(BARREL, SENTINEL_BARREL_PIVOT, parent=TURRET):
         box("PlatingDark", (0.32, 0.62, 0.16), bevel=0.02, name="EmitterCradle", matrix=tilt)
@@ -2629,12 +2642,32 @@ def _build_sentinel_mount(base):
             breech = tilt @ Vector((0.05, y, 0.0))
             cylinder_between("Gunmetal", breech, emitter, 0.035, 8, name="LaserEmitter")
             sphere("Glow", 0.045, emitter, segments=8, rings=4, name="EmitterLens")
+            cylinder_between("Plating", tilt @ Vector((0.16, y, 0.0)), tilt @ Vector((0.5, y, 0.0)), 0.055, 8,
+                             name="EmitterSleeve")
+            cylinder_between("Glow", tilt @ Vector((0.56, y, 0.0)), tilt @ Vector((0.6, y, 0.0)), 0.05, 8,
+                             name="EmitterCoil")
+        for side in (-1, 1):
+            box("Plating", (0.44, 0.1, 0.26), bevel=0.02, name="CradleCheek",
+                matrix=tilt @ geo.placement((0.02, side * 0.36, 0.0)))
         box("TeamColor", (0.2, 0.5, 0.012), bevel=0.0, name="CradleTeamStripe",
             matrix=tilt @ geo.placement((0.0, 0.0, 0.086)))
 
 
+def _add_sky_radar(base):
+    """A flat radar panel leaning back behind the emitters to watch the sky."""
+    panel = geo.placement(base + Vector((-0.08, 0.0, 0.34)), (0.0, math.radians(-35), 0.0))
+    cylinder("Gunmetal", 0.05, 0.3, base + Vector((0.0, 0.0, 0.12)), segments=8, name="RadarNeck")
+    box("PlatingDark", (0.06, 0.66, 0.34), bevel=0.015, name="RadarPanel", matrix=panel)
+    box("TeamColor", (0.012, 0.58, 0.06), bevel=0.0, name="RadarTeamStripe",
+        matrix=panel @ geo.placement((0.034, 0.0, 0.11)))
+    elements = [lambda bm, y=y, z=z: geo.add_box(bm, (0.012, 0.11, 0.06), panel @ geo.placement((0.034, y, z)))
+                for y in (-0.21, -0.07, 0.07, 0.21) for z in (-0.1, -0.01)]
+    batch("Glow", elements, name="RadarElements")
+
+
 DRONE_DUCT_REACH = 0.82
 DRONE_DUCT_RADIUS = 0.36
+DRONE_LANCE_SPREAD = 0.36
 
 
 def build_strike_drone():
@@ -2643,9 +2676,8 @@ def build_strike_drone():
     body_mid = _hull_plan(-0.85, 0.95, 0.36, 0.45, 0.14, 0.1)
     body_top = _hull_plan(-0.7, 0.7, 0.26, 0.35, 0.1, 0.08)
     _loft("PlatingDark", [(-0.2, body_low), (0.0, body_mid), (0.08, body_mid), (0.22, body_top)], name="Fuselage")
-    box("TeamColor", (0.9, 0.2, 0.012), (-0.05, 0.0, 0.226), bevel=0.0, name="SpineTeamStripe")
+    _add_drone_back()
     sphere(GLASS, 0.1, (0.86, 0.0, -0.02), scale=(1.2, 1.0, 0.8), segments=12, rings=6, name="SensorBall")
-    cylinder("Glow", 0.06, 0.02, (-0.55, 0.0, 0.228), segments=10, name="DorsalCore")
     for side, lens in ((-1, "WarningLight"), (1, "SignalGreen")):
         sphere(lens, 0.04, (DRONE_DUCT_REACH, side * (DRONE_DUCT_REACH + DRONE_DUCT_RADIUS + 0.01), 0.04),
                segments=8, rings=4, name="NavigationLight")
@@ -2653,13 +2685,31 @@ def build_strike_drone():
         for y_sign in (-1, 1):
             _add_drone_duct(Vector((x_sign * DRONE_DUCT_REACH, y_sign * DRONE_DUCT_REACH, 0.0)))
     for side in (-1, 1):
-        root = Vector((-0.1, side * 0.2, -0.24))
-        box("Gunmetal", (0.3, 0.08, 0.1), root + Vector((0.1, 0.0, 0.06)), bevel=0.01, name="LancePylon")
+        root = Vector((-0.1, side * DRONE_LANCE_SPREAD, 0.0))
+        box("Plating", (0.44, 0.17, 0.13), root + Vector((0.08, 0.0, 0.0)), bevel=0.02, name="LancePod")
+        box("TeamColor", (0.3, 0.09, 0.012), root + Vector((0.08, 0.0, 0.068)), bevel=0.0, name="LancePodTeamPlate")
         cylinder_between("Gunmetal", root, root + Vector((1.0, 0.0, 0.0)), 0.045, 8, name="LanceBarrel")
         for k in range(3):
             cylinder("Glow", 0.06, 0.03, root + Vector((0.45 + k * 0.18, 0.0, 0.0)), ALONG_X, segments=8,
                      name="LanceCoil")
         sphere("ReactorGlow", 0.055, root + Vector((1.0, 0.0, 0.0)), segments=8, rings=4, name="LanceLens")
+
+
+def _add_drone_back():
+    """The drone's back is all the camera sees: a light shell over the dark fuselage, a visor and vents."""
+    low = _hull_plan(-0.62, 0.5, 0.25, 0.25, 0.14, 0.07)
+    high = _hull_plan(-0.55, 0.36, 0.19, 0.2, 0.1, 0.05)
+    _loft("Plating", [(0.2, low), (0.24, low), (0.3, high)], bevel=0.01, name="BackShell")
+    box("TeamColor", (0.5, 0.2, 0.012), (0.0, 0.0, 0.306), bevel=0.0, name="SpineTeamStripe")
+    cylinder("PlatingDark", 0.085, 0.02, (-0.4, 0.0, 0.306), segments=12, name="DorsalCoreRim")
+    cylinder("Glow", 0.06, 0.02, (-0.4, 0.0, 0.314), segments=10, name="DorsalCore")
+    slab(GLASS, [(0.82, -0.08), (0.82, 0.08), (0.56, 0.17), (0.56, -0.17)], 0.12, 0.24, top_scale=0.75, bevel=0.012,
+         name="Visor")
+    for side in (-1, 1):
+        fin = [(-0.86, 0.0), (-0.5, 0.0), (-0.74, 0.26), (-0.92, 0.26)]
+        prism("Plating", fin, 0.03, (0.0, side * 0.2, 0.14), (side * math.radians(-30), 0.0, 0.0), bevel=0.0,
+              name="TailFin")
+        _add_thruster((-0.86, side * 0.13, 0.0), 0.075, length=0.16)
 
 
 def _add_drone_duct(centre):

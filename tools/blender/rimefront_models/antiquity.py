@@ -14,6 +14,7 @@ from .parts import (AUTO_SMOOTH, TURRET, box, current_assembly, cylinder, cylind
 from .mounts import (DRAUGHT, ELEPHANT_DRIVER_SEAT, ELEPHANT_HOWDAH_FLOOR, HORSE_COLLAR, HORSE_HALF_WIDTH,
                      HORSE_SADDLE_HEIGHT, OX_YOKE, MountedKit, add_elephant, add_horse, add_ox, add_seated_figure,
                      add_standing_figure)
+from .outfits import HOPLITE_ARMOUR, ROBE, TUNIC
 from .running_gear import rolling_group
 from .soldier import (CARRY_NOTHING, CARRY_RIFLE, FACING_FRONT, HANGING_HAND, RIFLE_BUTT, RIFLE_GRIP,
                       RIFLE_HANDGUARD, RIFLE_MUZZLE, SoldierBuild, SoldierKit, _elbows)
@@ -124,35 +125,35 @@ SPEARMAN = SoldierKit(
     hand={"L": RIFLE_HANDGUARD, "R": RIFLE_GRIP},
     elbow={"L": Vector((0.2, 0.15, 1.12)), "R": Vector((-0.02, -0.27, 1.13))},
     add_weapon=add_spear, add_helmet=add_bronze_helmet, add_backpack=add_shield_and_tunic_belt,
-    shouldered_offset=Vector((0.02, 0.05, -0.04)), cloth="Linen", gear="Leather", boots="Leather",
+    shouldered_offset=Vector((0.02, 0.05, -0.04)), cloth="Linen", gear="Leather", boots="Leather", outfit=HOPLITE_ARMOUR,
 )
 ARCHER = SoldierKit(
     carry=CARRY_RIFLE, weapon_seat=RIFLE_BUTT, weapon_axis=RIFLE_MUZZLE - RIFLE_BUTT,
     hand={"L": RIFLE_HANDGUARD, "R": RIFLE_GRIP},
     elbow={"L": Vector((0.2, 0.15, 1.12)), "R": Vector((-0.02, -0.27, 1.13))},
     add_weapon=add_bow, add_helmet=add_leather_cap, add_backpack=add_quiver,
-    shouldered_offset=Vector((0.02, 0.05, -0.04)), cloth="Linen", gear="Leather", boots="Leather",
+    shouldered_offset=Vector((0.02, 0.05, -0.04)), cloth="Linen", gear="Leather", boots="Leather", outfit=TUNIC,
 )
 HEALER = SoldierKit(
     carry=CARRY_NOTHING, weapon_seat=Vector((0.0, -0.18, 0.98)), weapon_axis=Vector((0.0, 0.0, -1.0)),
     hand=HANGING_HAND,
     elbow=_elbows(HANGING_HAND, {"L": Vector((-0.3, 0.3, 0.0)), "R": Vector((-0.3, -0.3, 0.0))}),
     add_weapon=lambda: None, add_helmet=add_hood, add_backpack=add_herb_satchel,
-    cloth="Linen", gear="Linen", boots="Leather",
+    cloth="Linen", gear="Leather", boots="Leather", outfit=ROBE,
 )
 SCORPION_CREW = SoldierKit(
     carry=CARRY_RIFLE, weapon_seat=RIFLE_BUTT, weapon_axis=RIFLE_MUZZLE - RIFLE_BUTT,
     hand={"L": RIFLE_HANDGUARD, "R": RIFLE_GRIP},
     elbow={"L": Vector((0.2, 0.15, 1.12)), "R": Vector((-0.02, -0.27, 1.13))},
     add_weapon=add_gastraphetes, add_helmet=add_bronze_helmet, add_backpack=add_bolt_case,
-    shouldered_offset=Vector((0.02, 0.05, -0.04)), cloth="Linen", gear="Leather", boots="Leather",
+    shouldered_offset=Vector((0.02, 0.05, -0.04)), cloth="Linen", gear="Leather", boots="Leather", outfit=TUNIC,
 )
 BUILDER = SoldierKit(
     carry=CARRY_NOTHING, weapon_seat=Vector((0.0, -0.18, 0.98)), weapon_axis=Vector((0.0, 0.0, -1.0)),
     hand=HANGING_HAND,
     elbow=_elbows(HANGING_HAND, {"L": Vector((-0.3, 0.3, 0.0)), "R": Vector((-0.3, -0.3, 0.0))}),
     add_weapon=lambda: None, add_helmet=add_leather_cap, add_backpack=add_tool_bag,
-    cloth="Canvas", gear="Leather", boots="Leather",
+    cloth="Canvas", gear="Leather", boots="Leather", outfit=TUNIC,
 )
 
 

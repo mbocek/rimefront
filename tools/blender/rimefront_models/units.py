@@ -950,12 +950,30 @@ def build_flak_track():
     box(GLASS, (0.012, 0.35, 0.08), (0.955, -0.45, deck_z + 0.11), bevel=0.0, name="DriverVision")
     for side in (-1, 1):
         add_lamp((1.35, side * 0.5, 0.62), FACING_FRONT, radius=0.05, depth=0.05)
-    add_ammo_box((-0.55, 0.78, deck_z), (0.4, 0.22, 0.2))
-    add_jerrycan((-1.3, -0.82, deck_z))
+    _add_flak_track_fittings(deck_z)
     pivot = Vector((-0.05, 0.0, deck_z))
     with group(TURRET, pivot):
         _build_flak_turret(pivot)
     animate_vehicle(ground_speed=3.2, recoil=-FLAK_AXIS * FLAK_RECOIL)
+
+
+def _add_flak_track_fittings(deck_z):
+    """What the camera above sees on the hull around the turret: hatch, glacis plate, bins, tools and a tarp."""
+    glacis_slope = math.atan2(0.31, 0.45)
+    box("TeamColor", (0.36, 0.8, 0.014), (1.28, 0.0, 0.707), (0.0, glacis_slope, 0.0), bevel=0.0,
+        name="GlacisTeamPlate")
+    for y in (-0.52, 0.52):
+        add_rivets_along((1.1, y, 0.83), (1.42, y, 0.61), 5, normal=(0.57, 0.0, 0.82), radius=0.016)
+    box("ArmorDark", (0.36, 0.4, 0.03), (0.8, 0.42, deck_z + 0.015), bevel=0.0, name="CommanderHatchFrame")
+    box("ArmorLight", (0.3, 0.34, 0.03), (0.8, 0.42, deck_z + 0.04), bevel=0.01, name="CommanderHatch")
+    for side in (-1, 1):
+        box("ArmorLight", (0.6, 0.2, 0.14), (-1.0, side * 0.74, deck_z + 0.07), bevel=0.015, name="StowageBin")
+        box("TeamColor", (0.54, 0.16, 0.012), (-1.0, side * 0.74, deck_z + 0.146), bevel=0.0, name="BinLidTeamPanel")
+        cylinder_between("Wood", (0.1, side * 0.86, deck_z + 0.03), (0.62, side * 0.86, deck_z + 0.03), 0.022, 6,
+                         name="ToolHandle")
+        box("Steel", (0.16, 0.12, 0.02), (0.68, side * 0.86, deck_z + 0.03), bevel=0.0, name="ShovelBlade")
+    add_tarp_roll((-1.36, -0.55, deck_z + 0.07), (-1.36, 0.55, deck_z + 0.07))
+    add_antenna((-0.72, -0.82, deck_z), 0.8)
 
 
 def _build_flak_turret(pivot):
@@ -975,6 +993,14 @@ def _build_flak_turret(pivot):
             lathe("Gunmetal", [(0.0, 0.0), (0.06, 0.0), (0.06, 0.2), (0.04, 0.24), (0.04, 1.15), (0.055, 1.18),
                                (0.055, 1.3), (0.025, 1.3), (0.025, 1.24)], root, FLAK_BARREL_TILT, segments=10,
                   cap_end=False, name="FlakBarrel")
+            shield = geo.placement(root + FLAK_AXIS * 0.3 + Vector((0.0, side * 0.16, 0.0)), FLAK_BARREL_TILT)
+            box("Armor", (0.42, 0.18, 0.03), bevel=0.01, name="GunShield", matrix=shield)
+            box("TeamColor", (0.3, 0.1, 0.012), bevel=0.0, name="GunShieldTeamPlate",
+                matrix=shield @ geo.placement((0.0, 0.0, 0.02)))
+            cylinder("ArmorDark", 0.13, 0.12, root + Vector((-0.02, side * 0.18, 0.0)), (math.pi / 2, 0.0, 0.0),
+                     segments=12, name="AmmoDrum")
+            cylinder("Brass", 0.06, 0.13, root + Vector((-0.02, side * 0.18, 0.0)), (math.pi / 2, 0.0, 0.0),
+                     segments=8, name="AmmoDrumHub")
     _add_flak_radar(pivot + Vector((-0.5, 0.0, 0.38)))
 
 

@@ -127,6 +127,11 @@ been measured: capture runs on macOS are held at the display's frame rate.
 Infantry of every age share one body (`soldier.py`): limbs are lathed along the bone from a radius profile
 (`THIGH_SHAPE` and the like) instead of straight cylinders, a little heavier than life so a soldier reads as
 a body from the battle camera, and gear worn on a limb follows the profile.
+What they wear over it is an `Outfit`: the modern combat dress in `soldier.py`, the other ages' in `outfits.py`
+(tunics and sandals, coats and tall boots, puttees, exosuits). A skirt or a coat's tails are two halves, one on
+each thigh, so they follow the legs without bones of their own. The outfits brought the 25 infantry models from
+120,000 to 104,000 triangles; the CPU time of a firefight did not change measurably (20 s on an Apple M5 Pro,
+modern age 25.2 s before and 25.0 s after, future 23.7 and 23.6 s).
 
 Horses, oxen and the people on them are shared too (`mounts.py`): an animal is lofted from elliptical
 sections along its body, neck, head and legs (`geometry.add_loft`), harnessed for riding, draught or in

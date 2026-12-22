@@ -75,7 +75,7 @@ def add_profile_prism(bm, profile_xz, width, matrix):
     half = width / 2.0
     near = [bm.verts.new(matrix @ Vector((x, -half, z))) for x, z in profile_xz]
     far = [bm.verts.new(matrix @ Vector((x, half, z))) for x, z in profile_xz]
-    _bridge_closed_loops(bm, near, far)
+    bridge_closed_loops(bm, near, far)
     bm.faces.new(near)
     bm.faces.new(list(reversed(far)))
     return near + far
@@ -90,7 +90,7 @@ def add_slab(bm, outline_xy, z_bottom, z_top, matrix=Matrix(), top_scale=1.0, to
         tx = centre.x + (x - centre.x) * top_scale + top_offset[0]
         ty = centre.y + (y - centre.y) * top_scale + top_offset[1]
         top.append(bm.verts.new(matrix @ Vector((tx, ty, z_top))))
-    _bridge_closed_loops(bm, bottom, top)
+    bridge_closed_loops(bm, bottom, top)
     bm.faces.new(list(reversed(bottom)))
     bm.faces.new(top)
     return bottom + top
@@ -152,7 +152,7 @@ def recalc_normals(bm):
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
 
 
-def _bridge_closed_loops(bm, loop_a, loop_b):
+def bridge_closed_loops(bm, loop_a, loop_b):
     count = len(loop_a)
     for i in range(count):
         j = (i + 1) % count

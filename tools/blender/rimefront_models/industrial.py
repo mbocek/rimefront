@@ -17,11 +17,12 @@ from .details import (add_bolt_circle, add_crate, add_drum, add_flag, add_jerryc
 from .gunpowder import EMPTY_HANDS, MUSKET_HOLD
 from .nature import add_boulder
 from .ore import Crystal, add_crystal
+from .outfits import SERVICE_DRESS
 from .parts import (AUTO_SMOOTH, FLAT, SMOOTH, TURRET, batch, box, current_assembly, cylinder, cylinder_between, group,
                     lathe, part, prism, slab, sphere)
 from .running_gear import TrackLayout, _belt_outline, _make_track_links, _resample_closed, rolling_group
 from .soldier import RIFLE_BUTT, RIFLE_MUZZLE, SoldierBuild, SoldierKit
-from .units import ALONG_X, GLASS, animate_vehicle
+from .units import ALONG_X, GLASS, add_turret_roof_band, animate_vehicle
 
 
 # Soldiers
@@ -77,7 +78,7 @@ def add_pioneer_tools():
 
 
 def _khaki(**kit):
-    return SoldierKit(cloth="Khaki", gear="Leather", boots="Leather", **kit)
+    return SoldierKit(cloth="Khaki", gear="Leather", boots="Leather", outfit=SERVICE_DRESS, **kit)
 
 
 FUSILIER = _khaki(add_weapon=add_bolt_rifle, add_helmet=add_brodie_helmet, add_backpack=add_webbing_pack,
@@ -3513,6 +3514,7 @@ def build_ironclad():
     for side in (-1, 1):
         _add_ironclad_sponson(side)
     _add_unditching_beam()
+    _add_ironclad_front_deck()
     with group(TURRET, IRONCLAD_TURRET):
         _add_ironclad_turret()
         with group(BARREL, IRONCLAD_TRUNNION, parent=TURRET):
@@ -3544,6 +3546,27 @@ def _add_unditching_beam():
                  name="BeamBand")
 
 
+def _add_ironclad_front_deck():
+    """The driver's hatch, team plate, lamps, spare links and a towing cable on the deck ahead of the turret."""
+    deck = Vector((0.0, 0.0, IRONCLAD_DECK))
+    box("ArmorDark", (0.36, 0.44, 0.035), deck + Vector((1.12, 0.36, 0.017)), bevel=0.0, name="DriverHatchFrame")
+    for y in (0.26, 0.46):
+        box("ArmorLight", (0.3, 0.185, 0.03), deck + Vector((1.12, y, 0.045)), bevel=0.01, name="DriverHatchLeaf")
+    box("TeamColor", (0.42, 0.5, 0.012), deck + Vector((1.12, -0.36, 0.006)), bevel=0.0, name="DeckTeamPlate")
+    for y in (-0.68, 0.68):
+        add_rivets_along((0.7, y, IRONCLAD_DECK), (1.4, y, IRONCLAD_DECK), 7, radius=0.018)
+    for side in (-1, 1):
+        add_lamp((1.5, side * 0.92, IRONCLAD_DECK + 0.02), (0.0, math.pi / 2, 0.0), radius=0.06, depth=0.08,
+                 housing="Brass")
+        links = [lambda bm, k=k, s=side: geo.add_box(bm, (0.16, 0.3, 0.04), geo.placement(
+            (0.88 + k * 0.18, s * 0.92, IRONCLAD_DECK + 0.02))) for k in range(3)]
+        batch("TrackSteel", links, name="SpareTrackLinks")
+        cable = [(-1.05, side * 0.95), (-0.5, side * 1.06), (0.1, side * 1.06)]
+        for (start_x, start_y), (end_x, end_y) in zip(cable, cable[1:]):
+            cylinder_between("Steel", (start_x, start_y, IRONCLAD_DECK + 0.025), (end_x, end_y, IRONCLAD_DECK + 0.025),
+                             0.025, 6, name="TowingCable")
+
+
 def _add_ironclad_turret():
     base = IRONCLAD_TURRET
     cylinder("ArmorDark", 0.78, 0.06, base + Vector((0.0, 0.0, 0.03)), segments=20, name="TurretRing")
@@ -3555,6 +3578,13 @@ def _add_ironclad_turret():
                          normal=(0.0, side, 0.0), radius=0.014)
         box("TeamColor", (0.6, 0.02, 0.14), base + Vector((-0.25, side * 0.71, 0.25)), bevel=0.0,
             name="TurretTeamPanel")
+    roof = base + Vector((0.0, 0.0, 0.6))
+    add_turret_roof_band(outline, 0.9, base, 0.6)
+    box("TeamColor", (0.4, 0.42, 0.012), roof + Vector((-0.38, -0.3, 0.006)), bevel=0.0, name="RoofTeamPlate")
+    box("ArmorDark", (0.34, 0.34, 0.03), roof + Vector((0.18, -0.22, 0.015)), bevel=0.0, name="LoaderHatchFrame")
+    box("ArmorLight", (0.28, 0.28, 0.03), roof + Vector((0.18, -0.22, 0.04)), bevel=0.01, name="LoaderHatch")
+    add_vent_grille(roof + Vector((0.2, 0.26, 0.0)), 0.26, 0.26, 5)
+    cylinder("ArmorLight", 0.15, 0.03, base + Vector((-0.35, 0.3, 0.795)), segments=12, name="CupolaLid")
     cylinder("ArmorDark", 0.2, 0.18, base + Vector((-0.35, 0.3, 0.69)), segments=12, name="CommanderCupola")
     box(GLASS, (0.03, 0.12, 0.05), base + Vector((-0.15, 0.3, 0.72)), bevel=0.0, name="CupolaSlit")
     box("ArmorDark", (0.28, 0.6, 0.4), base + Vector((0.72, 0.0, 0.36)), bevel=0.03, name="Mantlet")

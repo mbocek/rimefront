@@ -15,7 +15,7 @@ use crate::sim::transport::{Embarked, Passengers};
 use crate::ui::key_bindings::{Action, KeyBindings};
 use crate::ui::minimap::MinimapOrder;
 use crate::ui::placement::Placement;
-use crate::ui::sidebar::UiFonts;
+use crate::ui::sidebar::{UiFonts, thin_shadow};
 use crate::ui::structure_tools::StructureTool;
 use crate::ui::support_tools::SupportTool;
 use crate::view::camera::{Cursor, RtsCamera};
@@ -137,7 +137,7 @@ pub fn spawn_selection_box(mut commands: Commands, fonts: Res<UiFonts>) {
             frame.spawn((
                 SelectionCount,
                 fonts.heading("", 15.0, Color::WHITE),
-                TextShadow::default(),
+                thin_shadow(),
                 Node {
                     position_type: PositionType::Absolute,
                     left: Val::Px(0.0),

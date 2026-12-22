@@ -17,7 +17,7 @@ use crate::sim::eras::Era;
 use crate::sim::movement::FLIGHT_ALTITUDE;
 use crate::sim::neutral_sites::UnclaimedSite;
 use crate::sim::outcome::GameOutcome;
-use crate::ui::sidebar::{ACCENT, TEXT_MAIN, UiFonts};
+use crate::ui::sidebar::{ACCENT, TEXT_MAIN, UiFonts, thin_shadow};
 use crate::view::animation::{ReplayMotion, animated_unit_model};
 use crate::view::assets::ModelLibrary;
 use crate::view::effects::{EffectAssets, ShotFlight, spawn_beam, spawn_blast};
@@ -662,7 +662,7 @@ pub fn spawn_replay_hud(
             hud.spawn((
                 ReplayHud,
                 fonts.heading("", 20.0, ACCENT),
-                TextShadow::default(),
+                thin_shadow(),
             ));
             hud.spawn((
                 fonts.text(
@@ -670,7 +670,7 @@ pub fn spawn_replay_hud(
                     15.0,
                     TEXT_MAIN,
                 ),
-                TextShadow::default(),
+                thin_shadow(),
             ));
         });
 }

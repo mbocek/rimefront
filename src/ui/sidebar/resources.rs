@@ -13,74 +13,62 @@ pub struct PowerBarFill;
 #[derive(Component)]
 pub struct PowerBarDemand;
 
-pub(super) fn spawn_resources(sidebar: &mut ChildSpawnerCommands, fonts: &UiFonts) {
+/// Repairing and selling, and the powers called onto the map.
+pub(super) fn spawn_tools(sidebar: &mut ChildSpawnerCommands, fonts: &UiFonts) {
     sidebar
-        .spawn((
-            Node {
-                flex_direction: FlexDirection::Column,
-                padding: UiRect::axes(Val::Px(8.0), Val::Px(6.0)),
-                row_gap: Val::Px(4.0),
-                border: UiRect::all(Val::Px(1.0)),
-                ..default()
-            },
-            BackgroundColor(PANEL_RAISED),
-            BorderColor::all(FRAME),
-        ))
-        .with_children(|panel| {
-            panel
-                .spawn(Node {
-                    justify_content: JustifyContent::SpaceBetween,
-                    align_items: AlignItems::Center,
-                    column_gap: Val::Px(10.0),
+        .spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: Val::Px(4.0),
+            ..default()
+        })
+        .with_children(|tools| {
+            spawn_tool_buttons(tools, fonts);
+            crate::ui::support_tools::spawn_support_buttons(tools, fonts);
+        });
+}
+
+pub(super) fn spawn_power(sidebar: &mut ChildSpawnerCommands, fonts: &UiFonts) {
+    sidebar
+        .spawn(Node {
+            align_items: AlignItems::Center,
+            column_gap: Val::Px(8.0),
+            ..default()
+        })
+        .with_children(|row| {
+            row.spawn((
+                PowerText,
+                fonts.text(tr_fmt("POWER {} used of {}", &[&0, &0]), 14.0, TEXT_MAIN),
+            ));
+            row.spawn((
+                Node {
+                    flex_grow: 1.0,
+                    height: Val::Px(8.0),
                     ..default()
-                })
-                .with_children(|row| {
-                    row.spawn((CreditsText, fonts.heading("$ 0", 26.0, ACCENT)));
-                    spawn_tool_buttons(row, fonts);
-                });
-            crate::ui::support_tools::spawn_support_buttons(panel, fonts);
-            panel
-                .spawn(Node {
-                    align_items: AlignItems::Center,
-                    column_gap: Val::Px(8.0),
-                    ..default()
-                })
-                .with_children(|row| {
-                    row.spawn((
-                        PowerText,
-                        fonts.text(tr_fmt("POWER {} used of {}", &[&0, &0]), 14.0, TEXT_MAIN),
-                    ));
-                    row.spawn((
-                        Node {
-                            flex_grow: 1.0,
-                            height: Val::Px(8.0),
-                            ..default()
-                        },
-                        BackgroundColor(Color::srgb(0.04, 0.05, 0.05)),
-                    ))
-                    .with_children(|bar| {
-                        bar.spawn((
-                            PowerBarFill,
-                            Node {
-                                position_type: PositionType::Absolute,
-                                height: Val::Percent(100.0),
-                                ..default()
-                            },
-                            BackgroundColor(GOOD),
-                        ));
-                        bar.spawn((
-                            PowerBarDemand,
-                            Node {
-                                position_type: PositionType::Absolute,
-                                width: Val::Px(2.0),
-                                height: Val::Px(12.0),
-                                top: Val::Px(-2.0),
-                                ..default()
-                            },
-                            BackgroundColor(TEXT_MAIN),
-                        ));
-                    });
-                });
+                },
+                BackgroundColor(Color::srgb(0.04, 0.05, 0.05)),
+            ))
+            .with_children(|bar| {
+                bar.spawn((
+                    PowerBarFill,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        height: Val::Percent(100.0),
+                        ..default()
+                    },
+                    BackgroundColor(GOOD),
+                ));
+                bar.spawn((
+                    PowerBarDemand,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        width: Val::Px(2.0),
+                        height: Val::Px(12.0),
+                        top: Val::Px(-2.0),
+                        ..default()
+                    },
+                    BackgroundColor(TEXT_MAIN),
+                ));
+            });
         });
 }
 

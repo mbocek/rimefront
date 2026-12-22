@@ -24,40 +24,108 @@ const ATTACK_WARNING_COOLDOWN_SECS: f32 = 12.0;
 #[derive(Resource, Default)]
 pub struct LastAlert(pub Option<Vec3>);
 
-/// Short status lines for the player, shown at the top of the battlefield.
+/// How much a line asks of the player.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Urgency {
+    /// Something to act on or answer, shown at the top of the battlefield.
+    Pressing,
+    /// Good to know, shown small in the corner.
+    Routine,
+}
+
+struct Line {
+    message: String,
+    remaining_secs: f32,
+    urgency: Urgency,
+    /// How many units the line reports promoted; zero for any other line.
+    promotions: u32,
+}
+
+/// Short status lines for the player.
 #[derive(Resource, Default)]
 pub struct Notifications {
-    messages: Vec<(String, f32)>,
+    lines: Vec<Line>,
 }
 
 impl Notifications {
     pub fn push(&mut self, message: impl Into<String>) {
-        self.push_for(message.into(), MESSAGE_LIFETIME_SECS);
+        self.push_line(message.into(), MESSAGE_LIFETIME_SECS, Urgency::Pressing, 0);
     }
 
     pub fn push_mission_message(&mut self, message: impl Into<String>) {
-        self.push_for(message.into(), MISSION_MESSAGE_LIFETIME_SECS);
+        self.push_line(
+            message.into(),
+            MISSION_MESSAGE_LIFETIME_SECS,
+            Urgency::Pressing,
+            0,
+        );
     }
 
-    fn push_for(&mut self, message: String, lifetime_secs: f32) {
-        self.messages.retain(|(existing, _)| *existing != message);
-        self.messages.push((message, lifetime_secs));
-        if self.messages.len() > MAX_VISIBLE_MESSAGES {
-            self.messages.remove(0);
+    pub fn push_routine(&mut self, message: impl Into<String>) {
+        self.push_line(message.into(), MESSAGE_LIFETIME_SECS, Urgency::Routine, 0);
+    }
+
+    /// Promotions come in bursts, so while one is on show the next only raises its count.
+    fn push_promotion(&mut self, message: String) {
+        let already = self
+            .lines
+            .iter()
+            .position(|line| line.promotions > 0)
+            .map_or(0, |index| self.lines.remove(index).promotions);
+        let promotions = already + 1;
+        let message = if promotions > 1 {
+            tr_fmt("{} units promoted", &[&promotions])
+        } else {
+            message
+        };
+        self.push_line(message, MESSAGE_LIFETIME_SECS, Urgency::Routine, promotions);
+    }
+
+    fn push_line(
+        &mut self,
+        message: String,
+        lifetime_secs: f32,
+        urgency: Urgency,
+        promotions: u32,
+    ) {
+        self.lines.retain(|line| line.message != message);
+        self.lines.push(Line {
+            message,
+            remaining_secs: lifetime_secs,
+            urgency,
+            promotions,
+        });
+        let alike = |line: &Line| line.urgency == urgency;
+        if self.lines.iter().filter(|line| alike(line)).count() > MAX_VISIBLE_MESSAGES
+            && let Some(oldest) = self.lines.iter().position(alike)
+        {
+            self.lines.remove(oldest);
         }
     }
 
     pub fn visible(&self) -> impl Iterator<Item = (&str, f32)> {
-        self.messages
+        self.lines.iter().map(Line::shown)
+    }
+
+    pub fn visible_of(&self, urgency: Urgency) -> impl Iterator<Item = (&str, f32)> {
+        self.lines
             .iter()
-            .map(|(message, remaining)| (message.as_str(), (remaining / 0.6).min(1.0)))
+            .filter(move |line| line.urgency == urgency)
+            .map(Line::shown)
     }
 
     fn age(&mut self, dt: f32) {
-        for (_, remaining) in &mut self.messages {
-            *remaining -= dt;
+        for line in &mut self.lines {
+            line.remaining_secs -= dt;
         }
-        self.messages.retain(|(_, remaining)| *remaining > 0.0);
+        self.lines.retain(|line| line.remaining_secs > 0.0);
+    }
+}
+
+impl Line {
+    /// The text and how opaque it is; a line fades out at its end.
+    fn shown(&self) -> (&str, f32) {
+        (self.message.as_str(), (self.remaining_secs / 0.6).min(1.0))
     }
 }
 
@@ -242,6 +310,16 @@ impl SideNews {
         })
     }
 
+    fn urgency(self) -> Urgency {
+        match self {
+            SideNews::Finished(_)
+            | SideNews::Promoted(..)
+            | SideNews::Repaired(_)
+            | SideNews::CrystalSurfaced => Urgency::Routine,
+            _ => Urgency::Pressing,
+        }
+    }
+
     fn is_alarm(self) -> bool {
         matches!(
             self,
@@ -288,7 +366,11 @@ pub fn tell_local_side(
     notifications.age(time.delta_secs());
     for told in news.read().filter(|told| told.team == local.0) {
         if let Some(message) = told.news.message() {
-            notifications.push(message);
+            match (told.news, told.news.urgency()) {
+                (SideNews::Promoted(..), _) => notifications.push_promotion(message),
+                (_, Urgency::Routine) => notifications.push_routine(message),
+                (_, Urgency::Pressing) => notifications.push(message),
+            }
         }
         if let Some(sound) = told.news.sound() {
             cues.write(match (told.at, told.news.is_alarm()) {
@@ -347,5 +429,27 @@ pub fn watch_bases(
             news.write(News::to(team, SideNews::LowPower));
         }
         watch.low_power = low_power;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_burst_of_promotions_is_one_line_and_leaves_warnings_alone() {
+        let mut notifications = Notifications::default();
+        notifications.push("Our base is under attack!");
+        for unit in 0..6 {
+            notifications.push_promotion(format!("Tank {unit} promoted"));
+        }
+        let of = |urgency| {
+            notifications
+                .visible_of(urgency)
+                .map(|(line, _)| line.to_string())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(of(Urgency::Routine), ["6 units promoted"]);
+        assert_eq!(of(Urgency::Pressing), ["Our base is under attack!"]);
     }
 }

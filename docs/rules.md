@@ -97,7 +97,7 @@
   only: Easy and Normal commanders play Balanced unless the battle editor names a style, since a Normal rusher
   beat a player who sat in their base in 5.0 minutes on average against 6.1 for Normal before personalities. Campaign missions keep the Balanced commander. Measured against each
   other in [balance.md](balance.md).
-- **Support powers:** two buttons under the credits call help onto any spot of the map, then recharge. A
+- **Support powers:** two buttons under the minimap call help onto any spot of the map, then recharge. A
   **recon flight** (Z, needs the Command Center, every 2 minutes) reveals 16 m around the spot for 20 s, to
   your allies too. An **artillery barrage** (C, needs a Tech Center, every 3 minutes) drops ten shells within
   7 m of the spot after a 3 s warning, each hurting enemies within 3 m. Both start charging when the match

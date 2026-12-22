@@ -32,7 +32,7 @@
 | U | selected Troop Carriers let their passengers out |
 | B | promote the selected units and defences into the new age, see [eras.md](eras.md) |
 | Z / C, then left-click the map | call a recon flight / an artillery barrage there (right-click or Esc cancels) |
-| V | jump to the last attack on your base or a harvester |
+| V, or a click on the red arrow at the edge | jump to the last attack on your base or a harvester |
 | Ctrl+1-9 (Cmd+1-9) | save the selection as a group |
 | 1-9 / twice quickly | select a group / move the camera to it |
 | Shift+1-9 | add a group to the selection |

@@ -7,7 +7,7 @@ use crate::sim::player_commands::{CommandIssuer, PlayerCommand};
 use crate::sim::production::{BuildItem, Lane, Production};
 use crate::ui::placement::Placement;
 use crate::ui::sidebar::{
-    ACCENT, FRAME, GOOD, PANEL, SIDEBAR_WIDTH, TEXT_DIM, UiFonts, icon_path, set_field,
+    ACCENT, FRAME, GOOD, PANEL, SIDEBAR_WIDTH, TEXT_DIM, UiFonts, icon_path, set_field, thin_shadow,
 };
 
 const SLOT_ICON_SIZE: f32 = 50.0;
@@ -180,7 +180,7 @@ fn spawn_slot(
             if matches!(slot, QueueSlot::AwaitingPlacement(_)) {
                 tile.spawn((
                     fonts.heading(tr("READY"), 13.0, ACCENT),
-                    TextShadow::default(),
+                    thin_shadow(),
                     Node {
                         position_type: PositionType::Absolute,
                         top: Val::Px(2.0),

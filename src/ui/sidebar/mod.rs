@@ -26,7 +26,7 @@ use crate::sim::catalog::{ArmorClass, BuildingKind, Faction, HARVESTER_CAPACITY,
 use crate::sim::components::*;
 use crate::sim::cues::{Sound, SoundCue};
 use crate::sim::economy::Economies;
-use crate::sim::notifications::Notifications;
+use crate::sim::notifications::{Notifications, Urgency};
 use crate::sim::outcome::{GameOutcome, objective_status};
 use crate::sim::production::{BuildItem, EnqueueRefusal, Lane, Production, owned_building_kinds};
 use crate::ui::control_groups::spawn_group_bar;
@@ -62,9 +62,11 @@ pub(crate) const TEXT_DIM: Color = Color::srgb(0.52, 0.56, 0.60);
 pub(crate) const ACCENT: Color = Color::srgb(0.96, 0.74, 0.26);
 pub(crate) const GOOD: Color = Color::srgb(0.35, 0.86, 0.42);
 const WARNING: Color = Color::srgb(0.95, 0.78, 0.22);
-const DANGER: Color = Color::srgb(1.0, 0.33, 0.28);
+pub(crate) const DANGER: Color = Color::srgb(1.0, 0.33, 0.28);
 const PRIMARY_BUTTON: Color = Color::srgb(0.62, 0.45, 0.10);
 const MINIMAP_SIZE: f32 = 236.0;
+/// In a low window the minimap gives way to the build menu.
+const MINIMAP_SHARE_OF_HEIGHT: f32 = 22.0;
 #[derive(Resource)]
 pub struct UiFonts {
     regular: Handle<Font>,
@@ -159,10 +161,14 @@ pub fn build_interface(
             } else {
                 tr(faction.title())
             };
-            spawn_header(sidebar, fonts, title, local.0);
+            let playing = !view.is_spectating();
+            spawn_header(sidebar, fonts, title, local.0, playing);
+            if playing {
+                spawn_power(sidebar, fonts);
+            }
             spawn_minimap(sidebar, &minimap);
-            if !view.is_spectating() {
-                spawn_resources(sidebar, fonts);
+            if playing {
+                spawn_tools(sidebar, fonts);
                 spawn_objective(sidebar, fonts);
                 spawn_tabs(sidebar, fonts);
                 spawn_build_grid(sidebar, fonts, &asset_server, faction);
@@ -188,6 +194,7 @@ fn spawn_header(
     fonts: &UiFonts,
     title: &'static str,
     team: Team,
+    playing: bool,
 ) {
     sidebar
         .spawn(Node {
@@ -197,7 +204,9 @@ fn spawn_header(
             ..default()
         })
         .with_children(|header| {
-            header.spawn(fonts.heading("RIMEFRONT", 30.0, ACCENT));
+            if playing {
+                header.spawn((CreditsText, fonts.heading("$ 0", 30.0, ACCENT)));
+            }
             header.spawn(fonts.heading(title, 16.0, team.ui_color()));
             header
                 .spawn((
@@ -223,7 +232,10 @@ fn spawn_minimap(sidebar: &mut ChildSpawnerCommands, minimap: &Minimap) {
         .spawn((
             Node {
                 align_self: AlignSelf::Center,
-                ..framed(Val::Px(MINIMAP_SIZE + 2.0), Val::Px(MINIMAP_SIZE + 2.0))
+                max_width: Val::Px(MINIMAP_SIZE + 2.0),
+                aspect_ratio: Some(1.0),
+                flex_shrink: 0.0,
+                ..framed(Val::Vh(MINIMAP_SHARE_OF_HEIGHT), Val::Auto)
             },
             BorderColor::all(FRAME_BRIGHT),
             BackgroundColor(Color::BLACK),
@@ -233,8 +245,8 @@ fn spawn_minimap(sidebar: &mut ChildSpawnerCommands, minimap: &Minimap) {
                 .spawn((
                     ImageNode::new(minimap.image.clone()),
                     Node {
-                        width: Val::Px(MINIMAP_SIZE),
-                        height: Val::Px(MINIMAP_SIZE),
+                        width: Val::Percent(100.0),
+                        height: Val::Percent(100.0),
                         ..default()
                     },
                 ))
@@ -242,6 +254,14 @@ fn spawn_minimap(sidebar: &mut ChildSpawnerCommands, minimap: &Minimap) {
                 .observe(jump_camera_on_drag)
                 .observe(order_on_press);
         });
+}
+
+/// Keeps text over the battlefield readable without looking printed twice.
+pub(crate) fn thin_shadow() -> TextShadow {
+    TextShadow {
+        offset: Vec2::splat(1.5),
+        color: Color::BLACK.with_alpha(0.85),
+    }
 }
 
 /// Writes a field only when it differs: any write marks the whole component changed, and changed

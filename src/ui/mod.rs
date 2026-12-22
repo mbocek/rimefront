@@ -1,3 +1,4 @@
+pub mod alert_arrow;
 pub mod control_groups;
 pub mod field_tips;
 pub mod key_bindings;

@@ -9,8 +9,8 @@ pub struct ControlsHint;
 pub(super) fn spawn_controls_help(commands: &mut Commands, fonts: &UiFonts) {
     commands.spawn((
         ControlsHint,
-        fonts.text("", 15.0, TEXT_DIM),
-        TextShadow::default(),
+        fonts.text("", 15.0, TEXT_MAIN),
+        thin_shadow(),
         Pickable::IGNORE,
         Node {
             position_type: PositionType::Absolute,

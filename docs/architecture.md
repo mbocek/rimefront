@@ -121,6 +121,7 @@ The code is a Cargo workspace of three crates:
 | `sidebar/` | `mod.rs` fonts, colours and the sidebar's frame (tabs, tiles with icons); `build_menu` tabs, tiles and their tooltip; `resources` credits and power; `info_panel` the selection; `mission_status` objective, match time and notifications; `controls_help` the key overview; `outcome` the victory or defeat screen |
 | `main_menu/` | `mod.rs` the menu's state, hub and screens; `campaign_map` the operations map and briefings; `battle_setup` the battle editor and random battle options; `age_cards` the ages to pick a battle by; `frozen_window` the snowy scene behind the menu and its melting rime (`assets/shaders/frozen_window.wesl`); `network_page` hosting and joining; `commands` what each button does; `widgets` its buttons and fields; `update_banner` the update notice |
 | `menu`, `perf_overlay` | in-game menu, performance overlay |
+| `alert_arrow` | the arrow at the edge of the battlefield that points to an attack beyond it |
 | `minimap` | minimap |
 | `orders` | selection and player orders |
 | `placement` | placing a structure or dragging a wall with the mouse: ghosts, previews and the resulting command |

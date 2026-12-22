@@ -1,7 +1,12 @@
 use super::*;
 
+/// A line of the feed for news of that urgency, counted from the top.
 #[derive(Component)]
-pub struct NotificationLine(usize);
+pub struct NotificationLine(Urgency, usize);
+
+const NOTIFICATION_LINES: usize = 4;
+/// Above the controls hint and the chat line.
+const ROUTINE_FEED_BOTTOM: f32 = 64.0;
 
 #[derive(Component)]
 pub struct ObjectiveText;
@@ -98,16 +103,42 @@ pub(super) fn spawn_notification_feed(commands: &mut Commands, fonts: &UiFonts) 
             },
             Pickable::IGNORE,
         ))
-        .with_children(|feed| {
-            for index in 0..4 {
-                feed.spawn((
-                    NotificationLine(index),
-                    fonts.heading("", 22.0, ACCENT),
-                    TextShadow::default(),
-                    Pickable::IGNORE,
-                ));
-            }
-        });
+        .with_children(|feed| spawn_notification_lines(feed, fonts, Urgency::Pressing, 20.0));
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                bottom: Val::Px(ROUTINE_FEED_BOTTOM),
+                left: Val::Px(12.0),
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::FlexStart,
+                row_gap: Val::Px(2.0),
+                ..default()
+            },
+            Pickable::IGNORE,
+        ))
+        .with_children(|feed| spawn_notification_lines(feed, fonts, Urgency::Routine, 14.0));
+}
+
+fn spawn_notification_lines(
+    feed: &mut ChildSpawnerCommands,
+    fonts: &UiFonts,
+    urgency: Urgency,
+    size: f32,
+) {
+    for index in 0..NOTIFICATION_LINES {
+        feed.spawn((
+            NotificationLine(urgency, index),
+            fonts.heading("", size, TEXT_MAIN),
+            Node {
+                padding: UiRect::axes(Val::Px(10.0), Val::Px(3.0)),
+                display: Display::None,
+                ..default()
+            },
+            BackgroundColor(PANEL),
+            Pickable::IGNORE,
+        ));
+    }
 }
 
 pub fn announce_mission_messages(
@@ -121,16 +152,35 @@ pub fn announce_mission_messages(
 
 pub fn refresh_notifications(
     notifications: Res<Notifications>,
-    mut lines: Query<(&NotificationLine, &mut Text, &mut TextColor)>,
+    mut lines: Query<(
+        &NotificationLine,
+        &mut Text,
+        &mut TextColor,
+        &mut BackgroundColor,
+        &mut Node,
+    )>,
 ) {
-    let visible: Vec<(&str, f32)> = notifications.visible().collect();
-    for (line, mut text, mut color) in &mut lines {
-        match visible.get(line.0) {
+    for (&NotificationLine(urgency, index), mut text, mut color, mut background, mut node) in
+        &mut lines
+    {
+        let line = notifications.visible_of(urgency).nth(index);
+        let display = if line.is_some() {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        set_field(&mut node, |node| &mut node.display, display);
+        match line {
             Some((message, opacity)) => {
-                if text.0 != *message {
-                    text.0 = (*message).to_string();
+                let tint = match urgency {
+                    Urgency::Pressing => ACCENT,
+                    Urgency::Routine => TEXT_MAIN,
+                };
+                background.set_if_neq(BackgroundColor(PANEL.with_alpha(0.75 * opacity)));
+                if text.0 != message {
+                    text.0 = message.to_string();
                 }
-                color.set_if_neq(TextColor(ACCENT.with_alpha(*opacity)));
+                color.set_if_neq(TextColor(tint.with_alpha(opacity)));
             }
             None => {
                 if !text.0.is_empty() {

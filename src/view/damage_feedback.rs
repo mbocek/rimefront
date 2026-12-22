@@ -8,7 +8,7 @@ use crate::sim::combat::{DamageDealt, Targets};
 use crate::sim::components::{BodyRadius, Health, Selected, Unit};
 use crate::sim::cues::BlastSize;
 use crate::sim::player_commands::LocalTeam;
-use crate::ui::sidebar::UiFonts;
+use crate::ui::sidebar::{UiFonts, thin_shadow};
 use crate::view::camera::RtsCamera;
 use crate::view::effects::{EffectAssets, spawn_blast};
 
@@ -112,7 +112,7 @@ pub fn spawn_damage_numbers(
                 color,
             },
             fonts.heading(format_damage(hit.amount), size, color),
-            TextShadow::default(),
+            thin_shadow(),
             Node {
                 position_type: PositionType::Absolute,
                 ..default()

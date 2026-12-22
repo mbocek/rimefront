@@ -6,14 +6,14 @@ use crate::{
     FramePhase, StartupPhase, app::capture, app::catching_up, app::frame_pacing, app::match_flow,
     app::replay, app::savegame, app::settings, app::updates, audio::announcer, audio::battle_noise,
     audio::sound, audio::unit_voices, missions::campaigns, net::lobby, net::network,
-    sim::transport, ui::control_groups, ui::field_tips, ui::main_menu, ui::map_editor, ui::menu,
-    ui::minimap, ui::network_hud, ui::orders, ui::perf_overlay, ui::placement, ui::queue_bar,
-    ui::sidebar, ui::structure_tools, ui::support_tools, ui::tutorial, view::ambience,
-    view::animation, view::assets, view::battlefield, view::camera, view::crystal_models,
-    view::damage_feedback, view::dressing, view::effects, view::flat_scenery, view::fog_view,
-    view::graphics, view::interpolation, view::local_view, view::motion_material, view::overlay,
-    view::scenery_view, view::sky, view::terrain_chunks, view::terrain_material, view::wall_joints,
-    world::map, world::map_edits,
+    sim::transport, ui::alert_arrow, ui::control_groups, ui::field_tips, ui::main_menu,
+    ui::map_editor, ui::menu, ui::minimap, ui::network_hud, ui::orders, ui::perf_overlay,
+    ui::placement, ui::queue_bar, ui::sidebar, ui::structure_tools, ui::support_tools,
+    ui::tutorial, view::ambience, view::animation, view::assets, view::battlefield, view::camera,
+    view::crystal_models, view::damage_feedback, view::dressing, view::effects, view::flat_scenery,
+    view::fog_view, view::graphics, view::interpolation, view::local_view, view::motion_material,
+    view::overlay, view::scenery_view, view::sky, view::terrain_chunks, view::terrain_material,
+    view::wall_joints, world::map, world::map_edits,
 };
 
 /// Draws what the simulation moves part way between ticks.
@@ -131,7 +131,7 @@ impl Plugin for BattleViewPlugin {
                     structure_tools::prepare_structure_tools,
                     support_tools::prepare_support_tool,
                     tutorial::start_tutorial,
-                    field_tips::spawn_tip_panel,
+                    (field_tips::spawn_tip_panel, alert_arrow::spawn_alert_arrow),
                     sky::begin_weather,
                     replay::start_recording,
                     orders::spawn_selection_box,
@@ -258,6 +258,7 @@ impl Plugin for BattleViewPlugin {
                         (
                             sidebar::announce_mission_messages,
                             sidebar::refresh_notifications,
+                            alert_arrow::point_at_alerts,
                         )
                             .chain(),
                         (

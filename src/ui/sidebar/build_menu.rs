@@ -4,6 +4,8 @@ use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 pub(super) const TILE: Color = Color::srgb(0.13, 0.15, 0.17);
 pub(super) const TILE_HOVERED: Color = Color::srgb(0.18, 0.21, 0.24);
 pub(super) const TILE_READY: Color = Color::srgb(0.12, 0.30, 0.16);
+/// What cannot be built yet keeps its shape, greyed, so the player learns what is to come.
+const LOCKED_ICON: Color = Color::srgba(0.55, 0.62, 0.70, 0.55);
 pub(super) const SHADE: Color = Color::srgba(0.0, 0.0, 0.0, 0.62);
 pub(super) const TILE_WIDTH: f32 = 88.0;
 pub(super) const TILE_ICON_SIZE: f32 = 42.0;
@@ -31,6 +33,14 @@ pub struct TileIcon(BuildItem);
 
 #[derive(Component)]
 pub struct TileName(BuildItem);
+
+/// The price, or what must stand before the item can be built.
+#[derive(Component)]
+pub struct TilePrice(BuildItem);
+
+/// The little padlock on what cannot be built yet.
+#[derive(Component)]
+pub struct TileLock(BuildItem);
 
 #[derive(Component)]
 pub struct TabButton(Lane);
@@ -236,7 +246,9 @@ pub(super) fn spawn_build_tile(
             TextLayout::justify(Justify::Center),
         ));
         tile.spawn((
+            TilePrice(item),
             fonts.heading(format!("${}", item.cost()), 12.0, ACCENT),
+            TextLayout::justify(Justify::Center),
             Node {
                 margin: UiRect::top(Val::Auto),
                 ..default()
@@ -264,8 +276,51 @@ pub(super) fn spawn_build_tile(
                 ..default()
             },
         ));
+        spawn_padlock(tile, item);
     })
     .observe(click_build_tile);
+}
+
+fn spawn_padlock(tile: &mut ChildSpawnerCommands, item: BuildItem) {
+    tile.spawn((
+        TileLock(item),
+        Node {
+            position_type: PositionType::Absolute,
+            top: Val::Px(5.0),
+            right: Val::Px(6.0),
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
+            display: Display::None,
+            ..default()
+        },
+        Pickable::IGNORE,
+    ))
+    .with_children(|lock| {
+        lock.spawn((
+            Node {
+                width: Val::Px(8.0),
+                height: Val::Px(6.0),
+                border: UiRect {
+                    bottom: Val::Px(0.0),
+                    ..UiRect::all(Val::Px(1.5))
+                },
+                border_radius: BorderRadius::top(Val::Px(4.0)),
+                ..default()
+            },
+            BorderColor::all(TEXT_DIM),
+            Pickable::IGNORE,
+        ));
+        lock.spawn((
+            Node {
+                width: Val::Px(12.0),
+                height: Val::Px(8.0),
+                border_radius: BorderRadius::all(Val::Px(1.5)),
+                ..default()
+            },
+            BackgroundColor(TEXT_DIM),
+            Pickable::IGNORE,
+        ));
+    });
 }
 
 #[derive(Component)]
@@ -505,6 +560,10 @@ pub fn refresh_build_tiles(
     mut badges: Query<(&TileBadge, &mut Text, &mut TextColor)>,
     mut icons: Query<(&TileIcon, &mut ImageNode)>,
     mut names: Query<(&TileName, &mut Text), Without<TileBadge>>,
+    (mut prices, mut locks): (
+        Query<(&TilePrice, &mut Text, &mut TextColor), (Without<TileBadge>, Without<TileName>)>,
+        Query<(&TileLock, &mut Node), (Without<BuildTile>, Without<TileShade>)>,
+    ),
     fresh_tiles: Query<(), Or<(Added<TileName>, Added<TileIcon>)>>,
     mut tabs: Query<
         (&TabButton, &Hovered, &mut BackgroundColor, &mut BorderColor),
@@ -541,7 +600,7 @@ pub fn refresh_build_tiles(
     }
     for (shade, mut node) in &mut shades {
         let covered = match state_of(shade.0) {
-            TileState::NotInMission | TileState::Locked | TileState::Unaffordable => 1.0,
+            TileState::Unaffordable => 1.0,
             TileState::Building { fraction, .. } => 1.0 - fraction,
             _ => 0.0,
         };
@@ -562,15 +621,35 @@ pub fn refresh_build_tiles(
                 (format!("{}%", (fraction * 100.0) as u32), TEXT_MAIN)
             }
             TileState::Queued(count) => (format!("x{count}"), TEXT_MAIN),
-            TileState::Locked => (tr("LOCKED").to_string(), TEXT_DIM),
             TileState::NotInMission => (tr("N/A").to_string(), TEXT_DIM),
             TileState::Researched => (tr("RESEARCHED").to_string(), GOOD),
-            TileState::Unaffordable | TileState::Available => (String::new(), TEXT_MAIN),
+            TileState::Locked | TileState::Unaffordable | TileState::Available => {
+                (String::new(), TEXT_MAIN)
+            }
         };
         text.set_if_neq(Text(label));
         color.set_if_neq(TextColor(tint));
     }
     let era = production.era();
+    for (price, mut text, mut color) in &mut prices {
+        let missing = matches!(state_of(price.0), TileState::Locked)
+            .then(|| price.0.missing_requirement(&owned))
+            .flatten();
+        let (label, tint) = match missing {
+            Some(kind) => (tr(kind.name_in(era)).to_string(), TEXT_DIM),
+            None => (format!("${}", price.0.cost()), ACCENT),
+        };
+        text.set_if_neq(Text(label));
+        color.set_if_neq(TextColor(tint));
+    }
+    for (lock, mut node) in &mut locks {
+        let display = if matches!(state_of(lock.0), TileState::Locked) {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        set_field(&mut node, |node| &mut node.display, display);
+    }
     let redraw_icons = icons_drawn_for.replace(era) != Some(era) || !fresh_tiles.is_empty();
     if redraw_icons {
         for (name, mut text) in &mut names {
@@ -585,11 +664,7 @@ pub fn refresh_build_tiles(
             state_of(icon.0),
             TileState::Locked | TileState::NotInMission
         );
-        image.color = if locked {
-            Color::srgba(0.5, 0.5, 0.5, 0.5)
-        } else {
-            Color::WHITE
-        };
+        image.color = if locked { LOCKED_ICON } else { Color::WHITE };
     }
     for (tab, hovered, mut background, mut border) in &mut tabs {
         let has_ready = lane_items(tab.0, production.faction_of(team))

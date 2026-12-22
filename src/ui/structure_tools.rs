@@ -11,7 +11,9 @@ use crate::sim::player_commands::LocalTeam;
 use crate::sim::player_commands::{CommandIssuer, PlayerCommand};
 use crate::sim::structures::{Repairing, StructureOrderKind, can_sell, repair_cost, sale_refund};
 use crate::ui::key_bindings::{Action, KeyBindings};
-use crate::ui::sidebar::{ACCENT, FRAME, GOOD, TEXT_DIM, TEXT_MAIN, UiFonts, set_field};
+use crate::ui::sidebar::{
+    ACCENT, FRAME, GOOD, TEXT_DIM, TEXT_MAIN, UiFonts, set_field, thin_shadow,
+};
 use crate::view::camera::Cursor;
 use crate::view::local_view::LocalView;
 use crate::world::map::{GameMap, footprint_center, world_to_cell};
@@ -105,7 +107,7 @@ pub fn prepare_structure_tools(mut commands: Commands, fonts: Res<UiFonts>) {
     commands.spawn((
         ToolHint,
         fonts.heading("", 15.0, ACCENT),
-        TextShadow::default(),
+        thin_shadow(),
         Pickable::IGNORE,
         Node {
             position_type: PositionType::Absolute,

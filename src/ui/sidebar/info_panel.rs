@@ -24,6 +24,7 @@ pub(super) fn spawn_info_panel(sidebar: &mut ChildSpawnerCommands, fonts: &UiFon
         .spawn((
             Node {
                 min_height: Val::Px(104.0),
+                flex_shrink: 0.0,
                 padding: UiRect::all(Val::Px(8.0)),
                 column_gap: Val::Px(8.0),
                 border: UiRect::all(Val::Px(1.0)),

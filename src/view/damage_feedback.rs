@@ -1,11 +1,11 @@
 use bevy::prelude::*;
 use rand::RngExt;
 
-use crate::app::settings::GameSettings;
+use crate::app::settings::{DamageNumbers, GameSettings};
 use crate::missions::levels::ActiveLevel;
 use crate::sim::catalog::ArmorClass;
 use crate::sim::combat::{DamageDealt, Targets};
-use crate::sim::components::{BodyRadius, Health, Unit};
+use crate::sim::components::{BodyRadius, Health, Selected, Unit};
 use crate::sim::cues::BlastSize;
 use crate::sim::player_commands::LocalTeam;
 use crate::ui::sidebar::UiFonts;
@@ -18,8 +18,8 @@ const MERGE_WINDOW_SECS: f32 = 0.4;
 const NUMBER_RISE_METERS: f32 = 1.6;
 const NUMBER_HEIGHT_UNIT: f32 = 3.2;
 const NUMBER_HEIGHT_BUILDING: f32 = 7.6;
-const SMALL_HIT_FONT: f32 = 17.0;
-const HEAVY_HIT_FONT: f32 = 24.0;
+const SMALL_HIT_FONT: f32 = 14.0;
+const HEAVY_HIT_FONT: f32 = 20.0;
 const HEAVY_HIT: f32 = 40.0;
 const PLAYER_LOSS_COLOR: Color = Color::srgb(1.0, 0.36, 0.30);
 const ENEMY_LOSS_COLOR: Color = Color::srgb(1.0, 0.86, 0.32);
@@ -63,13 +63,19 @@ pub fn spawn_damage_numbers(
     targets: Res<Targets>,
     fonts: Option<Res<UiFonts>>,
     settings: Res<GameSettings>,
+    selected: Query<(), With<Selected>>,
     mut numbers: Query<(&mut DamageNumber, &mut Text, &mut TextFont)>,
 ) {
-    let Some(fonts) = fonts.filter(|_| settings.damage_numbers) else {
+    let Some(fonts) = fonts.filter(|_| settings.damage_numbers != DamageNumbers::Off) else {
         hits.clear();
         return;
     };
-    for hit in hits.read() {
+    let shown = |hit: &&DamageDealt| {
+        settings.damage_numbers == DamageNumbers::All
+            || selected.contains(hit.victim)
+            || selected.contains(hit.shooter)
+    };
+    for hit in hits.read().filter(shown) {
         let merged = numbers
             .iter_mut()
             .find(|(number, ..)| number.victim == hit.victim && number.age < MERGE_WINDOW_SECS);
@@ -117,6 +123,20 @@ pub fn spawn_damage_numbers(
     }
 }
 
+/// Where a number of `half_size` wanted at `wanted` fits without covering the ones `placed` before it: as low
+/// as it can go above them.
+fn clear_of_others(wanted: Vec2, half_size: Vec2, placed: &[Rect]) -> Rect {
+    let mut spot = Rect::from_center_half_size(wanted, half_size);
+    while let Some(covered) = placed
+        .iter()
+        .find(|other| !other.intersect(spot).is_empty())
+    {
+        let above = Vec2::new(wanted.x, covered.min.y - half_size.y);
+        spot = Rect::from_center_half_size(above, half_size);
+    }
+    spot
+}
+
 pub fn float_damage_numbers(
     mut commands: Commands,
     time: Res<Time>,
@@ -134,6 +154,7 @@ pub fn float_damage_numbers(
     let Ok((camera, camera_transform)) = cameras.single() else {
         return;
     };
+    let mut placed: Vec<Rect> = Vec::new();
     for (entity, mut number, mut node, mut color, mut visibility, computed) in &mut numbers {
         number.age += time.delta_secs();
         if number.age >= NUMBER_LIFETIME_SECS {
@@ -150,8 +171,10 @@ pub fn float_damage_numbers(
             continue;
         };
         let half_size = computed.size() * computed.inverse_scale_factor() * 0.5;
-        node.left = Val::Px(screen.x - half_size.x);
-        node.top = Val::Px(screen.y - half_size.y);
+        let spot = clear_of_others(screen, half_size, &placed);
+        placed.push(spot);
+        node.left = Val::Px(spot.min.x);
+        node.top = Val::Px(spot.min.y);
         let fade = 1.0 - ((progress - 0.6) / 0.4).clamp(0.0, 1.0);
         color.0 = number.color.with_alpha(fade);
         *visibility = Visibility::Inherited;
@@ -222,5 +245,25 @@ pub fn emit_damage_smoke(
                 size,
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_at_one_spot_stack_instead_of_covering_each_other() {
+        let half_size = Vec2::new(12.0, 8.0);
+        let mut placed = Vec::new();
+        for _ in 0..4 {
+            placed.push(clear_of_others(Vec2::splat(100.0), half_size, &placed));
+        }
+        for (index, one) in placed.iter().enumerate() {
+            for other in &placed[index + 1..] {
+                assert!(one.intersect(*other).is_empty(), "{one:?} covers {other:?}");
+            }
+        }
+        assert_eq!(placed[0].center(), Vec2::splat(100.0));
     }
 }

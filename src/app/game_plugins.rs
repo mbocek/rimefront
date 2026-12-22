@@ -61,6 +61,9 @@ impl Plugin for BattleViewPlugin {
             .init_resource::<placement::Placement>()
             .init_resource::<control_groups::ControlGroups>()
             .init_gizmo_group::<overlay::HealthBarGizmos>()
+            .init_gizmo_group::<overlay::HealthFrameGizmos>()
+            .init_gizmo_group::<overlay::SelectionGizmos>()
+            .init_gizmo_group::<overlay::SelectionOutlineGizmos>()
             .init_gizmo_group::<overlay::RouteGizmos>()
             .add_systems(
                 Update,
@@ -209,7 +212,7 @@ impl Plugin for BattleViewPlugin {
                             effects::fly_shown_shots,
                         ),
                         effects::show_blasts,
-                        effects::animate_blasts,
+                        (effects::animate_blasts, effects::animate_sparks),
                         damage_feedback::spawn_damage_numbers,
                         damage_feedback::float_damage_numbers,
                         damage_feedback::emit_damage_smoke,
@@ -245,7 +248,7 @@ impl Plugin for BattleViewPlugin {
                         ),
                         structure_tools::refresh_tool_buttons,
                         structure_tools::refresh_tool_hint,
-                        sidebar::refresh_build_tiles,
+                        (sidebar::refresh_build_tiles, sidebar::fit_build_grid),
                         sidebar::refresh_resources,
                         sidebar::refresh_info_panel,
                         queue_bar::rebuild_queue_bar,
@@ -471,7 +474,7 @@ impl Plugin for ReplayPlugin {
                 replay::play_replay,
                 wall_joints::join_walls,
                 replay::fly_replay_shots,
-                effects::animate_blasts,
+                (effects::animate_blasts, effects::animate_sparks),
                 animation::attach_animation_players,
                 animation::animate_replay_actors,
                 animation::link_rotor_nodes,

@@ -270,6 +270,15 @@ mod tests {
     }
 
     #[test]
+    fn tile_icons_shrink_only_as_far_as_a_low_window_needs() {
+        let four_rows_of_tiles = 4.0 * (38.0 + TILE_ICON_SIZE) + 18.0;
+        let fit = |room| fitting_icon(room, four_rows_of_tiles, 4.0, TILE_ICON_SIZE);
+        assert_eq!(fit(500.0), TILE_ICON_SIZE);
+        assert_eq!(fit(285.0), 28.0);
+        assert_eq!(fit(100.0), SMALLEST_TILE_ICON);
+    }
+
+    #[test]
     fn a_unit_tooltip_names_the_building_that_builds_it() {
         let item = BuildItem::Unit(UnitKind::Tank);
         let (_, details) = describe_item(item, &[], &Production::default(), Team::Azure);

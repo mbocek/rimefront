@@ -2,7 +2,7 @@
 
 | Input | Action |
 | --- | --- |
-| LMB / drag | select unit / box-select units (Shift adds); the box counts the units inside, selected units get white corner marks; a selected defensive structure outlines its weapon range on the ground |
+| LMB / drag | select unit / box-select units (Shift adds); the box counts the units inside, selected units get a white ring and selected structures white corner marks; a selected defensive structure outlines its weapon range on the ground |
 | RMB on ground | move: every unit at its own speed, so a fast one gets there first; units sent together show one thick white dashed route from where they stand to the goal |
 | Alt (Option on a Mac) + RMB | move in formation: the group keeps to its slowest unit so it arrives together, ground units and aircraft each at their own pace; works with Ctrl and Shift too |
 | RMB on enemy | attack |

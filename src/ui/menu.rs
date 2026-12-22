@@ -15,8 +15,8 @@ use crate::app::savegame::{
     NAMED_SLOTS, QUICK_SAVE_SLOT, SaveDirectory, SaveRequests, slot_label, slot_summary,
 };
 use crate::app::settings::{
-    FrameLimit, GameSettings, GameSpeed, HealthBars, QualityPreset, ScrollSpeed, ShadowQuality,
-    VegetationDetail,
+    DamageNumbers, FrameLimit, GameSettings, GameSpeed, HealthBars, QualityPreset, ScrollSpeed,
+    ShadowQuality, VegetationDetail,
 };
 use crate::missions::levels::ActiveLevel;
 use crate::sim::components::Selected;
@@ -228,7 +228,11 @@ impl Setting {
             Setting::EdgeScroll => on_off(settings.edge_scroll),
             Setting::TouchpadPans => on_off(settings.touchpad_pans),
             Setting::ScrollSpeed => tr_owned(&format!("{:?}", settings.scroll_speed)),
-            Setting::DamageNumbers => on_off(settings.damage_numbers),
+            Setting::DamageNumbers => match settings.damage_numbers {
+                DamageNumbers::Off => tr("Off").into(),
+                DamageNumbers::OfSelected => tr("Selected only").into(),
+                DamageNumbers::All => tr("Always").into(),
+            },
             Setting::CheckForUpdates => on_off(settings.check_for_updates),
             Setting::HealthBars => match settings.health_bars {
                 HealthBars::Always => tr("Always").into(),
@@ -318,7 +322,14 @@ impl Setting {
                 let speeds = [ScrollSpeed::Slow, ScrollSpeed::Normal, ScrollSpeed::Fast];
                 settings.scroll_speed = step(&speeds, settings.scroll_speed, forward);
             }
-            Setting::DamageNumbers => settings.damage_numbers = !settings.damage_numbers,
+            Setting::DamageNumbers => {
+                let choices = [
+                    DamageNumbers::OfSelected,
+                    DamageNumbers::All,
+                    DamageNumbers::Off,
+                ];
+                settings.damage_numbers = step(&choices, settings.damage_numbers, forward);
+            }
             Setting::CheckForUpdates => settings.check_for_updates = !settings.check_for_updates,
             Setting::HealthBars => {
                 let modes = [

@@ -10,6 +10,7 @@ use crate::sim::veterancy::{Rank, Veterancy};
 use crate::ui::orders::{MarkerKind, OrderMarker};
 use crate::view::camera::RtsCamera;
 use crate::view::local_view::LocalView;
+use crate::view::side_tint::SideColors;
 use crate::world::map::cell_center;
 use crate::world::terrain::Landscape;
 
@@ -19,17 +20,30 @@ const CHEVRON_HALF_WIDTH: f32 = 0.14;
 const HEALTH_BAR_HEIGHT_UNIT: f32 = 2.6;
 const HEALTH_BAR_HEIGHT_BUILDING: f32 = 6.8;
 
-const HEALTH_BAR_WIDTH_PX: f32 = 7.0;
-const HEALTH_BAR_SEGMENTS: usize = 4;
+const HEALTH_BAR_WIDTH_PX: f32 = 4.0;
+const HEALTH_FRAME_WIDTH_PX: f32 = 8.0;
+/// How far the frame in the side's colour reaches past the ends of the bar, in meters.
+const HEALTH_FRAME_OVERHANG: f32 = 0.06;
 const CARGO_BAR_HEIGHT: f32 = HEALTH_BAR_HEIGHT_UNIT - 0.45;
 const CARGO_COLOR: Color = Color::srgb(0.30, 0.95, 0.90);
 const EMPTY_CARGO_COLOR: Color = Color::srgb(0.06, 0.16, 0.18);
 const LOST_HEALTH_COLOR: Color = Color::srgb(0.38, 0.07, 0.05);
-const SEGMENT_TICK_COLOR: Color = Color::srgb(0.03, 0.03, 0.03);
 
 /// Health bars draw thicker than other markers and always on top of models.
 #[derive(Default, Reflect, GizmoConfigGroup)]
 pub struct HealthBarGizmos;
+
+/// The frame behind a health bar, in the colour of the side.
+#[derive(Default, Reflect, GizmoConfigGroup)]
+pub struct HealthFrameGizmos;
+
+/// The mark on the ground under what is selected.
+#[derive(Default, Reflect, GizmoConfigGroup)]
+pub struct SelectionGizmos;
+
+/// A dark line under the selection mark, so it shows on snow too.
+#[derive(Default, Reflect, GizmoConfigGroup)]
+pub struct SelectionOutlineGizmos;
 
 pub fn configure_gizmos(mut config_store: ResMut<GizmoConfigStore>) {
     let (config, _) = config_store.config_mut::<DefaultGizmoConfigGroup>();
@@ -38,6 +52,15 @@ pub fn configure_gizmos(mut config_store: ResMut<GizmoConfigStore>) {
     let (bars, _) = config_store.config_mut::<HealthBarGizmos>();
     bars.line.width = HEALTH_BAR_WIDTH_PX;
     bars.depth_bias = -1.0;
+    let (frames, _) = config_store.config_mut::<HealthFrameGizmos>();
+    frames.line.width = HEALTH_FRAME_WIDTH_PX;
+    frames.depth_bias = -0.95;
+    let (marks, _) = config_store.config_mut::<SelectionGizmos>();
+    marks.line.width = SELECTION_WIDTH_PX;
+    marks.depth_bias = SELECTION_DEPTH_BIAS;
+    let (outlines, _) = config_store.config_mut::<SelectionOutlineGizmos>();
+    outlines.line.width = SELECTION_OUTLINE_WIDTH_PX;
+    outlines.depth_bias = SELECTION_DEPTH_BIAS * 0.8;
     let (routes, _) = config_store.config_mut::<RouteGizmos>();
     routes.line.width = ROUTE_WIDTH_PX;
     routes.depth_bias = -0.5;
@@ -51,6 +74,11 @@ fn ground_circle(position: Vec3, radius: f32) -> (Isometry3d, f32) {
 }
 
 const SELECTION_COLOR: Color = Color::WHITE;
+const SELECTION_OUTLINE_COLOR: Color = Color::srgba(0.02, 0.03, 0.04, 0.8);
+const SELECTION_WIDTH_PX: f32 = 2.5;
+const SELECTION_OUTLINE_WIDTH_PX: f32 = 6.0;
+/// Enough to lift the mark over uneven ground, yet the unit still stands in front of its ring.
+const SELECTION_DEPTH_BIAS: f32 = -0.002;
 const SELECTION_MARGIN: f32 = 0.3;
 /// How much of each side the corner marks cover.
 const SELECTION_CORNER_SHARE: f32 = 0.3;
@@ -286,21 +314,32 @@ fn draw_chevrons(
     }
 }
 
-/// A square on the ground around a selected unit or structure, drawn only at its corners.
-fn draw_corner_brackets(gizmos: &mut Gizmos, center: Vec3, half_side: f32) {
+/// A square on the ground around a selected structure, drawn only at its corners.
+fn draw_corner_brackets<Group: GizmoConfigGroup>(
+    gizmos: &mut Gizmos<Group>,
+    color: Color,
+    center: Vec3,
+    half_side: f32,
+) {
     let lifted = center + Vec3::Y * 0.08;
     let arm = half_side * 2.0 * SELECTION_CORNER_SHARE;
     for (sx, sz) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
         let corner = lifted + Vec3::new(sx * half_side, 0.0, sz * half_side);
-        gizmos.line(corner, corner - Vec3::X * sx * arm, SELECTION_COLOR);
-        gizmos.line(corner, corner - Vec3::Z * sz * arm, SELECTION_COLOR);
+        gizmos.line(corner, corner - Vec3::X * sx * arm, color);
+        gizmos.line(corner, corner - Vec3::Z * sz * arm, color);
     }
 }
 
 pub fn draw_overlays(
     mut gizmos: Gizmos,
     mut bars: Gizmos<HealthBarGizmos>,
+    (mut frames, mut marks, mut outlines): (
+        Gizmos<HealthFrameGizmos>,
+        Gizmos<SelectionGizmos>,
+        Gizmos<SelectionOutlineGizmos>,
+    ),
     settings: Res<GameSettings>,
+    colors: Res<SideColors>,
     view: LocalView,
     time: Res<Time>,
     mut marker: ResMut<OrderMarker>,
@@ -321,7 +360,6 @@ pub fn draw_overlays(
 ) {
     let Ok(camera) = cameras.single() else { return };
     let screen_right = camera.right().as_vec3();
-    let toward_camera = camera.back().as_vec3() * 0.05;
 
     for (transform, health, radius, &team, harvester, veterancy, selected, is_building) in &entities
     {
@@ -330,11 +368,16 @@ pub fn draw_overlays(
         }
         let damaged = health.current < health.max;
         if selected {
-            draw_corner_brackets(
-                &mut gizmos,
-                transform.translation,
-                radius.0 + SELECTION_MARGIN,
-            );
+            let reach = radius.0 + SELECTION_MARGIN;
+            if is_building {
+                let center = transform.translation;
+                draw_corner_brackets(&mut outlines, SELECTION_OUTLINE_COLOR, center, reach);
+                draw_corner_brackets(&mut marks, SELECTION_COLOR, center, reach);
+            } else {
+                let (ring, reach) = ground_circle(transform.translation, reach);
+                outlines.circle(ring, reach, SELECTION_OUTLINE_COLOR);
+                marks.circle(ring, reach, SELECTION_COLOR);
+            }
         }
         let half_width = (radius.0 * 0.9).clamp(0.6, 3.0);
         let bar_span = screen_right * half_width * 2.0;
@@ -371,6 +414,8 @@ pub fn draw_overlays(
             f if f > 0.3 => Color::srgb(0.95, 0.8, 0.2),
             _ => Color::srgb(0.95, 0.25, 0.2),
         };
+        let overhang = screen_right * HEALTH_FRAME_OVERHANG;
+        frames.line(left - overhang, left + full + overhang, colors.ui_of(team));
         let health_end = left + full * fraction;
         if fraction > 0.0 {
             bars.line(left, health_end, bar_color);
@@ -380,14 +425,6 @@ pub fn draw_overlays(
         }
         let rank = veterancy.map_or(Rank::Recruit, |veterancy| veterancy.rank);
         draw_chevrons(&mut bars, left - screen_right * 0.35, screen_right, rank);
-        for segment in 1..HEALTH_BAR_SEGMENTS {
-            let tick = left + full * (segment as f32 / HEALTH_BAR_SEGMENTS as f32) + toward_camera;
-            bars.line(
-                tick - Vec3::Y * 0.06,
-                tick + Vec3::Y * 0.06,
-                SEGMENT_TICK_COLOR,
-            );
-        }
     }
 
     if marker.remaining_secs > 0.0 {

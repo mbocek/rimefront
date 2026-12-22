@@ -1,13 +1,16 @@
 use super::*;
+use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 
 pub(super) const TILE: Color = Color::srgb(0.13, 0.15, 0.17);
 pub(super) const TILE_HOVERED: Color = Color::srgb(0.18, 0.21, 0.24);
 pub(super) const TILE_READY: Color = Color::srgb(0.12, 0.30, 0.16);
 pub(super) const SHADE: Color = Color::srgba(0.0, 0.0, 0.0, 0.62);
 pub(super) const TILE_WIDTH: f32 = 88.0;
-pub(super) const TILE_HEIGHT: f32 = 76.0;
 pub(super) const TILE_ICON_SIZE: f32 = 42.0;
+pub(super) const SMALLEST_TILE_ICON: f32 = 20.0;
+const GRID_SCROLL_LINE: f32 = 40.0;
 pub(super) const TOOLTIP_WIDTH: f32 = 300.0;
+const TILES_PER_ROW: usize = 3;
 const TOP_TIER_STRIPE: f32 = 3.0;
 pub(super) const SHIFT_CLICK_BATCH: u32 = 5;
 
@@ -86,6 +89,69 @@ pub(super) fn spawn_tabs(sidebar: &mut ChildSpawnerCommands, fonts: &UiFonts) {
         });
 }
 
+/// The tiles of the open tab, in whatever height the panels around them leave.
+#[derive(Component)]
+pub struct BuildGrid;
+
+/// The largest icon with which `rows` rows of tiles fit into `room`, given how high they are with icons of
+/// `icon` now.
+pub(super) fn fitting_icon(room: f32, content: f32, rows: f32, icon: f32) -> f32 {
+    let besides_icons = content - rows * icon;
+    ((room - besides_icons) / rows)
+        .floor()
+        .clamp(SMALLEST_TILE_ICON, TILE_ICON_SIZE)
+}
+
+/// Shrinks the tiles' icons until the open tab fits above the selection panel; on a window too low even for
+/// the smallest ones the wheel scrolls the grid.
+pub fn fit_build_grid(
+    mut wheel: MessageReader<MouseWheel>,
+    cursor: Res<crate::view::camera::Cursor>,
+    mut grids: Query<(&ComputedNode, &mut ScrollPosition, &Children), With<BuildGrid>>,
+    tiles: Query<&Node, (With<BuildTile>, Without<TileIcon>)>,
+    mut icons: Query<&mut Node, With<TileIcon>>,
+) {
+    let scrolled: f32 = wheel
+        .read()
+        .map(|event| match event.unit {
+            MouseScrollUnit::Line => event.y * GRID_SCROLL_LINE,
+            MouseScrollUnit::Pixel => event.y,
+        })
+        .sum();
+    let Ok((grid, mut position, children)) = grids.single_mut() else {
+        return;
+    };
+    let shown = children
+        .iter()
+        .filter_map(|tile| tiles.get(tile).ok())
+        .filter(|tile| tile.display != Display::None)
+        .count();
+    let icon_now = icons.iter().next().map(|icon| icon.height);
+    let (Some(Val::Px(icon)), true) = (icon_now, shown > 0) else {
+        return;
+    };
+    let to_logical = grid.inverse_scale_factor();
+    let (room, content) = (
+        grid.size().y * to_logical,
+        grid.content_size().y * to_logical,
+    );
+    if room <= 0.0 {
+        return;
+    }
+    let rows = shown.div_ceil(TILES_PER_ROW) as f32;
+    let fitting = Val::Px(fitting_icon(room, content, rows, icon));
+    for mut icon in &mut icons {
+        set_field(&mut icon, |icon| &mut icon.width, fitting);
+        set_field(&mut icon, |icon| &mut icon.height, fitting);
+    }
+    let furthest = (content - room).max(0.0);
+    let moved = if cursor.over_interface { scrolled } else { 0.0 };
+    let scroll = (position.y - moved).clamp(0.0, furthest);
+    if position.y != scroll {
+        position.y = scroll;
+    }
+}
+
 pub(super) fn spawn_build_grid(
     sidebar: &mut ChildSpawnerCommands,
     fonts: &UiFonts,
@@ -93,14 +159,20 @@ pub(super) fn spawn_build_grid(
     faction: Faction,
 ) {
     sidebar
-        .spawn(Node {
-            flex_wrap: FlexWrap::Wrap,
-            column_gap: Val::Px(6.0),
-            row_gap: Val::Px(6.0),
-            flex_grow: 1.0,
-            align_content: AlignContent::FlexStart,
-            ..default()
-        })
+        .spawn((
+            BuildGrid,
+            Node {
+                flex_wrap: FlexWrap::Wrap,
+                column_gap: Val::Px(6.0),
+                row_gap: Val::Px(6.0),
+                flex_grow: 1.0,
+                flex_basis: Val::Px(0.0),
+                min_height: Val::Px(0.0),
+                align_content: AlignContent::FlexStart,
+                overflow: Overflow::scroll_y(),
+                ..default()
+            },
+        ))
         .with_children(|grid| {
             for item in Lane::ALL
                 .into_iter()
@@ -122,7 +194,7 @@ pub(super) fn spawn_build_tile(
         BuildTile(item),
         Node {
             width: Val::Px(TILE_WIDTH),
-            min_height: Val::Px(TILE_HEIGHT),
+            flex_shrink: 0.0,
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             padding: UiRect::all(Val::Px(3.0)),

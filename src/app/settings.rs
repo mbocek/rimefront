@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use bevy::prelude::*;
 use bevy::window::{MonitorSelection, PresentMode, PrimaryWindow, WindowMode};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::app::i18n::{Language, set_language};
 use crate::missions::levels::Difficulty;
@@ -80,6 +80,31 @@ pub enum HealthBars {
     SelectedOnly,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum DamageNumbers {
+    Off,
+    /// Only hits the selected units deal or take.
+    OfSelected,
+    All,
+}
+
+/// Settings saved before the numbers could follow the selection hold a plain on or off.
+fn damage_numbers_or_switch<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<DamageNumbers, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Saved {
+        Switch(bool),
+        Choice(DamageNumbers),
+    }
+    Ok(match Saved::deserialize(deserializer)? {
+        Saved::Switch(false) => DamageNumbers::Off,
+        Saved::Switch(true) => DamageNumbers::OfSelected,
+        Saved::Choice(choice) => choice,
+    })
+}
+
 /// Everything the player can configure; persisted as JSON in the user's config directory.
 #[derive(Resource, Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -99,7 +124,8 @@ pub struct GameSettings {
     /// Two fingers on a touchpad drag the map and a pinch zooms; off, they zoom as a mouse wheel does.
     pub touchpad_pans: bool,
     pub scroll_speed: ScrollSpeed,
-    pub damage_numbers: bool,
+    #[serde(deserialize_with = "damage_numbers_or_switch")]
+    pub damage_numbers: DamageNumbers,
     pub health_bars: HealthBars,
     pub performance_overlay: bool,
     pub master_volume: f32,
@@ -144,7 +170,7 @@ impl Default for GameSettings {
             edge_scroll: true,
             touchpad_pans: cfg!(target_os = "macos"),
             scroll_speed: ScrollSpeed::Normal,
-            damage_numbers: true,
+            damage_numbers: DamageNumbers::OfSelected,
             health_bars: HealthBars::DamagedOrSelected,
             performance_overlay: false,
             master_volume: 0.4,
@@ -493,5 +519,20 @@ mod tests {
         let partial: GameSettings = serde_json::from_str(r#"{"vsync": false}"#).unwrap();
         assert!(!partial.vsync);
         assert_eq!(partial.game_speed, GameSpeed::Normal);
+    }
+
+    #[test]
+    fn a_saved_damage_number_switch_still_loads() {
+        let read = |json| {
+            serde_json::from_str::<GameSettings>(json)
+                .unwrap()
+                .damage_numbers
+        };
+        assert_eq!(read(r#"{"damage_numbers": false}"#), DamageNumbers::Off);
+        assert_eq!(
+            read(r#"{"damage_numbers": true}"#),
+            DamageNumbers::OfSelected
+        );
+        assert_eq!(read(r#"{"damage_numbers": "All"}"#), DamageNumbers::All);
     }
 }

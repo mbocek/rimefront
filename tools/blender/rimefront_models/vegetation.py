@@ -2,10 +2,11 @@ import math
 import random
 from dataclasses import dataclass
 
-from mathutils import Quaternion, Vector
+import bmesh
+from mathutils import Vector
 
 from . import geometry as geo
-from .parts import AUTO_SMOOTH, SMOOTH, batch, part
+from .parts import AUTO_SMOOTH, batch, part
 
 UP = Vector((0.0, 0.0, 1.0))
 
@@ -85,39 +86,6 @@ def add_twigs(material_name, paths, rng, length=0.6, radius=0.035):
     batch(material_name, twigs, shading=AUTO_SMOOTH, name="Twigs")
 
 
-def leaf_cluster(material_name, centre, radius, seed, subdivisions=3, amplitude=0.3, cards=None):
-    """A noise-displaced leaf mass fringed with leaf cards that break up its outline."""
-    card_count = cards if cards is not None else (30 if subdivisions >= 3 else 14)
-
-    def build(bm):
-        geo.add_noisy_blob(bm, centre, radius, seed, subdivisions, amplitude)
-        add_leaf_cards(bm, centre, radius, seed, card_count, amplitude)
-
-    return part(material_name, build, shading=SMOOTH, name="LeafCluster")
-
-
-def add_leaf_cards(bm, centre, radius, seed, count, amplitude):
-    """Small two-sided diamond leaves sticking out of a cluster surface, mostly on its upper half."""
-    rng = random.Random(seed * 7919)
-    length = max(radius * 0.3, 0.09)
-    for _ in range(count):
-        direction = Vector((rng.gauss(0, 1), rng.gauss(0, 1), abs(rng.gauss(0, 1)) * 0.8 - 0.1)).normalized()
-        base = geo.blob_surface_point(centre, radius, seed, direction, amplitude) - direction * length * 0.15
-        sideways = direction.orthogonal().normalized()
-        sideways.rotate(Quaternion(direction, rng.uniform(0, math.tau)))
-        axis = (direction * 0.75 + sideways * 0.65).normalized()
-        across = direction.cross(axis).normalized()
-        thickness = direction * 0.004
-        outline = [base, base + axis * length * 0.5 + across * length * 0.28, base + axis * length,
-                   base + axis * length * 0.5 - across * length * 0.28]
-        front = [bm.verts.new(p + thickness) for p in outline]
-        back = [bm.verts.new(p - thickness) for p in outline]
-        bm.faces.new((front[0], front[1], front[2]))
-        bm.faces.new((front[0], front[2], front[3]))
-        bm.faces.new((back[2], back[1], back[0]))
-        bm.faces.new((back[3], back[2], back[0]))
-
-
 @dataclass(frozen=True)
 class Lobe:
     """One rounded mass of leaves in a crown."""
@@ -129,6 +97,10 @@ BROADLEAF_SHADES = ("LeafDeep", "LeafMid", "LeafSun", "LeafLight")
 BIRCH_SHADES = ("LeafMid", "BirchLeaf", "BirchLeafLight")
 # A face this deep inside a neighbouring lobe can never be seen; dropping them halves the crown's triangles.
 HIDDEN_DEPTH = 0.78
+# Cores overlap more before they are cut: two cut at the same depth left holes to see through.
+CORE_HIDDEN_DEPTH = 0.5
+SPRAY_POINTS = 5
+GOLDEN_ANGLE = math.pi * (3.0 - math.sqrt(5.0))
 
 
 def crown_lobes(rng, low, high, reach, ring, top, middle=(0.0, 0.0)):
@@ -150,34 +122,69 @@ def crown_lobes(rng, low, high, reach, ring, top, middle=(0.0, 0.0)):
     return lobes
 
 
-def add_canopy(lobes, shades, seed):
-    """Smooth lobes merged into one crown, each face shaded by how high it sits and how much it faces the sky,
-    so every lobe reads as a sunlit clump of leaves over its own shadow."""
+def add_canopy(lobes, shades, seed, sprays_per_lobe=26):
+    """Lobes thatched with overlapping sprays of leaves over a dark core. Each spray is shaded by how high it sits
+    and how much it faces the sky, so a lobe reads as a sunlit clump of leaves over its own shadow."""
     low = min(lobe.centre.z - lobe.radius * 0.6 for lobe in lobes)
     high = max(lobe.centre.z + lobe.radius * 0.85 for lobe in lobes)
+    rng = random.Random(seed)
 
     def build(bm):
         for own, lobe in enumerate(lobes):
-            for face in geo.add_noisy_blob(bm, lobe.centre, lobe.radius, seed + own, subdivisions=2,
-                                           amplitude=0.3, squash_bottom=0.6, squash_top=0.85):
-                if _hidden_by_other_lobe(face.calc_center_median(), lobes, own):
-                    bm.faces.remove(face)
-        bm.verts.ensure_lookup_table()
-        for vert in [vert for vert in bm.verts if not vert.link_faces]:
-            bm.verts.remove(vert)
-        geo.recalc_normals(bm)
-        shade_rng = random.Random(seed)
-        for face in bm.faces:
-            height = (face.calc_center_median().z - low) / (high - low)
-            facing_sky = face.normal.z * 0.5 + 0.5
-            light = 0.35 * height + 0.65 * facing_sky + shade_rng.uniform(-0.04, 0.04)
-            face.material_index = min(len(shades) - 1, max(0, int(light * len(shades) - 0.6)))
+            _add_lobe_core(bm, lobes, own, seed)
+        for own, lobe in enumerate(lobes):
+            for direction in _spread_directions(sprays_per_lobe, rng):
+                foot = geo.blob_surface_point(lobe.centre, lobe.radius * 0.86, seed + own, direction, 0.3, 0.6, 0.85)
+                if _hidden_by_other_lobe(foot, lobes, own):
+                    continue
+                height = (foot.z - low) / (high - low)
+                light = 0.4 * height + 0.6 * (direction.z * 0.5 + 0.5) + rng.uniform(-0.1, 0.1)
+                shade = min(len(shades) - 1, max(0, int(light * len(shades) - 0.35)))
+                _add_leaf_spray(bm, foot, direction, lobe.radius * rng.uniform(0.5, 0.68), rng, shade)
 
-    part(shades[0], build, shading=SMOOTH, name="Canopy", extra_materials=shades[1:])
+    part(shades[0], build, shading=AUTO_SMOOTH, name="Canopy", extra_materials=shades[1:])
 
 
-def _hidden_by_other_lobe(point, lobes, own):
-    return any(index != own and (point - lobe.centre).length < lobe.radius * HIDDEN_DEPTH
+def _add_lobe_core(bm, lobes, own, seed):
+    """The dark inside of a lobe that shows between its sprays."""
+    lobe = lobes[own]
+    faces = geo.add_noisy_blob(bm, lobe.centre, lobe.radius * 0.84, seed + own, subdivisions=1, amplitude=0.3,
+                               squash_bottom=0.6, squash_top=0.85)
+    hidden = [face for face in faces
+              if _hidden_by_other_lobe(face.calc_center_median(), lobes, own, CORE_HIDDEN_DEPTH)]
+    bmesh.ops.delete(bm, geom=hidden, context="FACES")
+
+
+def _spread_directions(count, rng):
+    """Evenly spread directions, sparser underneath, where neither the camera nor the sun reaches."""
+    turn = rng.uniform(0.0, math.tau)
+    for k in range(count):
+        z = 1.0 - (k + 0.5) / count * 1.55
+        flat = math.sqrt(1.0 - z * z)
+        angle = turn + k * GOLDEN_ANGLE
+        yield Vector((math.cos(angle) * flat, math.sin(angle) * flat, z))
+
+
+def _add_leaf_spray(bm, foot, direction, radius, rng, shade):
+    """A shallow star of leaves lying on the lobe, its points drooping past the lobe's surface."""
+    side = direction.orthogonal().normalized()
+    over = direction.cross(side)
+    middle = bm.verts.new(foot + direction * radius * 0.42)
+    spin = rng.uniform(0.0, math.tau)
+    rim = []
+    for k in range(SPRAY_POINTS * 2):
+        angle = spin + k * math.pi / SPRAY_POINTS
+        is_point = k % 2 == 0
+        reach = radius * (rng.uniform(0.9, 1.2) if is_point else rng.uniform(0.45, 0.58))
+        lift = radius * (rng.uniform(-0.3, -0.05) if is_point else 0.16)
+        rim.append(bm.verts.new(foot + (side * math.cos(angle) + over * math.sin(angle)) * reach + direction * lift
+                                - UP * (reach * 0.22 if is_point else 0.0)))
+    for k in range(len(rim)):
+        bm.faces.new((middle, rim[k], rim[(k + 1) % len(rim)])).material_index = shade
+
+
+def _hidden_by_other_lobe(point, lobes, own, depth=HIDDEN_DEPTH):
+    return any(index != own and (point - lobe.centre).length < lobe.radius * depth
                for index, lobe in enumerate(lobes))
 
 
@@ -287,7 +294,7 @@ def build_tree_birch():
     for path in paths:
         lobes.append(Lobe(path[-1] + UP * 0.1, rng.uniform(0.5, 0.62)))
         lobes.append(Lobe(path[1].lerp(path[-1], 0.5) + UP * 0.12, rng.uniform(0.36, 0.44)))
-    add_canopy(lobes, BIRCH_SHADES, 2210)
+    add_canopy(lobes, BIRCH_SHADES, 2210, sprays_per_lobe=13)
 
 
 def build_tree_birch_bare():
@@ -393,12 +400,12 @@ def build_tree_pine_young():
 
 
 def build_bush_round():
-    _build_round_bush(261, ("LeafMid", "LeafDeep", "LeafSun"))
+    _build_round_bush(261, ("LeafDeep", "LeafMid", "LeafSun"))
 
 
 def build_bush_flowering():
     rng = random.Random(271)
-    clusters = _build_round_bush(271, ("LeafOlive", "LeafDeep", "LeafMid"))
+    clusters = _build_round_bush(271, ("LeafDeep", "LeafOlive", "LeafMid"))
     blossoms = {"PetalWhite": [], "BlossomPink": []}
     for index in range(28):
         centre, radius, seed = clusters[index % len(clusters)]
@@ -406,12 +413,12 @@ def build_bush_flowering():
         surface = geo.blob_surface_point(centre, radius, seed, direction)
         colour = "BlossomPink" if index % 3 else "PetalWhite"
         blossoms[colour].append(lambda bm, p=surface, d=direction: geo.add_cylinder_between(
-            bm, p - d * 0.02, p + d * 0.03, 0.045, 5, 0.015))
+            bm, p, p + d * 0.06, 0.045, 5, 0.015))
     for colour, builders in blossoms.items():
         batch(colour, builders, shading=AUTO_SMOOTH, name="Blossoms")
 
 
-def _build_round_bush(seed, leaf_materials):
+def _build_round_bush(seed, shades):
     rng = random.Random(seed)
     clusters = [(Vector((0.0, 0.0, 0.32)), 0.5, seed)]
     for k in range(5):
@@ -420,8 +427,5 @@ def _build_round_bush(seed, leaf_materials):
         clusters.append((Vector((math.cos(angle) * distance, math.sin(angle) * distance, 0.2)),
                          rng.uniform(0.28, 0.36), seed + 1 + k))
     clusters.append((Vector((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), 0.62)), 0.3, seed + 9))
-    for index, (centre, radius, cluster_seed) in enumerate(clusters):
-        subdivisions = 3 if index in (0, len(clusters) - 1) else 2
-        leaf_cluster(leaf_materials[index % len(leaf_materials)], centre, radius, cluster_seed, subdivisions,
-                     cards=14)
+    add_canopy([Lobe(centre, radius) for centre, radius, _ in clusters], shades, seed, sprays_per_lobe=14)
     return clusters

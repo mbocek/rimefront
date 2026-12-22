@@ -133,6 +133,12 @@ each thigh, so they follow the legs without bones of their own. The outfits brou
 120,000 to 104,000 triangles; the CPU time of a firefight did not change measurably (20 s on an Apple M5 Pro,
 modern age 25.2 s before and 25.0 s after, future 23.7 and 23.6 s).
 
+Crowns and round bushes are lobes thatched with overlapping sprays of leaves over a dark core
+(`vegetation.add_canopy`), 1,900 to 2,400 triangles a tree where smooth lobes took 1,000 to 1,500. The ground's
+shader tints grass in lush and dry patches and paints the bed under water by its depth, so the water itself is
+only a thin transparent sheet. With the whole of a standard map in view, 8 s of it took 8.2 s of CPU time before
+both and 8.1 s after (three runs each, Apple M5 Pro), at the display's 60 frames a second either way.
+
 Horses, oxen and the people on them are shared too (`mounts.py`): an animal is lofted from elliptical
 sections along its body, neck, head and legs (`geometry.add_loft`), harnessed for riding, draught or in
 armour, and riders and drivers are the infantry's body seated or standing, dressed by a `MountedKit`.

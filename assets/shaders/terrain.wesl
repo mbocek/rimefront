@@ -34,7 +34,11 @@ const CLOUD_DRIFT: vec2<f32> = vec2<f32>(1.6, 0.9);
 const CLOUD_SCALE: f32 = 0.011;
 const CLOUD_SHADOW_DEPTH: f32 = 0.32;
 const FOAM_COLOR: vec3<f32> = vec3<f32>(0.82, 0.86, 0.85);
-const FOAM_BAND: f32 = 0.09;
+const FOAM_BAND: f32 = 0.16;
+const LUSH_MEADOW: vec3<f32> = vec3<f32>(0.74, 0.96, 0.78);
+const DRY_MEADOW: vec3<f32> = vec3<f32>(1.14, 1.05, 1.0);
+const SHALLOW_WATER: vec3<f32> = vec3<f32>(0.13, 0.42, 0.4);
+const DEEP_WATER: vec3<f32> = vec3<f32>(0.004, 0.04, 0.075);
 // Same as SNOW in src/season.rs.
 const SNOW_COLOR: vec3<f32> = vec3<f32>(0.82, 0.86, 0.92);
 
@@ -56,6 +60,13 @@ fn tile_size(layer: u32) -> f32 {
         return terrain.pad_tile_size;
     }
     return terrain.layer_tile_sizes[layer];
+}
+
+// Lush and dry patches of grass, ragged at the edge so they do not read as painted blotches.
+fn meadow(world_xz: vec2<f32>, broad_patches: f32) -> vec3<f32> {
+    let ragged = value_noise(world_xz * 0.31 + vec2<f32>(17.0, 4.0));
+    let dryness = smoothstep(0.25, 0.8, broad_patches * 0.6 + ragged * 0.4);
+    return mix(LUSH_MEADOW, DRY_MEADOW, dryness);
 }
 
 @fragment
@@ -105,7 +116,8 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         );
         albedo_roughness[layer] = mix(detail, broad, tiling_breakup * 0.5);
         if layer == 0u {
-            albedo_roughness[layer] = vec4<f32>(albedo_roughness[layer].rgb * terrain.grass_tint.rgb, albedo_roughness[layer].a);
+            let meadow_tint = terrain.grass_tint.rgb * meadow(world_xz, tiling_breakup);
+            albedo_roughness[layer] = vec4<f32>(albedo_roughness[layer].rgb * meadow_tint, albedo_roughness[layer].a);
         }
         normals[layer] = textureSampleGrad(normal_layers, normal_sampler, uv, layer, uv_dx, uv_dy).xyz * 2.0 - 1.0;
 
@@ -142,7 +154,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     }
 
     let wetness = 1.0 - smoothstep(terrain.water_level, terrain.water_level + 0.5, in.world_position.y);
-    albedo *= mix(1.0, 0.55, wetness);
+    albedo *= mix(1.0, 0.7, wetness);
     roughness = mix(roughness, 0.25, wetness);
 
     // Rain soaks low and flat ground first, so puddles show before the slopes darken. The branch skips the
@@ -154,10 +166,19 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         roughness = mix(roughness, 0.22, soaked);
     }
 
-    let shoreline = 1.0 - smoothstep(0.0, FOAM_BAND, abs(in.world_position.y - (terrain.water_level + 0.03)));
-    let foam_ripple = value_noise(world_xz * 2.3 + vec2<f32>(globals.time * 0.6, globals.time * 0.35));
-    let foam = shoreline * smoothstep(0.35, 0.75, foam_ripple);
-    albedo = mix(albedo, FOAM_COLOR, foam * 0.7);
+    let depth = max(terrain.water_level - in.world_position.y, 0.0);
+    if depth > 0.0 {
+        let uneven_depth = depth * (0.65 + 0.7 * value_noise(world_xz * 0.16));
+        albedo = mix(albedo, SHALLOW_WATER, 0.65 * smoothstep(0.0, 0.3, depth));
+        albedo = mix(albedo, DEEP_WATER, 0.95 * smoothstep(0.2, 1.1, uneven_depth));
+    }
+
+    // Water lapping at the shore: the foam's line breathes and thins out in places instead of breaking off.
+    let lap = sin(globals.time * 0.7 + value_noise(world_xz * 0.35) * 12.0) * 0.025;
+    let from_waterline = abs(in.world_position.y - (terrain.water_level - 0.03 + lap));
+    let froth = value_noise(world_xz * 5.3 + vec2<f32>(globals.time * 0.25, globals.time * 0.15));
+    let foam = smoothstep(FOAM_BAND, 0.0, from_waterline) * mix(0.15, 0.6, froth);
+    albedo = mix(albedo, FOAM_COLOR, foam);
     roughness = mix(roughness, 0.6, foam);
 
     let cloud_uv = (world_xz + CLOUD_DRIFT * globals.time) * CLOUD_SCALE;

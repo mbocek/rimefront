@@ -431,7 +431,7 @@ pub fn water_material(
     let (base_color, perceptual_roughness, reflectance) = if frozen {
         (Color::srgba(0.66, 0.76, 0.82, 0.94), 0.35, 0.45)
     } else {
-        (Color::srgba(0.10, 0.27, 0.33, 0.78), 0.04, 0.6)
+        (Color::srgba(0.12, 0.36, 0.42, 0.3), 0.06, 0.6)
     };
     WaterMaterial {
         base: StandardMaterial {

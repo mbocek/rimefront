@@ -9,6 +9,9 @@ already read) are saved
 automatically to `~/.config/rimefront/settings.json` (Windows: `%APPDATA%\rimefront`). Saved games live in
 the `saves/` directory next to it: a quick save plus 3 slots. A crash is written with its backtrace to
 `crash.log` beside them, as well as to the terminal, so a game started from the desktop leaves it too.
+A game that shows no new frame for 10 seconds writes `freeze-<time>.txt` there (the newest five are kept): the
+version, the level and how far the match was, whether the game went on later and, on macOS, where in the code
+every thread stood. The reports stay on the computer; attach them when reporting the problem.
 
 The game was called Iron Tide before ([rename.md](rename.md)) and kept its data in `iron_tide`. The first time
 Rimefront starts and finds no `rimefront` directory but an `iron_tide` one, it moves that over, settings, saves,

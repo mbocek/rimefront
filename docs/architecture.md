@@ -142,6 +142,7 @@ The code is a Cargo workspace of three crates:
 | `match_flow` | match setup and states |
 | `headless` | windowless battle harness shared by the tests and the balance tool |
 | `settings`, `frame_pacing` | settings and their persistence, frame rate limit |
+| `freeze_report` | a thread that notices when frames stop coming and writes down where the game stood |
 | `savegame` | saving and loading games (JSON) |
 | `replay` | recording matches, storing and listing replays, watching them |
 | `i18n` | interface languages: loads `assets/i18n/*.json`, `tr` / `tr_fmt` |

@@ -1,19 +1,23 @@
 use bevy::ecs::schedule::ScheduleConfigs;
 use bevy::ecs::system::ScheduleSystem;
+use std::time::Duration;
+
 use bevy::prelude::*;
+use bevy::time::common_conditions::on_real_timer;
 
 use crate::{
-    FramePhase, StartupPhase, app::capture, app::catching_up, app::frame_pacing, app::match_flow,
-    app::replay, app::savegame, app::settings, app::updates, audio::announcer, audio::battle_noise,
-    audio::sound, audio::unit_voices, missions::campaigns, net::lobby, net::network,
-    sim::transport, ui::alert_arrow, ui::control_groups, ui::field_tips, ui::main_menu,
-    ui::map_editor, ui::menu, ui::minimap, ui::network_hud, ui::orders, ui::perf_overlay,
-    ui::placement, ui::queue_bar, ui::sidebar, ui::structure_tools, ui::support_tools,
-    ui::tutorial, view::ambience, view::animation, view::assets, view::battlefield, view::camera,
-    view::crystal_models, view::damage_feedback, view::dressing, view::effects, view::flat_scenery,
-    view::fog_view, view::graphics, view::interpolation, view::local_view, view::motion_material,
-    view::overlay, view::scenery_view, view::sky, view::terrain_chunks, view::terrain_material,
-    view::unit_markers, view::wall_joints, world::map, world::map_edits,
+    FramePhase, StartupPhase, app::capture, app::catching_up, app::frame_pacing,
+    app::freeze_report, app::match_flow, app::replay, app::savegame, app::settings, app::updates,
+    audio::announcer, audio::battle_noise, audio::sound, audio::unit_voices, missions::campaigns,
+    net::lobby, net::network, sim::transport, ui::alert_arrow, ui::control_groups, ui::field_tips,
+    ui::main_menu, ui::map_editor, ui::menu, ui::minimap, ui::network_hud, ui::orders,
+    ui::perf_overlay, ui::placement, ui::queue_bar, ui::sidebar, ui::structure_tools,
+    ui::support_tools, ui::tutorial, view::ambience, view::animation, view::assets,
+    view::battlefield, view::camera, view::crystal_models, view::damage_feedback, view::dressing,
+    view::effects, view::flat_scenery, view::fog_view, view::graphics, view::interpolation,
+    view::local_view, view::motion_material, view::overlay, view::scenery_view, view::sky,
+    view::terrain_chunks, view::terrain_material, view::unit_markers, view::wall_joints,
+    world::map, world::map_edits,
 };
 
 /// Draws what the simulation moves part way between ticks.
@@ -389,6 +393,13 @@ impl Plugin for DisplayPlugin {
         )))
         .insert_resource(settings)
         .add_systems(Last, frame_pacing::pace_frames)
+        .add_systems(
+            Last,
+            (
+                freeze_report::count_frame,
+                freeze_report::note_the_scene.run_if(on_real_timer(Duration::from_secs(1))),
+            ),
+        )
         .add_systems(Update, graphics::fit_shadows_to_zoom)
         .add_systems(Update, settings::apply_language)
         .add_systems(

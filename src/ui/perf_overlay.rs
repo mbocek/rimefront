@@ -11,7 +11,9 @@ use crate::ui::sidebar::{SIDEBAR_WIDTH, UiFonts};
 use crate::ui::theme::{BODY, FRAME, PANEL, TEXT_MAIN};
 
 const REFRESH_SECS: f32 = 0.25;
+#[cfg(not(target_os = "macos"))]
 const RENDER_ROOT: &str = "render";
+#[cfg(not(target_os = "macos"))]
 const GPU_ELAPSED: &str = "elapsed_gpu";
 
 #[derive(Component)]
@@ -68,6 +70,7 @@ fn smoothed(
 }
 
 /// Sums the GPU time of the top-level render passes; nested passes are already included in their parents.
+#[cfg(not(target_os = "macos"))]
 fn gpu_frame_millis(diagnostics: &DiagnosticsStore) -> Option<f64> {
     let top_level_passes: Vec<f64> = diagnostics
         .iter()
@@ -140,6 +143,68 @@ mod own_usage {
     }
 }
 
+/// Stands in for the GPU time of a frame, which `gpu_settings` in `src/main.rs` turns off on macOS.
+#[cfg(target_os = "macos")]
+mod gpu_load {
+    use objc2_core_foundation::{CFDictionary, CFNumber, CFRetained, CFString, CFType};
+    use objc2_io_kit::{
+        IOIteratorNext, IOObjectRelease, IORegistryEntryCreateCFProperty,
+        IOServiceGetMatchingServices, IOServiceMatching, io_registry_entry_t,
+    };
+
+    const DEFAULT_MAIN_PORT: libc::mach_port_t = 0;
+
+    /// How busy the whole system keeps its busiest GPU; Apple does not document the figure, so it may be
+    /// missing.
+    pub fn system_percent() -> Option<f64> {
+        let mut graphics_cards = 0;
+        // SAFETY: the class name is a C string and the iterator is a valid place to write to.
+        let status = unsafe {
+            let matching = IOServiceMatching(c"IOAccelerator".as_ptr())?;
+            IOServiceGetMatchingServices(
+                DEFAULT_MAIN_PORT,
+                Some(CFRetained::cast_unchecked(matching)),
+                &mut graphics_cards,
+            )
+        };
+        if status != libc::KERN_SUCCESS {
+            return None;
+        }
+        let mut busiest: Option<i64> = None;
+        loop {
+            let card = IOIteratorNext(graphics_cards);
+            if card == 0 {
+                break;
+            }
+            busiest = busiest.max(card_percent(card));
+            IOObjectRelease(card);
+        }
+        IOObjectRelease(graphics_cards);
+        busiest.map(|percent| percent as f64)
+    }
+
+    fn card_percent(card: io_registry_entry_t) -> Option<i64> {
+        let key = CFString::from_static_str("PerformanceStatistics");
+        // SAFETY: `card` is a live registry entry; property lists have string keys.
+        let statistics = unsafe {
+            let property = IORegistryEntryCreateCFProperty(card, Some(&key), None, 0)?;
+            let dictionary = property.downcast::<CFDictionary>().ok()?;
+            CFRetained::cast_unchecked::<CFDictionary<CFString, CFType>>(dictionary)
+        };
+        statistics
+            .get(&CFString::from_static_str("Device Utilization %"))?
+            .downcast_ref::<CFNumber>()?
+            .as_i64()
+    }
+
+    #[test]
+    fn the_load_is_a_percentage_where_the_system_tells_it() {
+        if let Some(percent) = system_percent() {
+            assert!((0.0..=100.0).contains(&percent), "{percent}");
+        }
+    }
+}
+
 pub fn refresh_performance_overlay(
     #[cfg(target_os = "macos")] mut cpu_clock: Local<Option<own_usage::CpuClock>>,
     time: Res<Time<Real>>,
@@ -171,7 +236,16 @@ pub fn refresh_performance_overlay(
     };
     let fps = smoothed(&diagnostics, &FrameTimeDiagnosticsPlugin::FPS);
     let frame_ms = smoothed(&diagnostics, &FrameTimeDiagnosticsPlugin::FRAME_TIME);
-    let gpu_ms = gpu_frame_millis(&diagnostics);
+    #[cfg(not(target_os = "macos"))]
+    let gpu = format!(
+        "GPU          {}",
+        reading(gpu_frame_millis(&diagnostics), &|v| format!("{v:.1} ms"))
+    );
+    #[cfg(target_os = "macos")]
+    let gpu = format!(
+        "GPU system   {}",
+        reading(gpu_load::system_percent(), &|v| format!("{v:.0} %"))
+    );
     #[cfg(not(target_os = "macos"))]
     let process_cpu = smoothed(
         &diagnostics,
@@ -198,10 +272,7 @@ pub fn refresh_performance_overlay(
             "Frame        {}",
             reading(frame_ms, &|v| format!("{v:.1} ms"))
         ),
-        format!(
-            "GPU          {}",
-            reading(gpu_ms, &|v| format!("{v:.1} ms"))
-        ),
+        gpu,
         format!(
             "CPU game     {}",
             reading(process_cpu, &|v| format!("{v:.0} %"))

@@ -129,21 +129,73 @@ fn describe_age(saved_at: u64) -> String {
     }
 }
 
+/// What the main menu tells about a saved game.
+#[derive(Clone, Debug)]
+pub struct SaveSummary {
+    pub level: LevelDefinition,
+    pub match_secs: f32,
+    pub credits: i32,
+    pub own_units: usize,
+    saved_at_unix_secs: u64,
+}
+
+impl SaveSummary {
+    fn of(save: SaveGame) -> Self {
+        Self {
+            match_secs: save.match_secs,
+            credits: save.credits[Team::Azure.index()],
+            own_units: own_units(&save),
+            saved_at_unix_secs: save.saved_at_unix_secs,
+            level: save.level,
+        }
+    }
+
+    pub fn age(&self) -> String {
+        describe_age(self.saved_at_unix_secs)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct StoredGame {
+    pub slot: usize,
+    /// Why the game cannot be loaded, when it cannot.
+    pub contents: Result<SaveSummary, &'static str>,
+}
+
+/// The saved games, newest first; those that cannot be loaded come last.
+pub fn stored_games(directory: &SaveDirectory) -> Vec<StoredGame> {
+    let mut games: Vec<StoredGame> = std::iter::once(QUICK_SAVE_SLOT)
+        .chain(NAMED_SLOTS)
+        .filter(|&slot| slot_path(directory, slot).exists())
+        .map(|slot| StoredGame {
+            slot,
+            contents: read_save(directory, slot).map(SaveSummary::of),
+        })
+        .collect();
+    games.sort_by_key(|game| {
+        let saved_at = game.contents.as_ref().map(|save| save.saved_at_unix_secs);
+        std::cmp::Reverse(saved_at.ok())
+    });
+    games
+}
+
+fn own_units(save: &SaveGame) -> usize {
+    save.units
+        .iter()
+        .filter(|unit| unit.team() == Team::Azure)
+        .count()
+}
+
 /// One-line description of what a slot holds, or `None` when it is empty or unreadable.
 pub fn slot_summary(directory: &SaveDirectory, slot: usize) -> Option<String> {
     let json = std::fs::read_to_string(slot_path(directory, slot)).ok()?;
     let save: SaveGame = serde_json::from_str(&json).ok()?;
-    let own_units = save
-        .units
-        .iter()
-        .filter(|unit| unit.team() == Team::Azure)
-        .count();
     Some(tr_fmt(
         "{}  -  ${}, {} units",
         &[
             &describe_age(save.saved_at_unix_secs),
             &save.credits[Team::Azure.index()],
-            &own_units,
+            &own_units(&save),
         ],
     ))
 }
@@ -273,11 +325,16 @@ fn read_save(directory: &SaveDirectory, slot: usize) -> Result<SaveGame, &'stati
     struct VersionOnly {
         version: u32,
     }
-    let version: VersionOnly = serde_json::from_str(&json).map_err(|_| "Saved game is damaged")?;
+    let version: VersionOnly =
+        serde_json::from_str(&json).map_err(|_| tr("Saved game is damaged"))?;
     if version.version != SAVE_VERSION {
         return Err(tr("Saved game is from an incompatible version"));
     }
-    serde_json::from_str(&json).map_err(|_| "Saved game is damaged")
+    let save: SaveGame = serde_json::from_str(&json).map_err(|_| tr("Saved game is damaged"))?;
+    if save.credits.len() <= Team::Azure.index() {
+        return Err(tr("Saved game is damaged"));
+    }
+    Ok(save)
 }
 
 /// Starts a fresh match on the saved level; `restore_pending_load` fills it in once the map exists.
@@ -439,6 +496,45 @@ mod tests {
         assert_eq!(describe_age(now - 5 * 60), "5 min ago");
         assert_eq!(describe_age(now - 3 * 3600), "3 h ago");
         assert_eq!(describe_age(now - 2 * 86_400), "2 days ago");
+    }
+
+    #[test]
+    fn the_newest_game_leads_and_broken_ones_tell_why() {
+        let directory = SaveDirectory(
+            std::env::temp_dir().join(format!("rimefront_stored_test_{}", std::process::id())),
+        );
+        let saved_at = |saved_at_unix_secs| SaveGame {
+            version: SAVE_VERSION,
+            saved_at_unix_secs,
+            level: LevelDefinition::default(),
+            match_secs: 0.0,
+            credits: vec![0; Team::ALL.len()],
+            crystal: Vec::new(),
+            buildings: Vec::new(),
+            units: Vec::new(),
+            production: Vec::new(),
+            researched: Vec::new(),
+            mines: Vec::new(),
+            ai: AiCommanders::default(),
+            camera_focus: [0.0; 3],
+            explored: Vec::new(),
+            explored_by_syndicate: Vec::new(),
+            explored_by_opponents: Vec::new(),
+            events_fired: Vec::new(),
+            unclaimed_sites: Vec::new(),
+        };
+        let path = |slot| slot_path(&directory, slot);
+        write_save_file(&path(QUICK_SAVE_SLOT), &saved_at(100)).unwrap();
+        write_save_file(&path(2), &saved_at(200)).unwrap();
+        std::fs::write(path(1), "{").unwrap();
+        let games = stored_games(&directory);
+        let slots: Vec<usize> = games.iter().map(|game| game.slot).collect();
+        assert_eq!(slots, [2, QUICK_SAVE_SLOT, 1]);
+        assert_eq!(
+            games[2].contents.as_ref().unwrap_err(),
+            &"Saved game is damaged"
+        );
+        std::fs::remove_dir_all(&directory.0).unwrap();
     }
 
     #[test]

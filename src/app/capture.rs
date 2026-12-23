@@ -50,7 +50,7 @@ const CAPTURE_RANDOM_VAR: &str = "RIMEFRONT_CAPTURE_RANDOM";
 /// joins one.
 const CAPTURE_HOST_VAR: &str = "RIMEFRONT_CAPTURE_HOST";
 /// `RIMEFRONT_CAPTURE_MAIN_MENU=1` stays on the main menu's start screen; a page name opens that page
-/// (`campaign`, `random`, `custom`, `editor`, `network`, `replays`).
+/// (`campaign`, `random`, `custom`, `editor`, `network`, `replays`, `saves`).
 const CAPTURE_MAIN_MENU_VAR: &str = "RIMEFRONT_CAPTURE_MAIN_MENU";
 const CAPTURE_JOIN_VAR: &str = "RIMEFRONT_CAPTURE_JOIN";
 /// `RIMEFRONT_CAPTURE_OPEN_ROOM=ws://host:port/room/NAME` opens a two-player room on a dedicated server.

@@ -22,7 +22,9 @@ use crate::app::match_flow::GameState;
 use crate::app::replay::{
     ReplayPlayback, ReplaySummary, list_replays, load_replay, replay_directory,
 };
-use crate::app::savegame::{QUICK_SAVE_SLOT, SaveDirectory, SaveRequests, slot_summary};
+use crate::app::savegame::{
+    SaveDirectory, SaveRequests, SaveSummary, StoredGame, slot_label, stored_games,
+};
 use crate::app::settings::GameSettings;
 use crate::app::settings::custom_levels_directory;
 use crate::app::updates::{UpdateState, Updates, download_update};
@@ -102,6 +104,8 @@ enum Selection {
     Editor,
     Network,
     Replay(usize),
+    /// A saved game at that index in the list, newest first.
+    Save(usize),
     Quick,
     Generated,
     Random,
@@ -120,6 +124,7 @@ pub enum MenuSection {
     Editor,
     Network,
     Replays,
+    Saves,
 }
 
 impl MenuSection {
@@ -133,6 +138,7 @@ impl MenuSection {
             MenuSection::Editor => tr("BATTLE EDITOR"),
             MenuSection::Network => tr("NETWORK BATTLE"),
             MenuSection::Replays => tr("REPLAYS"),
+            MenuSection::Saves => tr("LOAD GAME"),
         }
     }
 
@@ -152,6 +158,7 @@ impl MenuSection {
 /// The tiles of the start screen; each opens a screen with the sections that belong to it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MenuGroup {
+    Saves,
     Campaigns,
     Skirmish,
     Multiplayer,
@@ -160,7 +167,8 @@ pub enum MenuGroup {
 }
 
 impl MenuGroup {
-    const ALL: [MenuGroup; 5] = [
+    const ALL: [MenuGroup; 6] = [
+        MenuGroup::Saves,
         MenuGroup::Campaigns,
         MenuGroup::Skirmish,
         MenuGroup::Multiplayer,
@@ -170,6 +178,7 @@ impl MenuGroup {
 
     fn title(self) -> &'static str {
         match self {
+            MenuGroup::Saves => tr("LOAD GAME"),
             MenuGroup::Campaigns => tr("CAMPAIGNS"),
             MenuGroup::Skirmish => tr("SKIRMISH"),
             MenuGroup::Multiplayer => tr("MULTIPLAYER"),
@@ -180,6 +189,7 @@ impl MenuGroup {
 
     fn blurb(self) -> &'static str {
         match self {
+            MenuGroup::Saves => tr("Return to any of your saved battles"),
             MenuGroup::Campaigns => tr("Story missions for the Coalition and the Syndicate"),
             MenuGroup::Skirmish => tr("A battle against the computer, rolled or set up your way"),
             MenuGroup::Multiplayer => tr("Battles over the network, up to four players"),
@@ -191,6 +201,7 @@ impl MenuGroup {
     /// The game model whose icon stands for the group.
     fn icon(self) -> &'static str {
         match self {
+            MenuGroup::Saves => "repair_truck",
             MenuGroup::Campaigns => "command_center",
             MenuGroup::Skirmish => "tank",
             MenuGroup::Multiplayer => "troop_carrier",
@@ -201,6 +212,7 @@ impl MenuGroup {
 
     fn sections(self) -> &'static [MenuSection] {
         match self {
+            MenuGroup::Saves => &[MenuSection::Saves],
             MenuGroup::Campaigns => &[MenuSection::Campaign],
             MenuGroup::Skirmish => &[
                 MenuSection::Quick,
@@ -256,6 +268,7 @@ pub struct MainMenu {
     needs_new_screen: bool,
     entries: Vec<LevelEntry>,
     replays: Vec<ReplaySummary>,
+    saves: Vec<StoredGame>,
     selection: Selection,
     options: SkirmishOptions,
     random: RandomBattleOptions,
@@ -293,6 +306,7 @@ pub fn build_main_menu(
     fonts: Res<UiFonts>,
     asset_server: Res<AssetServer>,
     library: Res<CampaignLibrary>,
+    save_directory: Res<SaveDirectory>,
     mut images: ResMut<Assets<Image>>,
     mut frozen_windows: ResMut<Assets<FrozenWindow>>,
 ) {
@@ -308,6 +322,7 @@ pub fn build_main_menu(
         needs_new_screen: true,
         entries: all_levels(),
         replays: list_replays(&replay_directory()),
+        saves: stored_games(&save_directory),
         selection: Selection::Nothing(MenuSection::Campaign),
         options: SkirmishOptions::default(),
         random: RandomBattleOptions::default(),
@@ -433,7 +448,7 @@ fn spawn_hub(
     body: &mut ChildSpawnerCommands,
     fonts: &UiFonts,
     asset_server: &AssetServer,
-    quick_save: Option<String>,
+    saves: &[StoredGame],
     campaign_to_continue: Option<String>,
 ) {
     body.spawn(Node {
@@ -443,7 +458,7 @@ fn spawn_hub(
         ..default()
     })
     .with_children(|hub| {
-        spawn_hub_entries(hub, fonts, asset_server, quick_save, campaign_to_continue);
+        spawn_hub_entries(hub, fonts, asset_server, saves, campaign_to_continue);
         spawn_ages_to_fight_in(hub, fonts, asset_server);
     });
 }
@@ -452,7 +467,7 @@ fn spawn_hub_entries(
     hub: &mut ChildSpawnerCommands,
     fonts: &UiFonts,
     asset_server: &AssetServer,
-    quick_save: Option<String>,
+    saves: &[StoredGame],
     campaign_to_continue: Option<String>,
 ) {
     hub.spawn(Node {
@@ -464,16 +479,26 @@ fn spawn_hub_entries(
         ..default()
     })
     .with_children(|hub| {
+        let newest = saves
+            .iter()
+            .find_map(|game| Some((game.slot, game.contents.as_ref().ok()?)));
         let continues = [
-            (tr("CONTINUE"), quick_save, MenuCommand::ContinueQuickSave),
-            (
-                tr("CONTINUE CAMPAIGN"),
-                campaign_to_continue,
-                MenuCommand::ContinueCampaign,
-            ),
+            newest.map(|(slot, save)| {
+                (
+                    tr("CONTINUE"),
+                    format!("{}  ·  {}", tr_owned(&save.level.name), save.age()),
+                    MenuCommand::LoadGame(slot),
+                )
+            }),
+            campaign_to_continue.map(|summary| {
+                (
+                    tr("CONTINUE CAMPAIGN"),
+                    summary,
+                    MenuCommand::ContinueCampaign,
+                )
+            }),
         ];
-        for (title, summary, command) in continues {
-            let Some(summary) = summary else { continue };
+        for (title, summary, command) in continues.into_iter().flatten() {
             hub.spawn((
                 command,
                 HubEntry { highlighted: true },
@@ -492,7 +517,8 @@ fn spawn_hub_entries(
             })
             .observe(run_command);
         }
-        for group in MenuGroup::ALL {
+        let shown = |group: &MenuGroup| *group != MenuGroup::Saves || !saves.is_empty();
+        for group in MenuGroup::ALL.into_iter().filter(shown) {
             spawn_hub_entry(
                 hub,
                 fonts,
@@ -622,7 +648,6 @@ pub fn rebuild_screen(
     mut commands: Commands,
     fonts: Res<UiFonts>,
     asset_server: Res<AssetServer>,
-    save_directory: Res<SaveDirectory>,
     settings: Res<GameSettings>,
     menu: Option<ResMut<MainMenu>>,
     bodies: Query<Entity, With<ScreenBody>>,
@@ -651,7 +676,7 @@ pub fn rebuild_screen(
             body,
             &fonts,
             &asset_server,
-            slot_summary(&save_directory, QUICK_SAVE_SLOT),
+            &menu.saves,
             continue_summary.clone(),
         ),
         Screen::Group(group) => spawn_group_screen(body, &fonts, group),
@@ -764,6 +789,16 @@ fn rebuild_level_list(commands: &mut Commands, list: Entity, fonts: &UiFonts, me
                     list.spawn(fonts.text(tr("Every battle is recorded here."), BODY, TEXT_DIM));
                 }
             }
+            MenuSection::Saves => {
+                for (index, game) in menu.saves.iter().enumerate() {
+                    let slot = slot_label(game.slot);
+                    let label = match &game.contents {
+                        Ok(save) => format!("{}  ({slot})", tr_owned(&save.level.name)),
+                        Err(_) => slot,
+                    };
+                    spawn_list_button(list, fonts, &label, Selection::Save(index));
+                }
+            }
             MenuSection::Quick
             | MenuSection::Generated
             | MenuSection::Random
@@ -841,7 +876,31 @@ fn level_facts(level: &LevelDefinition) -> Vec<(String, String, Color)> {
 }
 
 fn spawn_level_facts(column: &mut ChildSpawnerCommands, fonts: &UiFonts, level: &LevelDefinition) {
-    for (label, value, color) in level_facts(level) {
+    spawn_facts(column, fonts, level_facts(level));
+}
+
+fn save_facts(save: &SaveSummary, slot: usize) -> Vec<(String, String, Color)> {
+    let fact = |label: &str, value: String, color| (label.to_string(), value, color);
+    vec![
+        fact(
+            tr("Saved"),
+            format!("{}  ·  {}", slot_label(slot), save.age()),
+            ACCENT,
+        ),
+        fact(tr("Time"), minutes(save.match_secs), TEXT_MAIN),
+        fact(tr("Credits"), format!("${}", save.credits), TEXT_MAIN),
+        fact(tr("Units"), save.own_units.to_string(), TEXT_MAIN),
+        fact(tr("Objective"), save.level.objective.describe(), TEXT_MAIN),
+        fact(tr("Age"), save.level.era.label().to_string(), TEXT_DIM),
+    ]
+}
+
+fn spawn_facts(
+    column: &mut ChildSpawnerCommands,
+    fonts: &UiFonts,
+    facts: Vec<(String, String, Color)>,
+) {
+    for (label, value, color) in facts {
         column
             .spawn(Node {
                 column_gap: Val::Px(10.0),
@@ -878,6 +937,7 @@ impl MainMenu {
             Selection::Editor => MenuSection::Editor,
             Selection::Network => MenuSection::Network,
             Selection::Replay(_) => MenuSection::Replays,
+            Selection::Save(_) => MenuSection::Saves,
             Selection::Quick => MenuSection::Quick,
             Selection::Generated => MenuSection::Generated,
             Selection::Random => MenuSection::Random,
@@ -902,6 +962,7 @@ impl MainMenu {
             MenuSection::Editor => Some(Selection::Editor),
             MenuSection::Network => Some(Selection::Network),
             MenuSection::Replays => (!self.replays.is_empty()).then_some(Selection::Replay(0)),
+            MenuSection::Saves => (!self.saves.is_empty()).then_some(Selection::Save(0)),
         };
         first.unwrap_or(Selection::Nothing(section))
     }
@@ -921,6 +982,11 @@ impl MainMenu {
         let campaign = self.campaigns.iter().position(|c| c.key == last)?;
         let mission = self.campaigns[campaign].next_to_play(&self.completed_missions)?;
         Some((campaign, mission))
+    }
+
+    fn loadable(&self, slot: usize) -> Option<&SaveSummary> {
+        let game = self.saves.iter().find(|game| game.slot == slot)?;
+        game.contents.as_ref().ok()
     }
 
     fn open_group(&mut self, group: MenuGroup) {
@@ -954,6 +1020,7 @@ impl MainMenu {
             "editor" => MenuSection::Editor,
             "network" => MenuSection::Network,
             "replays" => MenuSection::Replays,
+            "saves" => MenuSection::Saves,
             _ => return,
         };
         let group = MenuGroup::holding(section);
@@ -973,6 +1040,10 @@ impl MainMenu {
             Selection::Level(index) => Some(self.entries[index].level.clone()),
             Selection::Mission { campaign, mission } => {
                 Some(self.campaigns[campaign].mission_at(mission, self.campaign_difficulty))
+            }
+            Selection::Save(index) => {
+                let save = self.saves[index].contents.as_ref().ok()?;
+                Some(save.level.clone())
             }
             Selection::Random => Some(self.random_level()),
             Selection::Generated => Some(self.generated_mission()),
@@ -1106,6 +1177,23 @@ fn rebuild_details(
                 ));
                 spawn_command_button(panel, fonts, tr("WATCH REPLAY"), MenuCommand::WatchReplay);
             }
+            Selection::Save(index) => {
+                let game = &menu.saves[index];
+                match &game.contents {
+                    Ok(save) => {
+                        panel.spawn(fonts.heading(tr_owned(&save.level.name), HEADLINE, ACCENT));
+                        beside_preview(panel, preview, LARGE_PREVIEW, |column| {
+                            spawn_facts(column, fonts, save_facts(save, game.slot));
+                        });
+                        let load = MenuCommand::LoadGame(game.slot);
+                        spawn_command_button(panel, fonts, tr("LOAD GAME"), load);
+                    }
+                    Err(reason) => {
+                        panel.spawn(fonts.heading(slot_label(game.slot), HEADLINE, ACCENT));
+                        panel.spawn(fonts.text(*reason, LABEL, DANGER));
+                    }
+                }
+            }
             Selection::Network => {
                 spawn_color_picker(panel, fonts, side_color, side_preview);
                 spawn_network_details(panel, fonts, join_address, lobby, &menu.options);
@@ -1119,6 +1207,7 @@ fn rebuild_details(
                     MenuSection::Custom => tr(
                         "Levels saved from the battle editor or the map editor appear here. Open the battle editor, set up a battle and save it, or edit its map.",
                     ),
+                    MenuSection::Saves => tr("No saved games are left."),
                     _ => tr("Finish or leave a battle and its replay appears here."),
                 };
                 panel.spawn(fonts.text(hint, BODY, TEXT_DIM));

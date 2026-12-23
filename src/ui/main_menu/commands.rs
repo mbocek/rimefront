@@ -14,7 +14,7 @@ pub enum MenuCommand {
     RerollRandomBattle,
     WatchReplay,
     CycleLanguage,
-    ContinueQuickSave,
+    LoadGame(usize),
     StartCampaignMission,
     CycleCampaignDifficulty,
     ContinueCampaign,
@@ -44,6 +44,7 @@ impl MenuCommand {
                 | MenuCommand::StartCampaignMission
                 | MenuCommand::StartEditorBattle
                 | MenuCommand::WatchReplay
+                | MenuCommand::LoadGame(_)
                 | MenuCommand::HostNetworkBattle
                 | MenuCommand::AcceptNetworkOffer
                 | MenuCommand::StartNetworkBattle
@@ -66,7 +67,8 @@ pub(super) fn run_command(
     mut commands: Commands,
     buttons: Query<&MenuCommand>,
     mut menu: ResMut<MainMenu>,
-    mut requests: ResMut<SaveRequests>,
+    (mut requests, saves): (ResMut<SaveRequests>, Res<SaveDirectory>),
+    campaign: Option<Res<CampaignRun>>,
     mut next_state: ResMut<NextState<GameState>>,
     mut settings: ResMut<GameSettings>,
     mut updates: ResMut<Updates>,
@@ -133,7 +135,14 @@ pub(super) fn run_command(
             switch_to_the_next_language(&mut settings);
             next_state.set(GameState::MainMenu);
         }
-        MenuCommand::ContinueQuickSave => requests.load = Some(QUICK_SAVE_SLOT),
+        MenuCommand::LoadGame(slot) => load_the_game(
+            &mut commands,
+            &mut requests,
+            &mut menu,
+            &saves,
+            &campaign,
+            slot,
+        ),
         MenuCommand::StartCampaignMission => {
             if let Selection::Mission { campaign, mission } = menu.selection {
                 start_campaign_mission(
@@ -218,6 +227,32 @@ pub(super) fn run_command(
             exit.write(AppExit::Success);
         }
     }
+}
+
+/// Looks at the saved games again first: a file may have gone or broken while the menu was open.
+fn load_the_game(
+    commands: &mut Commands,
+    requests: &mut SaveRequests,
+    menu: &mut MainMenu,
+    saves: &SaveDirectory,
+    campaign: &Option<Res<CampaignRun>>,
+    slot: usize,
+) {
+    menu.saves = stored_games(saves);
+    let Some(save) = menu.loadable(slot) else {
+        menu.open_group(MenuGroup::Saves);
+        return;
+    };
+    // The run is the mission played last, and winning another battle must not count as winning that mission.
+    let same_mission = campaign.as_ref().is_some_and(|run| {
+        find_campaign(&menu.campaigns, &run.key)
+            .and_then(|campaign| campaign.missions.get(run.mission))
+            .is_some_and(|mission| mission.name == save.level.name)
+    });
+    if !same_mission {
+        commands.remove_resource::<CampaignRun>();
+    }
+    requests.load = Some(slot);
 }
 
 pub(super) fn save_the_editor_level(menu: &mut MainMenu) {

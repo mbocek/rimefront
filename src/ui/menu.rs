@@ -321,12 +321,7 @@ impl Setting {
                 ];
                 settings.game_speed = step(&speeds, settings.game_speed, forward);
             }
-            Setting::ControlsGuide => {
-                settings.controls_guide = !settings.controls_guide;
-                if settings.controls_guide {
-                    settings.learned_controls.clear();
-                }
-            }
+            Setting::ControlsGuide => settings.toggle_controls_guide(),
             Setting::EdgeScroll => settings.edge_scroll = !settings.edge_scroll,
             Setting::TouchpadPans => settings.touchpad_pans = !settings.touchpad_pans,
             Setting::ScrollSpeed => {

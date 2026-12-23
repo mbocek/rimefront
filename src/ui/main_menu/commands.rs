@@ -14,6 +14,7 @@ pub enum MenuCommand {
     RerollRandomBattle,
     WatchReplay,
     CycleLanguage,
+    ToggleControlsGuide,
     LoadGame(usize),
     StartCampaignMission,
     CycleCampaignDifficulty,
@@ -135,6 +136,7 @@ pub(super) fn run_command(
             switch_to_the_next_language(&mut settings);
             next_state.set(GameState::MainMenu);
         }
+        MenuCommand::ToggleControlsGuide => settings.toggle_controls_guide(),
         MenuCommand::LoadGame(slot) => load_the_game(
             &mut commands,
             &mut requests,

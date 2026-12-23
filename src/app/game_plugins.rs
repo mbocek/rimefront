@@ -350,7 +350,7 @@ impl Plugin for MenusPlugin {
                 main_menu::step_back_on_escape,
                 main_menu::rebuild_screen,
                 main_menu::refresh_main_menu,
-                main_menu::slide_hub_entries,
+                (main_menu::slide_hub_entries, main_menu::label_guide_switch),
                 main_menu::run_frozen_window,
                 main_menu::show_network_status,
                 main_menu::run_side_preview,

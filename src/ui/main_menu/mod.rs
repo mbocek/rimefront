@@ -423,6 +423,18 @@ fn spawn_title_bar(root: &mut ChildSpawnerCommands, fonts: &UiFonts, settings: &
                     button.spawn(fonts.heading("", BODY, GOOD));
                 })
                 .observe(run_command);
+            actions
+                .spawn((
+                    MenuCommand::ToggleControlsGuide,
+                    Hovered::default(),
+                    button_node(Val::Auto),
+                    BackgroundColor(BUTTON),
+                    BorderColor::all(FRAME),
+                ))
+                .with_children(|button| {
+                    button.spawn((GuideSwitchLabel, fonts.heading("", LABEL, TEXT_MAIN)));
+                })
+                .observe(run_command);
             let language = format!("{}: {}", tr("Language"), settings.language.native_name());
             spawn_command_button_sized(
                 actions,
@@ -440,6 +452,28 @@ fn spawn_title_bar(root: &mut ChildSpawnerCommands, fonts: &UiFonts, settings: &
             );
         });
     });
+}
+
+#[derive(Component)]
+pub struct GuideSwitchLabel;
+
+/// The guide can also be switched in the settings, which open over this menu.
+pub fn label_guide_switch(
+    settings: Res<GameSettings>,
+    mut labels: Query<(Ref<GuideSwitchLabel>, &mut Text, &mut TextColor)>,
+) {
+    for (label, mut text, mut color) in &mut labels {
+        if !settings.is_changed() && !label.is_added() {
+            continue;
+        }
+        let (state, state_color) = if settings.controls_guide {
+            (tr("On"), ACCENT)
+        } else {
+            (tr("Off"), TEXT_MAIN)
+        };
+        text.set_if_neq(Text(format!("{}: {state}", tr("Controls guide"))));
+        color.set_if_neq(TextColor(state_color));
+    }
 }
 
 /// The start screen: battles to continue, an entry for each group and the settings down the left edge, and the

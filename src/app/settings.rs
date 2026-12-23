@@ -205,6 +205,14 @@ impl GameSettings {
         (!nickname.is_empty()).then(|| nickname.to_string())
     }
 
+    /// Turned on again, the guide starts from its first lesson.
+    pub fn toggle_controls_guide(&mut self) {
+        self.controls_guide = !self.controls_guide;
+        if self.controls_guide {
+            self.learned_controls.clear();
+        }
+    }
+
     /// Sets every detail option to the preset's values; `Custom` leaves them untouched.
     pub fn apply_preset(&mut self, preset: QualityPreset) {
         self.preset = preset;
@@ -448,6 +456,19 @@ pub fn apply_game_speed(settings: Res<GameSettings>, mut time: ResMut<Time<Virtu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_guide_starts_over_when_turned_on_again() {
+        let mut settings = GameSettings {
+            controls_guide: true,
+            learned_controls: vec!["patrol".to_string()],
+            ..default()
+        };
+        settings.toggle_controls_guide();
+        assert!(!settings.controls_guide);
+        settings.toggle_controls_guide();
+        assert!(settings.controls_guide && settings.learned_controls.is_empty());
+    }
 
     #[test]
     fn the_data_kept_under_the_old_name_moves_to_the_new_one_once() {

@@ -49,7 +49,7 @@ controls overview, buttons and tutorial show the current keys.
 
 ## Controls guide
 
-*Controls guide* in the menu's *Gameplay* tab (off by default) teaches these controls in any battle, one at a time in the top left
+*Controls guide* at the top of the main menu, or in the menu's *Gameplay* tab (off by default), teaches these controls in any battle, one at a time in the top left
 corner. It suggests only what can be done at that moment (mines need an engineer, boarding a carrier and
 infantry) and puts first what cannot wait: a finished structure to place, an attack, damage to repair. A control
 counts as learned once the player uses it, also before the guide gets to it; *skip* passes over one. The

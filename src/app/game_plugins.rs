@@ -2,9 +2,11 @@ use bevy::ecs::schedule::ScheduleConfigs;
 use bevy::ecs::system::ScheduleSystem;
 use std::time::Duration;
 
+use bevy::audio::AddAudioSource;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_real_timer;
 
+use crate::audio::decoded_sound::{DecodedSound, DecodedSoundLoader};
 use crate::{
     FramePhase, StartupPhase, app::capture, app::catching_up, app::frame_pacing,
     app::freeze_report, app::match_flow, app::replay, app::savegame, app::settings, app::updates,
@@ -567,6 +569,8 @@ pub struct AssetLoadingPlugin;
 
 impl Plugin for AssetLoadingPlugin {
     fn build(&self, app: &mut App) {
+        app.add_audio_source::<DecodedSound>()
+            .init_asset_loader::<DecodedSoundLoader>();
         app.add_systems(
             Startup,
             (

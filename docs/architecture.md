@@ -111,6 +111,7 @@ The code is a Cargo workspace of three crates:
 | Module | Responsibility |
 | --- | --- |
 | `sound` | sound cues from the simulation, playback with distance and fog, music director |
+| `decoded_sound` | sound effects unpacked once while loading, so starting one costs next to nothing |
 | `announcer` | the radio operator's spoken reports in the interface language |
 | `battle_noise` | looping engines, rotors, footsteps, harvesting and construction, mixed from the units in view |
 | `unit_voices` | units answering the player's selections and orders |

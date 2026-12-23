@@ -7,6 +7,7 @@ use rand::RngExt;
 
 use crate::app::match_flow::GameState;
 use crate::app::settings::GameSettings;
+use crate::audio::decoded_sound::DecodedSound;
 use crate::audio::hearing::{EAR_GAP, Heard, ear_compensation, hear};
 use crate::missions::levels::ActiveLevel;
 use crate::sim::cues::{Sound, SoundCue};
@@ -207,8 +208,8 @@ fn base_volume(sound: Sound) -> f32 {
 
 #[derive(Resource)]
 pub struct SoundLibrary {
-    effects: HashMap<Sound, Vec<Handle<AudioSource>>>,
-    distant_effects: HashMap<Sound, Vec<Handle<AudioSource>>>,
+    effects: HashMap<Sound, Vec<Handle<DecodedSound>>>,
+    distant_effects: HashMap<Sound, Vec<Handle<DecodedSound>>>,
     menu_theme: Handle<AudioSource>,
     /// Each battle piece as its full mix and its quiet layer, the same length so they loop together.
     battle_themes: HashMap<BattleTheme, (Handle<AudioSource>, Handle<AudioSource>)>,

@@ -29,6 +29,11 @@ Sounds under the fog of war stay silent, and repeated sounds are throttled so a 
 two copies of a sound starting together play different recordings, since one recording on top of itself
 sounds hollow and metallic.
 
+Sound effects are unpacked from their files once, in the background while loading (`src/audio/decoded_sound.rs`),
+and take about 60 MB of memory that way. Unpacking them at every start, as Bevy does, took 13 % of the main
+thread's time in a modern firefight on an Apple M5 Pro; now it is 0.2 %. Music, voices and the loops below start
+rarely and are still unpacked as they play.
+
 Units also make steady noise: tracked and wheeled engines that idle quietly and roar when they drive (their
 exhaust bark, valves and track links carry them on small speakers, which drop the low diesel buzz), the
 Gunship's rotors, jets, the biplanes' propeller engines, the hum of the future's hover drives, a squad's

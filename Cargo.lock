@@ -4852,6 +4852,7 @@ dependencies = [
  "rimefront_net",
  "rimefront_sim",
  "ring",
+ "rodio",
  "rustls",
  "rustls-pki-types",
  "serde",

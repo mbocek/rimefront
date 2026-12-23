@@ -190,6 +190,13 @@ impl CommandQueue {
             .collect()
     }
 
+    pub fn waiting_of(&self, team: Team) -> impl Iterator<Item = &PlayerCommand> {
+        self.pending
+            .iter()
+            .filter(move |scheduled| scheduled.team == team)
+            .map(|scheduled| &scheduled.command)
+    }
+
     /// Commands due by `tick`, team by team and in the order each team issued them, as on every machine.
     fn take_due(&mut self, tick: u64) -> Vec<ScheduledCommand> {
         let (mut due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.pending)

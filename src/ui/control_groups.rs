@@ -30,6 +30,16 @@ pub struct ControlGroups {
     last_recall: Option<(usize, f32)>,
 }
 
+impl ControlGroups {
+    pub fn any_saved(&self) -> bool {
+        self.members.iter().any(|members| !members.is_empty())
+    }
+
+    pub fn any_recalled(&self) -> bool {
+        self.last_recall.is_some()
+    }
+}
+
 #[derive(Component)]
 pub struct GroupBar;
 

@@ -46,3 +46,12 @@ The letter and function keys above are defaults: the menu's *Keys* tab rebinds c
 back to base, stop, repair, sell, quick save / load and F1-F3 (click an action, press the new key; a key
 already in use swaps with it). Arrows, Home, Esc, F10, the digits and the modifiers stay fixed. The
 controls overview, buttons and tutorial show the current keys.
+
+## Controls guide
+
+*Controls guide* in the menu's *Gameplay* tab (off by default) teaches these controls in any battle, one at a time in the top left
+corner. It suggests only what can be done at that moment (mines need an engineer, boarding a carrier and
+infantry) and puts first what cannot wait: a finished structure to place, an attack, damage to repair. A control
+counts as learned once the player uses it, also before the guide gets to it; *skip* passes over one. The
+tutorial and field tips go before it, and it turns itself off when everything is learned. Turning it on again
+starts from the beginning. The lessons are in `ui::controls_guide`.

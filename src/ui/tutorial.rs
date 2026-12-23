@@ -118,6 +118,10 @@ impl Tutorial {
         TUTORIAL_STEPS.get(self.step).copied()
     }
 
+    pub fn is_showing(&self) -> bool {
+        !self.hidden && self.current().is_some()
+    }
+
     /// Moves past every step the facts already satisfy; returns whether anything was completed.
     pub fn advance(&mut self, facts: &TutorialFacts) -> bool {
         let starting_foot_soldiers = *self

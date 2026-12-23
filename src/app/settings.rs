@@ -151,6 +151,10 @@ pub struct GameSettings {
     pub last_campaign: String,
     /// Field tips the player has already read, by their stored name.
     pub seen_tips: Vec<String>,
+    /// Teach the controls in battle, one at a time.
+    pub controls_guide: bool,
+    /// Controls the guide need not teach any more, by their stored name.
+    pub learned_controls: Vec<String>,
 }
 
 impl Default for GameSettings {
@@ -187,6 +191,8 @@ impl Default for GameSettings {
             campaign_difficulty: Difficulty::Normal,
             last_campaign: String::new(),
             seen_tips: Vec::new(),
+            controls_guide: false,
+            learned_controls: Vec::new(),
         };
         settings.apply_preset(QualityPreset::High);
         settings

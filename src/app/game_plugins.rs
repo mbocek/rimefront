@@ -9,15 +9,15 @@ use crate::{
     FramePhase, StartupPhase, app::capture, app::catching_up, app::frame_pacing,
     app::freeze_report, app::match_flow, app::replay, app::savegame, app::settings, app::updates,
     audio::announcer, audio::battle_noise, audio::sound, audio::unit_voices, missions::campaigns,
-    net::lobby, net::network, sim::transport, ui::alert_arrow, ui::control_groups, ui::field_tips,
-    ui::main_menu, ui::map_editor, ui::menu, ui::minimap, ui::network_hud, ui::orders,
-    ui::perf_overlay, ui::placement, ui::queue_bar, ui::sidebar, ui::structure_tools,
-    ui::support_tools, ui::tutorial, view::ambience, view::animation, view::assets,
-    view::battlefield, view::camera, view::crystal_models, view::damage_feedback, view::dressing,
-    view::effects, view::flat_scenery, view::fog_view, view::graphics, view::interpolation,
-    view::local_view, view::motion_material, view::overlay, view::scenery_view, view::sky,
-    view::terrain_chunks, view::terrain_material, view::unit_markers, view::wall_joints,
-    world::map, world::map_edits,
+    net::lobby, net::network, sim::transport, ui::alert_arrow, ui::control_groups,
+    ui::controls_guide, ui::field_tips, ui::main_menu, ui::map_editor, ui::menu, ui::minimap,
+    ui::network_hud, ui::orders, ui::perf_overlay, ui::placement, ui::queue_bar, ui::sidebar,
+    ui::structure_tools, ui::support_tools, ui::tutorial, view::ambience, view::animation,
+    view::assets, view::battlefield, view::camera, view::crystal_models, view::damage_feedback,
+    view::dressing, view::effects, view::flat_scenery, view::fog_view, view::graphics,
+    view::interpolation, view::local_view, view::motion_material, view::overlay,
+    view::scenery_view, view::sky, view::terrain_chunks, view::terrain_material,
+    view::unit_markers, view::wall_joints, world::map, world::map_edits,
 };
 
 /// Draws what the simulation moves part way between ticks.
@@ -88,9 +88,17 @@ impl Plugin for BattleViewPlugin {
                     tutorial::follow_tutorial,
                     tutorial::refresh_tutorial_panel,
                     field_tips::offer_field_tips.run_if(in_state(match_flow::GameState::Playing)),
+                    controls_guide::show_controls_guide,
                 )
                     .chain()
                     .in_set(FramePhase::Presentation),
+            )
+            .add_systems(
+                Update,
+                controls_guide::notice_used_controls
+                    .after(FramePhase::Input)
+                    .before(FramePhase::Simulation)
+                    .run_if(in_state(match_flow::GameState::Playing)),
             )
             .add_systems(
                 Update,
@@ -137,7 +145,11 @@ impl Plugin for BattleViewPlugin {
                     structure_tools::prepare_structure_tools,
                     support_tools::prepare_support_tool,
                     tutorial::start_tutorial,
-                    (field_tips::spawn_tip_panel, alert_arrow::spawn_alert_arrow),
+                    (
+                        field_tips::spawn_tip_panel,
+                        controls_guide::spawn_guide_panel,
+                        alert_arrow::spawn_alert_arrow,
+                    ),
                     sky::begin_weather,
                     replay::start_recording,
                     orders::spawn_selection_box,

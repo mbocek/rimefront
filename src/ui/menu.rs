@@ -93,6 +93,7 @@ enum Setting {
     FrameLimit,
     Fullscreen,
     GameSpeed,
+    ControlsGuide,
     EdgeScroll,
     TouchpadPans,
     ScrollSpeed,
@@ -129,10 +130,11 @@ const AUDIO_SETTINGS: [Setting; 4] = [
 ];
 const VOLUME_STEP: f32 = 0.1;
 
-const GAMEPLAY_SETTINGS: [Setting; 10] = [
+const GAMEPLAY_SETTINGS: [Setting; 11] = [
     Setting::Language,
     Setting::SideColor,
     Setting::GameSpeed,
+    Setting::ControlsGuide,
     Setting::EdgeScroll,
     Setting::TouchpadPans,
     Setting::ScrollSpeed,
@@ -194,6 +196,7 @@ impl Setting {
             Setting::FrameLimit => tr("Frame rate limit"),
             Setting::Fullscreen => tr("Fullscreen"),
             Setting::GameSpeed => tr("Game speed"),
+            Setting::ControlsGuide => tr("Controls guide"),
             Setting::EdgeScroll => tr("Edge scrolling"),
             Setting::TouchpadPans => tr("Touchpad drags the map"),
             Setting::ScrollSpeed => tr("Scroll speed"),
@@ -226,6 +229,7 @@ impl Setting {
                 .map_or("Unlimited".into(), |fps| format!("{fps:.0} fps")),
             Setting::Fullscreen => on_off(settings.fullscreen),
             Setting::GameSpeed => format!("{:.2}x", settings.game_speed_factor()),
+            Setting::ControlsGuide => on_off(settings.controls_guide),
             Setting::EdgeScroll => on_off(settings.edge_scroll),
             Setting::TouchpadPans => on_off(settings.touchpad_pans),
             Setting::ScrollSpeed => tr_owned(&format!("{:?}", settings.scroll_speed)),
@@ -316,6 +320,12 @@ impl Setting {
                     GameSpeed::Fastest,
                 ];
                 settings.game_speed = step(&speeds, settings.game_speed, forward);
+            }
+            Setting::ControlsGuide => {
+                settings.controls_guide = !settings.controls_guide;
+                if settings.controls_guide {
+                    settings.learned_controls.clear();
+                }
             }
             Setting::EdgeScroll => settings.edge_scroll = !settings.edge_scroll,
             Setting::TouchpadPans => settings.touchpad_pans = !settings.touchpad_pans,

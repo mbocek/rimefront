@@ -1,5 +1,6 @@
 pub mod alert_arrow;
 pub mod control_groups;
+pub mod controls_guide;
 pub mod field_tips;
 pub mod frost;
 pub mod key_bindings;

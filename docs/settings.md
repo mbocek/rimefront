@@ -3,9 +3,9 @@
 ## Settings and saves
 
 Settings (graphics: preset, shadows, AO, bloom, SMAA, vegetation, wind, VSync, frame rate limit, fullscreen;
-gameplay: language, side colour, game speed, edge scrolling, touchpad dragging, scroll speed, damage numbers (of selected units, always or off), health bars, overlay; key
+gameplay: language, side colour, game speed, controls guide, edge scrolling, touchpad dragging, scroll speed, damage numbers (of selected units, always or off), health bars, overlay; key
 bindings, stored by key name and only where they differ from the defaults; won missions and field tips
-already read) are saved
+already read, and controls the guide has taught) are saved
 automatically to `~/.config/rimefront/settings.json` (Windows: `%APPDATA%\rimefront`). Saved games live in
 the `saves/` directory next to it: a quick save plus 3 slots. In the main menu *Continue* loads the newest of them and *Load game* lists them all,
 saying why when one cannot be loaded. A crash is written with its backtrace to

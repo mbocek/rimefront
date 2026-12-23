@@ -130,6 +130,7 @@ The code is a Cargo workspace of three crates:
 | `placement` | placing a structure or dragging a wall with the mouse: ghosts, previews and the resulting command |
 | `structure_tools`, `support_tools` | the repair / sell mouse modes, buttons and hint; the support power buttons and aiming |
 | `key_bindings` | rebindable hotkeys: actions, their default and bindable keys, swapping on conflict |
+| `controls_guide` | the optional guide that teaches one control at a time in any battle |
 | `tutorial` | the step-by-step tutorial of levels with `"tutorial": true` |
 | `map_editor`, `map_preview` | the map editor; the small picture of a level's map in the menus |
 | `network_hud` | the ping and the banner shown while waiting for the other player |

@@ -335,7 +335,7 @@ fn ground_order_from_keys(keys: &ButtonInput<KeyCode>, bindings: &KeyBindings) -
     }
 }
 
-fn produces_units(kind: BuildingKind) -> bool {
+pub fn produces_units(kind: BuildingKind) -> bool {
     matches!(
         kind,
         BuildingKind::Barracks | BuildingKind::Factory | BuildingKind::Helipad

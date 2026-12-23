@@ -51,6 +51,12 @@ pub struct RtsCamera {
     yaw: f32,
 }
 
+impl RtsCamera {
+    pub fn yaw(&self) -> f32 {
+        self.yaw
+    }
+}
+
 /// Where a capture run's mouse script points, in place of the real cursor; `None` outside such runs.
 #[derive(Resource, Default)]
 pub struct ScriptedPointer(pub Option<Vec2>);

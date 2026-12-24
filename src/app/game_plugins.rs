@@ -44,17 +44,73 @@ pub struct BattleViewPlugin;
 
 impl Plugin for BattleViewPlugin {
     fn build(&self, app: &mut App) {
+        app.configure_sets(
+            Update,
+            (
+                BattleViewStage::Dress,
+                BattleViewStage::Animate,
+                BattleViewStage::Report,
+            )
+                .chain()
+                .in_set(FramePhase::Presentation),
+        )
+        .add_plugins((
+            BattlefieldPlugin,
+            GuidancePlugin,
+            BattleInputPlugin,
+            BattleInterfacePlugin,
+        ))
+        .add_systems(
+            OnEnter(match_flow::GameState::Playing),
+            (
+                placement::start_without_placement,
+                control_groups::start_without_groups,
+                local_view::prepare_spectator_view,
+                camera::focus_on_player_base,
+                terrain_chunks::spawn_terrain_visuals,
+                minimap::create_minimap,
+                sidebar::build_interface,
+                structure_tools::prepare_structure_tools,
+                support_tools::prepare_support_tool,
+                tutorial::start_tutorial,
+                (
+                    field_tips::spawn_tip_panel,
+                    controls_guide::spawn_guide_panel,
+                    alert_arrow::spawn_alert_arrow,
+                ),
+                sky::begin_weather,
+                replay::start_recording,
+                orders::spawn_selection_box,
+                ambience::light_crystal_fields,
+                ambience::index_trampleable_vegetation,
+                menu::close_menu,
+            )
+                .chain()
+                .after(match_flow::deploy_level_forces)
+                .before(savegame::restore_pending_load),
+        );
+    }
+}
+
+/// The order in which a frame of the battle is presented, across the plugins that present it.
+#[derive(SystemSet, Clone, PartialEq, Eq, Hash, Debug)]
+enum BattleViewStage {
+    Dress,
+    Animate,
+    Report,
+}
+
+struct BattlefieldPlugin;
+
+impl Plugin for BattlefieldPlugin {
+    fn build(&self, app: &mut App) {
         app.add_observer(dressing::dress_new_unit)
             .add_observer(dressing::dress_new_building)
             .add_observer(dressing::hide_new_mine)
             .add_observer(crystal_models::show_new_crystal)
-            .init_resource::<camera::Cursor>()
-            .init_resource::<camera::ScriptedPointer>()
-            .init_resource::<orders::DragSelection>()
-            .init_resource::<orders::OrderMarker>()
-            .init_resource::<minimap::MinimapOrder>()
             .init_resource::<crystal_models::CrystalModelLibrary>()
             .init_resource::<animation::AnimationLibrary>()
+            .init_resource::<scenery_view::SceneryShown>()
             .add_systems(
                 Update,
                 (
@@ -64,15 +120,6 @@ impl Plugin for BattleViewPlugin {
                 )
                     .run_if(in_state(match_flow::GameState::Playing)),
             )
-            .init_resource::<placement::Placement>()
-            .init_resource::<control_groups::ControlGroups>()
-            .init_gizmo_group::<overlay::HealthBarGizmos>()
-            .init_gizmo_group::<overlay::HealthFrameGizmos>()
-            .init_gizmo_group::<overlay::SelectionGizmos>()
-            .init_gizmo_group::<overlay::SelectionOutlineGizmos>()
-            .init_gizmo_group::<overlay::RouteGizmos>()
-            .init_gizmo_group::<unit_markers::UnitMarkerGizmos>()
-            .init_gizmo_group::<unit_markers::UnitMarkerOutlineGizmos>()
             .add_systems(
                 Update,
                 (
@@ -83,24 +130,6 @@ impl Plugin for BattleViewPlugin {
                 )
                     .chain()
                     .in_set(FramePhase::Presentation),
-            )
-            .add_systems(
-                Update,
-                (
-                    tutorial::follow_tutorial,
-                    tutorial::refresh_tutorial_panel,
-                    field_tips::offer_field_tips.run_if(in_state(match_flow::GameState::Playing)),
-                    controls_guide::show_controls_guide,
-                )
-                    .chain()
-                    .in_set(FramePhase::Presentation),
-            )
-            .add_systems(
-                Update,
-                controls_guide::notice_used_controls
-                    .after(FramePhase::Input)
-                    .before(FramePhase::Simulation)
-                    .run_if(in_state(match_flow::GameState::Playing)),
             )
             .add_systems(
                 Update,
@@ -131,46 +160,100 @@ impl Plugin for BattleViewPlugin {
                     .chain()
                     .in_set(FramePhase::Presentation),
             )
-            .init_resource::<structure_tools::StructureTool>()
-            .init_resource::<scenery_view::SceneryShown>()
-            .init_resource::<support_tools::SupportTool>()
             .add_systems(
-                OnEnter(match_flow::GameState::Playing),
+                Update,
                 (
-                    placement::start_without_placement,
-                    control_groups::start_without_groups,
-                    local_view::prepare_spectator_view,
-                    camera::focus_on_player_base,
-                    terrain_chunks::spawn_terrain_visuals,
-                    minimap::create_minimap,
-                    sidebar::build_interface,
-                    structure_tools::prepare_structure_tools,
-                    support_tools::prepare_support_tool,
-                    tutorial::start_tutorial,
+                    dressing::link_ore_load_nodes,
+                    dressing::show_harvester_load,
+                    dressing::link_turret_nodes,
+                    dressing::rotate_turret_nodes,
                     (
-                        field_tips::spawn_tip_panel,
-                        controls_guide::spawn_guide_panel,
-                        alert_arrow::spawn_alert_arrow,
+                        dressing::lay_corpses,
+                        dressing::redress_buildings_for_the_age,
+                        dressing::redress_promoted,
                     ),
-                    sky::begin_weather,
-                    replay::start_recording,
-                    orders::spawn_selection_box,
-                    ambience::light_crystal_fields,
-                    ambience::index_trampleable_vegetation,
-                    menu::close_menu,
+                    ambience::trample_vegetation,
+                    dressing::show_own_mines,
+                    ambience::emit_crystal_sparkles,
+                    ambience::pulse_crystal_glow,
+                    effects::animate_sparkles,
+                    transport::deselect_passengers,
+                    (
+                        effects::dress_projectiles,
+                        effects::dress_shown_shots,
+                        effects::fly_shown_shots,
+                    ),
+                    effects::show_blasts,
+                    (effects::animate_blasts, effects::animate_sparks),
+                    damage_feedback::spawn_damage_numbers,
+                    damage_feedback::float_damage_numbers,
+                    damage_feedback::emit_damage_smoke,
+                    terrain_material::assemble_terrain_material,
+                    terrain_material::fit_terrain_to_level,
+                    terrain_material::animate_water,
                 )
                     .chain()
-                    .after(match_flow::deploy_level_forces)
-                    .before(savegame::restore_pending_load),
+                    .in_set(BattleViewStage::Dress),
             )
             .add_systems(
                 Update,
                 (
-                    sidebar::highlight_outcome_buttons,
-                    sidebar::refresh_build_tooltip,
+                    graphics::apply_graphics_settings,
+                    settings::apply_window_settings,
+                    settings::apply_game_speed,
+                    settings::persist_settings,
+                    graphics::strip_fine_decor_shadows,
+                    graphics::cull_distant_decor,
+                    animation::build_animation_graphs,
+                    animation::attach_animation_players,
+                    animation::animate_soldiers,
+                    animation::animate_vehicles,
+                    animation::animate_corpses,
                 )
-                    .in_set(FramePhase::Presentation),
+                    .chain()
+                    .in_set(BattleViewStage::Animate),
+            );
+    }
+}
+
+struct GuidancePlugin;
+
+impl Plugin for GuidancePlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            Update,
+            (
+                tutorial::follow_tutorial,
+                tutorial::refresh_tutorial_panel,
+                field_tips::offer_field_tips.run_if(in_state(match_flow::GameState::Playing)),
+                controls_guide::show_controls_guide,
             )
+                .chain()
+                .in_set(FramePhase::Presentation),
+        )
+        .add_systems(
+            Update,
+            controls_guide::notice_used_controls
+                .after(FramePhase::Input)
+                .before(FramePhase::Simulation)
+                .run_if(in_state(match_flow::GameState::Playing)),
+        );
+    }
+}
+
+struct BattleInputPlugin;
+
+impl Plugin for BattleInputPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<camera::Cursor>()
+            .init_resource::<camera::ScriptedPointer>()
+            .init_resource::<orders::DragSelection>()
+            .init_resource::<orders::OrderMarker>()
+            .init_resource::<minimap::MinimapOrder>()
+            .init_resource::<placement::Placement>()
+            .init_resource::<control_groups::ControlGroups>()
+            .init_resource::<structure_tools::StructureTool>()
+            .init_resource::<support_tools::SupportTool>()
             .add_systems(
                 Update,
                 (
@@ -197,6 +280,28 @@ impl Plugin for BattleViewPlugin {
                 )
                     .chain()
                     .in_set(FramePhase::Input),
+            );
+    }
+}
+
+struct BattleInterfacePlugin;
+
+impl Plugin for BattleInterfacePlugin {
+    fn build(&self, app: &mut App) {
+        app.init_gizmo_group::<overlay::HealthBarGizmos>()
+            .init_gizmo_group::<overlay::HealthFrameGizmos>()
+            .init_gizmo_group::<overlay::SelectionGizmos>()
+            .init_gizmo_group::<overlay::SelectionOutlineGizmos>()
+            .init_gizmo_group::<overlay::RouteGizmos>()
+            .init_gizmo_group::<unit_markers::UnitMarkerGizmos>()
+            .init_gizmo_group::<unit_markers::UnitMarkerOutlineGizmos>()
+            .add_systems(
+                Update,
+                (
+                    sidebar::highlight_outcome_buttons,
+                    sidebar::refresh_build_tooltip,
+                )
+                    .in_set(FramePhase::Presentation),
             )
             .add_systems(
                 Update,
@@ -211,101 +316,53 @@ impl Plugin for BattleViewPlugin {
                 Update,
                 (
                     (
-                        dressing::link_ore_load_nodes,
-                        dressing::show_harvester_load,
-                        dressing::link_turret_nodes,
-                        dressing::rotate_turret_nodes,
-                        (
-                            dressing::lay_corpses,
-                            dressing::redress_buildings_for_the_age,
-                            dressing::redress_promoted,
-                        ),
-                        ambience::trample_vegetation,
-                        dressing::show_own_mines,
-                        ambience::emit_crystal_sparkles,
-                        ambience::pulse_crystal_glow,
-                        effects::animate_sparkles,
-                        transport::deselect_passengers,
-                        (
-                            effects::dress_projectiles,
-                            effects::dress_shown_shots,
-                            effects::fly_shown_shots,
-                        ),
-                        effects::show_blasts,
-                        (effects::animate_blasts, effects::animate_sparks),
-                        damage_feedback::spawn_damage_numbers,
-                        damage_feedback::float_damage_numbers,
-                        damage_feedback::emit_damage_smoke,
-                        terrain_material::assemble_terrain_material,
-                        terrain_material::fit_terrain_to_level,
-                        terrain_material::animate_water,
+                        overlay::draw_overlays,
+                        unit_markers::draw_unit_markers,
+                        overlay::draw_planned_routes,
+                        overlay::draw_weapon_ranges,
+                    ),
+                    (
+                        structure_tools::draw_repair_markers,
+                        support_tools::draw_support_aim,
+                        support_tools::refresh_support_buttons,
+                    ),
+                    structure_tools::refresh_tool_buttons,
+                    structure_tools::refresh_tool_hint,
+                    (sidebar::refresh_build_tiles, sidebar::fit_build_grid),
+                    sidebar::refresh_resources,
+                    sidebar::refresh_info_panel,
+                    queue_bar::rebuild_queue_bar,
+                    control_groups::refresh_group_bar,
+                    perf_overlay::refresh_performance_overlay,
+                    queue_bar::animate_queue_progress,
+                    (
+                        sidebar::announce_mission_messages,
+                        sidebar::refresh_notifications,
+                        alert_arrow::point_at_alerts,
                     )
                         .chain(),
                     (
-                        graphics::apply_graphics_settings,
-                        settings::apply_window_settings,
-                        settings::apply_game_speed,
-                        settings::persist_settings,
-                        graphics::strip_fine_decor_shadows,
-                        graphics::cull_distant_decor,
-                        animation::build_animation_graphs,
-                        animation::attach_animation_players,
-                        animation::animate_soldiers,
-                        animation::animate_vehicles,
-                        animation::animate_corpses,
-                    )
-                        .chain(),
+                        sidebar::refresh_objective,
+                        sidebar::refresh_match_time,
+                        sidebar::refresh_age_countdown,
+                    ),
                     (
-                        (
-                            overlay::draw_overlays,
-                            unit_markers::draw_unit_markers,
-                            overlay::draw_planned_routes,
-                            overlay::draw_weapon_ranges,
-                        ),
-                        (
-                            structure_tools::draw_repair_markers,
-                            support_tools::draw_support_aim,
-                            support_tools::refresh_support_buttons,
-                        ),
-                        structure_tools::refresh_tool_buttons,
-                        structure_tools::refresh_tool_hint,
-                        (sidebar::refresh_build_tiles, sidebar::fit_build_grid),
-                        sidebar::refresh_resources,
-                        sidebar::refresh_info_panel,
-                        queue_bar::rebuild_queue_bar,
-                        control_groups::refresh_group_bar,
-                        perf_overlay::refresh_performance_overlay,
-                        queue_bar::animate_queue_progress,
-                        (
-                            sidebar::announce_mission_messages,
-                            sidebar::refresh_notifications,
-                            alert_arrow::point_at_alerts,
-                        )
-                            .chain(),
-                        (
-                            sidebar::refresh_objective,
-                            sidebar::refresh_match_time,
-                            sidebar::refresh_age_countdown,
-                        ),
-                        (
-                            terrain_chunks::stream_terrain,
-                            scenery_view::stream_scenery,
-                            fog_view::shroud_unexplored_scenery,
-                            terrain_chunks::finish_terrain_chunks,
-                            terrain_material::dress_terrain_surfaces,
-                        )
-                            .chain(),
-                        fog_view::paint_fog_texture,
-                        fog_view::reveal_explored_scenery,
-                        fog_view::show_seen_enemies,
-                        fog_view::show_seen_projectiles,
-                        minimap::redraw_minimap,
-                        sidebar::show_outcome,
+                        terrain_chunks::stream_terrain,
+                        scenery_view::stream_scenery,
+                        fog_view::shroud_unexplored_scenery,
+                        terrain_chunks::finish_terrain_chunks,
+                        terrain_material::dress_terrain_surfaces,
                     )
                         .chain(),
+                    fog_view::paint_fog_texture,
+                    fog_view::reveal_explored_scenery,
+                    fog_view::show_seen_enemies,
+                    fog_view::show_seen_projectiles,
+                    minimap::redraw_minimap,
+                    sidebar::show_outcome,
                 )
                     .chain()
-                    .in_set(FramePhase::Presentation),
+                    .in_set(BattleViewStage::Report),
             );
     }
 }

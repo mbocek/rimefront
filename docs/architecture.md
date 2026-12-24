@@ -140,7 +140,7 @@ The code is a Cargo workspace of three crates:
 
 | Module | Responsibility |
 | --- | --- |
-| `game_plugins` | the parts `GamePlugin` adds to the simulation: battle view, menus, sound, display, replays, map editor, asset loading, network battle |
+| `game_plugins` | the parts `GamePlugin` adds to the simulation: battle view (the battlefield, guidance, input and interface, each a plugin of its own), menus, sound, display, replays, map editor, asset loading, network battle |
 | `match_flow` | match setup and states |
 | `headless` | windowless battle harness shared by the tests and the balance tool |
 | `settings`, `frame_pacing` | settings and their persistence, frame rate limit |

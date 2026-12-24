@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 use bevy::prelude::*;
 
 use crate::world::map::{CHUNK_CELLS, MapBounds, chunk_of};
@@ -60,6 +62,35 @@ impl<T: Copy> ChunkedGrid<T> {
     pub fn get_mut(&mut self, cell: IVec2) -> Option<&mut T> {
         let (chunk, at) = self.slot(cell)?;
         self.chunks[chunk].as_mut().map(|cells| &mut cells[at])
+    }
+
+    /// Sets the cells of `row` in `columns` to `value`, leaving out those without one, and names each chunk
+    /// it changed.
+    pub fn fill_row(
+        &mut self,
+        row: i32,
+        columns: RangeInclusive<i32>,
+        value: T,
+        mut filled: impl FnMut(IVec2),
+    ) {
+        let (low, high) = (self.bounds.min, self.bounds.max());
+        if !(low.y..=high.y).contains(&row) {
+            return;
+        }
+        let last = high.x.min(*columns.end());
+        let mut column = low.x.max(*columns.start());
+        while column <= last {
+            let cell = IVec2::new(column, row);
+            let local = cell.rem_euclid(IVec2::splat(CHUNK_CELLS));
+            let width = (CHUNK_CELLS - local.x).min(last - column + 1);
+            let chunk = chunk_of(cell);
+            if let Some(cells) = self.chunk_cells_mut(chunk) {
+                let start = (local.y * CHUNK_CELLS + local.x) as usize;
+                cells[start..start + width as usize].fill(value);
+                filled(chunk);
+            }
+            column += width;
+        }
     }
 
     /// The cells of an opened chunk, row by row.

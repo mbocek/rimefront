@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::world::chunked_grid::ChunkedGrid;
-use crate::world::map::{CELL_SIZE, MapBounds, chunk_of, map_bounds, world_to_cell};
+use crate::world::map::{CELL_SIZE, MapBounds, map_bounds, world_to_cell};
 
 static NEXT_LINEAGE: AtomicU64 = AtomicU64::new(1);
 
@@ -235,21 +235,23 @@ impl FogOfWar {
             let center = world_to_cell(position);
             let reach = (radius / CELL_SIZE).ceil() as i32;
             for dy in -reach..=reach {
-                for dx in -reach..=reach {
-                    let cell = center + IVec2::new(dx, dy);
+                let in_sight = |dx: &i32| {
+                    let cell = center + IVec2::new(*dx, dy);
                     let cell_middle = (cell.as_vec2() + 0.5) * CELL_SIZE;
-                    if cell_middle.distance(position.xz()) > radius {
-                        continue;
-                    }
-                    if let Some(sight) = self.cells.get_mut(cell) {
-                        *sight = CellSight::Visible;
-                        let chunk = chunk_of(cell);
+                    cell_middle.distance(position.xz()) <= radius
+                };
+                let Some(first) = (-reach..=reach).find(in_sight) else {
+                    continue;
+                };
+                let last = (first..=reach).rfind(in_sight).unwrap_or(first);
+                let columns = center.x + first..=center.x + last;
+                self.cells
+                    .fill_row(center.y + dy, columns, CellSight::Visible, |chunk| {
                         if last_lit != Some(chunk) {
                             last_lit = Some(chunk);
                             lit.insert(chunk);
                         }
-                    }
-                }
+                    });
             }
         }
         let newly_lit = lit
@@ -308,6 +310,36 @@ mod tests {
             CellSight::Visible,
             "beyond the edge takes the nearest edge cell's sight"
         );
+    }
+
+    #[test]
+    fn a_reveal_lights_exactly_the_cells_within_sight() {
+        let bounds = MapBounds {
+            min: IVec2::new(-20, 7),
+            size: IVec2::new(100, 70),
+        };
+        set_map_bounds(bounds);
+        let corner = bounds.world_min();
+        let viewers = [
+            (Vec3::new(corner.x + 0.3, 0.0, corner.y + 1.9), 9.0),
+            (cell_center(IVec2::new(31, 40)) + Vec3::X * 0.7, 14.0),
+            (cell_center(bounds.max()) + Vec3::Z * 5.0, 12.5),
+            (cell_center(IVec2::new(0, 32)), 0.5),
+        ];
+        let mut fog = FogOfWar::new(true);
+        fog.reveal_around(viewers);
+        let mut lit = HashSet::new();
+        for cell in bounds.cells() {
+            let seen = viewers
+                .iter()
+                .any(|(eye, sight)| cell_center(cell).xz().distance(eye.xz()) <= *sight);
+            assert_eq!(fog.sight_at(cell) == CellSight::Visible, seen, "{cell}");
+            if seen {
+                lit.insert(crate::world::map::chunk_of(cell));
+            }
+        }
+        let visible: HashSet<IVec2> = fog.visible_chunks().iter().copied().collect();
+        assert_eq!(visible, lit);
     }
 
     #[test]

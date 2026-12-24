@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::sim::abilities::Camouflage;
 use crate::sim::sides::Shelter;
+use bevy::ecs::entity::EntityHashMap;
 use bevy::prelude::*;
 use rand::RngExt;
 
@@ -77,7 +78,7 @@ impl TargetInfo {
 #[derive(Resource, Default)]
 pub struct Targets {
     list: Vec<TargetInfo>,
-    by_entity: HashMap<Entity, usize>,
+    by_entity: EntityHashMap<usize>,
     nearby: SpatialIndex,
     diplomacy: Diplomacy,
     shelter: Shelter,

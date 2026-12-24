@@ -197,9 +197,14 @@ impl SideSet {
 
     /// Every side in the set, lowest number first.
     pub fn iter(&self) -> impl Iterator<Item = Team> + '_ {
-        (0..Team::MOST)
-            .filter(|&index| self.0[index / 64] & (1 << (index % 64)) != 0)
-            .map(Team::from_index)
+        self.0.iter().enumerate().flat_map(|(word_index, &word)| {
+            let mut bits_left = word;
+            std::iter::from_fn(move || {
+                let bit = (bits_left != 0).then(|| bits_left.trailing_zeros() as usize)?;
+                bits_left &= bits_left - 1;
+                Some(Team::from_index(word_index * 64 + bit))
+            })
+        })
     }
 
     pub fn union(mut self, other: SideSet) -> SideSet {
@@ -254,6 +259,14 @@ mod tests {
         let set: SideSet = [Team::Crimson, last].into_iter().collect();
         assert!(set.contains(Team::Crimson) && set.contains(last));
         assert!(!set.contains(Team::Azure) && !set.contains(Team::from_index(64)));
+    }
+
+    #[test]
+    fn a_set_gives_its_sides_lowest_number_first() {
+        let numbers = [0, 3, 63, 64, 130, Team::MOST - 1];
+        let set: SideSet = numbers.into_iter().rev().map(Team::from_index).collect();
+        assert!(set.iter().eq(numbers.map(Team::from_index)));
+        assert_eq!(SideSet::default().iter().count(), 0);
     }
 
     #[test]

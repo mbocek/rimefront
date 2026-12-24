@@ -63,6 +63,15 @@ viewers moving, per paint:
 | 512 × 512 | 40.3 ms | 1.03 ms |
 | 1024 × 1024 | 176.5 ms | 1.03 ms |
 
+### Measured: a tick of a world
+
+A profile of an hour of a modern world with 20 players (`rimefront-world-soak --days 0.042 --chance 4242
+--first-era modern`, Apple M5 Pro) showed the snapshot of targets taking 22 % of the time and the fog 16 %.
+Going through only the sides in a `SideSet` rather than all 256 numbers, revealing the fog by runs of cells in
+a row and hashing entities with Bevy's own hasher took the hour from 26.8 and 25.3 s of CPU to 22.1 and 20.8 s,
+with the same world at its end and the same balance report. Remembering where standing units had settled on
+the terrain measured nothing and was left out.
+
 ## Why lockstep cannot carry it
 
 A permanent world never ends, so its order history grows without limit, and a joining player cannot replay it.

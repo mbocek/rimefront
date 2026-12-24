@@ -58,6 +58,11 @@ packages:
 git tag v2.3.0 && git push origin v2.3.0   # the tag should match the version in Cargo.toml
 ```
 
+CI builds the packages with link-time optimization (`CARGO_PROFILE_RELEASE_LTO` and
+`CARGO_PROFILE_RELEASE_CODEGEN_UNITS` in the workflow) and checks the fingerprints with the same settings.
+Measured on an Apple M5 Pro: the game shrinks from 162 to 119 MB, the balance tool takes about 9 % less CPU
+time with the same report, and a clean build takes 303 s instead of 215 s, which is why local builds go without.
+
 ## Tests
 
 The repository is a Cargo workspace (the game, `crates/sim` and `crates/net`, see

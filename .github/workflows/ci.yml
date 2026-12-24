@@ -66,6 +66,9 @@ jobs:
         shell: bash
     env:
       BINARY: target/${{ matrix.target }}/release/${{ matrix.executable }}
+      # Only packages are optimized across crates: in the release profile every test binary would be too.
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
     steps:
       - uses: actions/checkout@v7
 

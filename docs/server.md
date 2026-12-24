@@ -77,6 +77,7 @@ The server is one binary listening on one port; a reverse proxy adds TLS and a c
 FROM rust:1.100 AS build
 WORKDIR /src
 COPY . .
+ENV CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
 RUN cargo build --release -p rimefront_net --bin rimefront-server
 
 FROM debian:stable-slim

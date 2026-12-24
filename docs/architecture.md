@@ -20,7 +20,7 @@ The code is a Cargo workspace of three crates:
 
 | Module | Responsibility |
 | --- | --- |
-| `catalog` | unit and building statistics, weapons, armor |
+| `catalog/` | `mod.rs` the kinds of units and structures and what their statistics hold; `teams` the sides, their colours, factions and diplomacy; `weapons` weapons and armor; `antiquity` to `future` the statistics of each age's units, weapons and defences; `structures` the structures of more than one age |
 | `eras` | ages, the lines of units and defences across them |
 | `promotion` | the age turning: refunds, the calm, promoting units and defences |
 | `cues` | the sounds and blasts the simulation asks for; `audio` and `view` play and draw them |

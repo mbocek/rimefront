@@ -205,7 +205,7 @@ its modern model otherwise; when the age turns, `redress_buildings_for_the_age` 
 structures standing. The ancient models are built by `tools/blender/rimefront_models/antiquity.py`, those of the age of gunpowder by
 `gunpowder.py`, `industrial.py` and `future.py` beside it.
 
-A weapon's `look` (`ShotLook` in `crates/sim/src/sim/catalog.rs`) decides what a shot looks like in flight
+A weapon's `look` (`ShotLook` in `crates/sim/src/sim/catalog/weapons.rs`) decides what a shot looks like in flight
 and where it lands, and what that sounds like; what it hits and when stay with its `ProjectileStyle`, so
 looks change nothing in a battle's results (rail slugs and lances are only drawn flying straight).
 

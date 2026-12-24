@@ -2,10 +2,15 @@ use crate::missions::campaigns::{
     Campaign, CampaignLibrary, CampaignRun, add_to_my_campaign, built_in_campaigns,
     custom_campaigns, find_campaign,
 };
+
 use crate::missions::mission_generator::generate_mission;
+
 use crate::missions::random_battle::{
     self, CREDIT_CHOICES, DifficultyChoice, EraChoice, FactionChoice, RandomBattleOptions,
 };
+
+use crate::app::i18n::{Language, set_language, tr, tr_fmt, tr_owned};
+use crate::app::match_flow::GameState;
 use crate::net::network::NetSession;
 use crate::sim::outcome::GameOutcome;
 use crate::ui::map_editor::open_map_editor;
@@ -17,21 +22,23 @@ use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use rand::RngExt;
 
-use crate::app::i18n::{Language, set_language, tr, tr_fmt, tr_owned};
-use crate::app::match_flow::GameState;
 use crate::app::replay::{
     ReplayPlayback, ReplaySummary, list_replays, load_replay, replay_directory,
 };
+
 use crate::app::savegame::{
     SaveDirectory, SaveRequests, SaveSummary, StoredGame, slot_label, stored_games,
 };
+
 use crate::app::settings::GameSettings;
 use crate::app::settings::custom_levels_directory;
 use crate::app::updates::{UpdateState, Updates, download_update};
+
 use crate::missions::levels::{
     ActiveLevel, BaseSite, Difficulty, LevelDefinition, LevelEntry, LevelSource, ObjectiveKind,
     SkirmishOptions, TechLevel, Weather, custom_levels, save_custom_level,
 };
+
 use crate::net::lobby::{MOST_PLAYERS, NetLobby, network_level};
 use crate::net::world_client::{OwnWorld, WorldClient};
 use crate::sim::catalog::{Alliance, Faction};
@@ -41,17 +48,17 @@ use crate::ui::sidebar::{UiFonts, set_field};
 use crate::world::map::MapSize;
 use crate::world::season::Season;
 use crate::world::terrain::Landscape;
-
 mod age_cards;
 mod battle_setup;
 mod campaign_map;
 mod color_picker;
 mod commands;
 mod frozen_window;
+mod hub;
 mod network_page;
+mod state;
 mod update_banner;
 mod widgets;
-
 use age_cards::*;
 pub use battle_setup::*;
 pub use campaign_map::*;
@@ -60,10 +67,11 @@ pub use color_picker::{SidePreview, run_side_preview, set_up_side_preview};
 pub use commands::*;
 use frozen_window::spawn_frozen_window;
 pub use frozen_window::{FrozenWindow, run_frozen_window};
+pub use hub::*;
 pub use network_page::*;
+pub use state::*;
 pub use update_banner::*;
 use widgets::*;
-
 const NAV_WIDTH: f32 = 240.0;
 const LIST_WIDTH: f32 = 330.0;
 const DETAIL_WIDTH: f32 = 640.0;
@@ -75,211 +83,22 @@ const BODY_GAP: f32 = 14.0;
 const EDITOR_FIELD_WIDTH: f32 = 440.0;
 const EDITOR_VALUE_WIDTH: f32 = 230.0;
 const BACKDROP: Color = Color::srgb(0.035, 0.045, 0.055);
+
 /// The veil over the scene is dense on the left, where the text is.
 const VEIL_LEFT: f32 = 0.94;
 const VEIL_RIGHT: f32 = 0.12;
 const MAP_VARIANTS: u64 = 5;
-const HUB_WIDTH: f32 = 520.0;
-const HUB_GAP: f32 = 8.0;
-const HUB_ICON: f32 = 60.0;
-const HUB_EDGE: f32 = 4.0;
-const HUB_PADDING: f32 = 16.0;
-/// How far an entry's contents slide in under the pointer.
-const HUB_SLIDE: f32 = 14.0;
-const HUB_SLIDE_RATE: f32 = 14.0;
-const HUB_IDLE: Color = Color::srgba(0.065, 0.075, 0.085, 0.72);
-const HUB_HOVERED: Color = Color::srgba(0.17, 0.20, 0.23, 0.95);
+
 /// Blurbs lie over the scene, where the panels' dim text would drown.
 const TEXT_SOFT: Color = Color::srgb(0.70, 0.74, 0.78);
 const SETTINGS_ICON: &str = "repair_bay";
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Selection {
-    Level(usize),
-    /// A mission of the campaign at that index in the campaign list.
-    Mission {
-        campaign: usize,
-        mission: usize,
-    },
-    Editor,
-    Network,
-    Replay(usize),
-    /// A saved game at that index in the list, newest first.
-    Save(usize),
-    Quick,
-    Generated,
-    Random,
-    /// A section with nothing in it yet.
-    Nothing(MenuSection),
-}
-
-/// The groups along the left edge of the main menu; each shows its own list or page.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum MenuSection {
-    Campaign,
-    Quick,
-    Generated,
-    Random,
-    Custom,
-    Editor,
-    Network,
-    Replays,
-    Saves,
-}
-
-impl MenuSection {
-    fn label(self) -> &'static str {
-        match self {
-            MenuSection::Campaign => tr("CAMPAIGN"),
-            MenuSection::Quick => tr("QUICK BATTLE"),
-            MenuSection::Generated => tr("MISSION GENERATOR"),
-            MenuSection::Random => tr("RANDOM BATTLE"),
-            MenuSection::Custom => tr("CUSTOM LEVELS"),
-            MenuSection::Editor => tr("BATTLE EDITOR"),
-            MenuSection::Network => tr("NETWORK BATTLE"),
-            MenuSection::Replays => tr("REPLAYS"),
-            MenuSection::Saves => tr("LOAD GAME"),
-        }
-    }
-
-    /// Sections that are a single page need no list beside them.
-    fn has_list(self) -> bool {
-        !matches!(
-            self,
-            MenuSection::Quick
-                | MenuSection::Generated
-                | MenuSection::Random
-                | MenuSection::Editor
-                | MenuSection::Network
-        )
-    }
-}
-
-/// The tiles of the start screen; each opens a screen with the sections that belong to it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum MenuGroup {
-    Saves,
-    Campaigns,
-    Skirmish,
-    Multiplayer,
-    Editor,
-    Replays,
-}
-
-impl MenuGroup {
-    const ALL: [MenuGroup; 6] = [
-        MenuGroup::Saves,
-        MenuGroup::Campaigns,
-        MenuGroup::Skirmish,
-        MenuGroup::Multiplayer,
-        MenuGroup::Editor,
-        MenuGroup::Replays,
-    ];
-
-    fn title(self) -> &'static str {
-        match self {
-            MenuGroup::Saves => tr("LOAD GAME"),
-            MenuGroup::Campaigns => tr("CAMPAIGNS"),
-            MenuGroup::Skirmish => tr("SKIRMISH"),
-            MenuGroup::Multiplayer => tr("MULTIPLAYER"),
-            MenuGroup::Editor => tr("EDITOR"),
-            MenuGroup::Replays => tr("REPLAYS"),
-        }
-    }
-
-    fn blurb(self) -> &'static str {
-        match self {
-            MenuGroup::Saves => tr("Return to any of your saved battles"),
-            MenuGroup::Campaigns => tr("Story missions for the Coalition and the Syndicate"),
-            MenuGroup::Skirmish => tr("A battle against the computer, rolled or set up your way"),
-            MenuGroup::Multiplayer => tr("Battles over the network, up to four players"),
-            MenuGroup::Editor => tr("Set up battles, paint maps and play your own levels"),
-            MenuGroup::Replays => tr("Watch your recent matches again"),
-        }
-    }
-
-    /// The game model whose icon stands for the group.
-    fn icon(self) -> &'static str {
-        match self {
-            MenuGroup::Saves => "repair_truck",
-            MenuGroup::Campaigns => "command_center",
-            MenuGroup::Skirmish => "tank",
-            MenuGroup::Multiplayer => "troop_carrier",
-            MenuGroup::Editor => "engineer",
-            MenuGroup::Replays => "scout",
-        }
-    }
-
-    fn sections(self) -> &'static [MenuSection] {
-        match self {
-            MenuGroup::Saves => &[MenuSection::Saves],
-            MenuGroup::Campaigns => &[MenuSection::Campaign],
-            MenuGroup::Skirmish => &[
-                MenuSection::Quick,
-                MenuSection::Generated,
-                MenuSection::Random,
-                MenuSection::Custom,
-            ],
-            MenuGroup::Multiplayer => &[MenuSection::Network],
-            MenuGroup::Editor => &[MenuSection::Editor, MenuSection::Custom],
-            MenuGroup::Replays => &[MenuSection::Replays],
-        }
-    }
-
-    fn holding(section: MenuSection) -> MenuGroup {
-        MenuGroup::ALL
-            .into_iter()
-            .find(|group| group.sections().contains(&section))
-            .unwrap_or(MenuGroup::Campaigns)
-    }
-}
-
-/// What the main menu shows: the start screen, or one group's sections.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Screen {
-    Hub,
-    Group(MenuGroup),
-}
-
 #[derive(Component)]
 pub struct SectionButton(MenuSection);
-
-#[derive(Component)]
-pub struct HubTile(MenuGroup);
-
-/// Any row of the start screen, highlighted when it continues a battle.
-#[derive(Component)]
-pub struct HubEntry {
-    highlighted: bool,
-}
 
 /// Holds the current screen's contents; rebuilt whenever the screen changes.
 #[derive(Component)]
 pub struct ScreenBody;
-
-#[derive(Resource)]
-pub struct MainMenu {
-    campaigns: Vec<Campaign>,
-    campaign_difficulty: Difficulty,
-    quick_faction: FactionChoice,
-    quick_difficulty: Difficulty,
-    quick_era: EraChoice,
-    screen: Screen,
-    needs_new_screen: bool,
-    entries: Vec<LevelEntry>,
-    replays: Vec<ReplaySummary>,
-    saves: Vec<StoredGame>,
-    selection: Selection,
-    options: SkirmishOptions,
-    random: RandomBattleOptions,
-    /// The dice of the random battle on show; a new roll draws another.
-    random_seed: u64,
-    completed_missions: Vec<String>,
-    /// The map picture of the level last shown, kept until another level is shown.
-    preview: Option<(LevelDefinition, Option<Color>, Handle<Image>)>,
-    message: Option<String>,
-    needs_rebuild: bool,
-}
 
 #[derive(Component)]
 pub struct MainMenuRoot;
@@ -295,10 +114,6 @@ pub struct DetailPanel;
 
 #[derive(Component)]
 pub struct ListButton(Selection);
-
-fn all_levels() -> Vec<LevelEntry> {
-    custom_levels(&custom_levels_directory())
-}
 
 pub fn build_main_menu(
     settings: Res<GameSettings>,
@@ -476,150 +291,6 @@ pub fn label_guide_switch(
     }
 }
 
-/// The start screen: battles to continue, an entry for each group and the settings down the left edge, and the
-/// ages in the bottom right corner, so the scene shows between them.
-fn spawn_hub(
-    body: &mut ChildSpawnerCommands,
-    fonts: &UiFonts,
-    asset_server: &AssetServer,
-    saves: &[StoredGame],
-    campaign_to_continue: Option<String>,
-) {
-    body.spawn(Node {
-        width: Val::Percent(100.0),
-        flex_grow: 1.0,
-        justify_content: JustifyContent::SpaceBetween,
-        ..default()
-    })
-    .with_children(|hub| {
-        spawn_hub_entries(hub, fonts, asset_server, saves, campaign_to_continue);
-        spawn_ages_to_fight_in(hub, fonts, asset_server);
-    });
-}
-
-fn spawn_hub_entries(
-    hub: &mut ChildSpawnerCommands,
-    fonts: &UiFonts,
-    asset_server: &AssetServer,
-    saves: &[StoredGame],
-    campaign_to_continue: Option<String>,
-) {
-    hub.spawn(Node {
-        width: Val::Px(HUB_WIDTH),
-        align_self: AlignSelf::FlexStart,
-        flex_direction: FlexDirection::Column,
-        row_gap: Val::Px(HUB_GAP),
-        margin: UiRect::top(Val::Px(12.0)),
-        ..default()
-    })
-    .with_children(|hub| {
-        let newest = saves
-            .iter()
-            .find_map(|game| Some((game.slot, game.contents.as_ref().ok()?)));
-        let continues = [
-            newest.map(|(slot, save)| {
-                (
-                    tr("CONTINUE"),
-                    format!("{}  ·  {}", tr_owned(&save.level.name), save.age()),
-                    MenuCommand::LoadGame(slot),
-                )
-            }),
-            campaign_to_continue.map(|summary| {
-                (
-                    tr("CONTINUE CAMPAIGN"),
-                    summary,
-                    MenuCommand::ContinueCampaign,
-                )
-            }),
-        ];
-        for (title, summary, command) in continues.into_iter().flatten() {
-            hub.spawn((
-                command,
-                HubEntry { highlighted: true },
-                Hovered::default(),
-                Node {
-                    flex_direction: FlexDirection::Column,
-                    align_items: AlignItems::FlexStart,
-                    ..hub_entry_node()
-                },
-                BackgroundColor(PRIMARY),
-                BorderColor::all(ACCENT),
-            ))
-            .with_children(|button| {
-                button.spawn(fonts.heading(title, TITLE, TEXT_MAIN));
-                button.spawn(fonts.text(summary, BODY, TEXT_MAIN));
-            })
-            .observe(run_command);
-        }
-        let shown = |group: &MenuGroup| *group != MenuGroup::Saves || !saves.is_empty();
-        for group in MenuGroup::ALL.into_iter().filter(shown) {
-            spawn_hub_entry(
-                hub,
-                fonts,
-                asset_server.load(format!("icons/{}.png", group.icon())),
-                (group.title(), group.blurb()),
-            )
-            .insert(HubTile(group))
-            .observe(open_group);
-        }
-        spawn_hub_entry(
-            hub,
-            fonts,
-            asset_server.load(format!("icons/{SETTINGS_ICON}.png")),
-            (tr("SETTINGS"), tr("Graphics, sound, controls and gameplay")),
-        )
-        .insert(MenuCommand::OpenSettings)
-        .observe(run_command);
-    });
-}
-
-fn hub_entry_node() -> Node {
-    Node {
-        padding: UiRect::axes(Val::Px(HUB_PADDING), Val::Px(6.0)),
-        border: UiRect::left(Val::Px(HUB_EDGE)),
-        ..button_node(Val::Percent(100.0))
-    }
-}
-
-fn spawn_hub_entry<'a>(
-    hub: &'a mut ChildSpawnerCommands,
-    fonts: &UiFonts,
-    icon: Handle<Image>,
-    (title, blurb): (&str, &str),
-) -> EntityCommands<'a> {
-    let mut entry = hub.spawn((
-        HubEntry { highlighted: false },
-        Hovered::default(),
-        Node {
-            column_gap: Val::Px(16.0),
-            ..hub_entry_node()
-        },
-        BackgroundColor(HUB_IDLE),
-        BorderColor::all(FRAME),
-    ));
-    entry.with_children(|entry| {
-        entry.spawn((
-            ImageNode::new(icon),
-            Node {
-                width: Val::Px(HUB_ICON),
-                height: Val::Px(HUB_ICON),
-                flex_shrink: 0.0,
-                ..default()
-            },
-        ));
-        entry
-            .spawn(Node {
-                flex_direction: FlexDirection::Column,
-                ..default()
-            })
-            .with_children(|words| {
-                words.spawn(fonts.heading(title, TITLE, TEXT_MAIN));
-                words.spawn(fonts.text(blurb, BODY, TEXT_SOFT));
-            });
-    });
-    entry
-}
-
 /// One group's screen: its sections down the left, a list beside them and the details of what is chosen.
 fn spawn_group_screen(body: &mut ChildSpawnerCommands, fonts: &UiFonts, group: MenuGroup) {
     body.spawn(Node {
@@ -669,12 +340,6 @@ fn spawn_group_screen(body: &mut ChildSpawnerCommands, fonts: &UiFonts, group: M
             BorderColor::all(FRAME_BRIGHT),
         ));
     });
-}
-
-fn open_group(click: On<PointerClick>, tiles: Query<&HubTile>, mut menu: ResMut<MainMenu>) {
-    if let Ok(tile) = tiles.get(click.entity) {
-        menu.open_group(tile.0);
-    }
 }
 
 /// Puts the screen the menu is on into the screen body, after the screen changed.
@@ -960,200 +625,6 @@ fn spawn_facts(
     }
 }
 
-impl MainMenu {
-    fn section(&self) -> MenuSection {
-        match self.selection {
-            Selection::Level(index) => match self.entries[index].source {
-                LevelSource::Custom(_) => MenuSection::Custom,
-                LevelSource::Campaign(_) | LevelSource::Skirmish => MenuSection::Campaign,
-            },
-            Selection::Mission { .. } => MenuSection::Campaign,
-            Selection::Editor => MenuSection::Editor,
-            Selection::Network => MenuSection::Network,
-            Selection::Replay(_) => MenuSection::Replays,
-            Selection::Save(_) => MenuSection::Saves,
-            Selection::Quick => MenuSection::Quick,
-            Selection::Generated => MenuSection::Generated,
-            Selection::Random => MenuSection::Random,
-            Selection::Nothing(section) => section,
-        }
-    }
-
-    /// What a section shows first: its first entry, or its page.
-    fn first_in(&self, section: MenuSection) -> Selection {
-        let first_level = |custom: bool| {
-            self.entries
-                .iter()
-                .position(|entry| matches!(entry.source, LevelSource::Custom(_)) == custom)
-                .map(Selection::Level)
-        };
-        let first = match section {
-            MenuSection::Campaign => Some(self.campaign_page(0)),
-            MenuSection::Custom => first_level(true),
-            MenuSection::Quick => Some(Selection::Quick),
-            MenuSection::Generated => Some(Selection::Generated),
-            MenuSection::Random => Some(Selection::Random),
-            MenuSection::Editor => Some(Selection::Editor),
-            MenuSection::Network => Some(Selection::Network),
-            MenuSection::Replays => (!self.replays.is_empty()).then_some(Selection::Replay(0)),
-            MenuSection::Saves => (!self.saves.is_empty()).then_some(Selection::Save(0)),
-        };
-        first.unwrap_or(Selection::Nothing(section))
-    }
-
-    /// A campaign's page opens on the mission to play next, or its first once it is finished.
-    fn campaign_page(&self, campaign: usize) -> Selection {
-        let mission = self
-            .campaigns
-            .get(campaign)
-            .and_then(|c| c.next_to_play(&self.completed_missions))
-            .unwrap_or(0);
-        Selection::Mission { campaign, mission }
-    }
-
-    /// The campaign played last and its next mission, while it has one.
-    fn campaign_to_continue(&self, last: &str) -> Option<(usize, usize)> {
-        let campaign = self.campaigns.iter().position(|c| c.key == last)?;
-        let mission = self.campaigns[campaign].next_to_play(&self.completed_missions)?;
-        Some((campaign, mission))
-    }
-
-    fn loadable(&self, slot: usize) -> Option<&SaveSummary> {
-        let game = self.saves.iter().find(|game| game.slot == slot)?;
-        game.contents.as_ref().ok()
-    }
-
-    fn open_group(&mut self, group: MenuGroup) {
-        self.screen = Screen::Group(group);
-        self.selection = self.first_in(group.sections()[0]);
-        self.message = None;
-        self.needs_new_screen = true;
-    }
-
-    /// The quick battle page with the age already chosen.
-    fn open_quick_battle_in(&mut self, era: Era) {
-        self.quick_era = EraChoice::Fixed(era);
-        self.open_group(MenuGroup::Skirmish);
-        self.selection = Selection::Quick;
-    }
-
-    fn show_hub(&mut self) {
-        self.screen = Screen::Hub;
-        self.message = None;
-        self.needs_new_screen = true;
-    }
-
-    /// Opens a section by its English name, for capture runs.
-    pub fn open_section_named(&mut self, name: &str) {
-        let section = match name {
-            "campaign" => MenuSection::Campaign,
-            "custom" => MenuSection::Custom,
-            "quick" => MenuSection::Quick,
-            "generator" => MenuSection::Generated,
-            "random" => MenuSection::Random,
-            "editor" => MenuSection::Editor,
-            "network" => MenuSection::Network,
-            "replays" => MenuSection::Replays,
-            "saves" => MenuSection::Saves,
-            _ => return,
-        };
-        let group = MenuGroup::holding(section);
-        if self.screen != Screen::Group(group) {
-            self.screen = Screen::Group(group);
-            self.needs_new_screen = true;
-        }
-        if self.section() != section || matches!(self.selection, Selection::Nothing(_)) {
-            self.selection = self.first_in(section);
-            self.needs_rebuild = true;
-        }
-    }
-
-    /// The level whose map the page shows, if it has one.
-    fn previewed_level(&self) -> Option<LevelDefinition> {
-        match self.selection {
-            Selection::Level(index) => Some(self.entries[index].level.clone()),
-            Selection::Mission { campaign, mission } => {
-                Some(self.campaigns[campaign].mission_at(mission, self.campaign_difficulty))
-            }
-            Selection::Save(index) => {
-                let save = self.saves[index].contents.as_ref().ok()?;
-                Some(save.level.clone())
-            }
-            Selection::Random => Some(self.random_level()),
-            Selection::Generated => Some(self.generated_mission()),
-            Selection::Editor => Some(self.options.to_level()),
-            Selection::Network
-            | Selection::Replay(_)
-            | Selection::Quick
-            | Selection::Nothing(_) => None,
-        }
-    }
-
-    fn update_preview(
-        &mut self,
-        images: &mut Assets<Image>,
-        player_color: Option<Color>,
-    ) -> Option<Handle<Image>> {
-        let level = self.previewed_level()?;
-        let current = self
-            .preview
-            .as_ref()
-            .filter(|(shown, color, _)| *shown == level && *color == player_color)
-            .map(|(_, _, image)| image.clone());
-        Some(current.unwrap_or_else(|| {
-            let image = images.add(map_preview(&level, player_color));
-            self.preview = Some((level, player_color, image.clone()));
-            image
-        }))
-    }
-
-    fn random_level(&self) -> LevelDefinition {
-        random_battle::generate(&self.random, self.random_seed)
-    }
-
-    fn generated_mission(&self) -> LevelDefinition {
-        generate_mission(
-            self.random_seed,
-            self.quick_faction,
-            self.quick_difficulty,
-            self.quick_era,
-        )
-    }
-
-    /// The battle the editor-like pages describe right now.
-    /// The selected custom level and its file, or else the battle on the editor page, which has no file yet.
-    fn level_to_edit(&self) -> (LevelDefinition, Option<std::path::PathBuf>) {
-        let Selection::Level(index) = self.selection else {
-            return (self.level_on_page(), None);
-        };
-        let entry = &self.entries[index];
-        let file = match &entry.source {
-            LevelSource::Custom(path) => Some(path.clone()),
-            LevelSource::Campaign(_) | LevelSource::Skirmish => None,
-        };
-        (entry.level.clone(), file)
-    }
-
-    fn level_on_page(&self) -> LevelDefinition {
-        match self.selection {
-            Selection::Random => self.random_level(),
-            Selection::Generated => self.generated_mission(),
-            _ => self.options.to_level(),
-        }
-    }
-
-    pub fn show_network_page(&mut self) {
-        if self.screen != Screen::Group(MenuGroup::Multiplayer) {
-            self.screen = Screen::Group(MenuGroup::Multiplayer);
-            self.needs_new_screen = true;
-        }
-        if self.selection != Selection::Network {
-            self.selection = Selection::Network;
-            self.needs_rebuild = true;
-        }
-    }
-}
-
 fn rebuild_details(
     commands: &mut Commands,
     panel: Entity,
@@ -1321,27 +792,6 @@ fn select_entry(click: On<PointerClick>, buttons: Query<&ListButton>, mut menu: 
         menu.selection = button.0;
         menu.message = None;
         menu.needs_rebuild = true;
-    }
-}
-
-/// The contents of the start screen's entry under the pointer slide in a little.
-pub fn slide_hub_entries(
-    time: Res<Time<Real>>,
-    mut entries: Query<(&Hovered, &mut Node), With<HubEntry>>,
-) {
-    for (hovered, mut node) in &mut entries {
-        let goal = HUB_PADDING + if hovered.get() { HUB_SLIDE } else { 0.0 };
-        let Val::Px(mut padding) = node.padding.left else {
-            continue;
-        };
-        if padding == goal {
-            continue;
-        }
-        padding.smooth_nudge(&goal, HUB_SLIDE_RATE, time.delta_secs());
-        if (padding - goal).abs() < 0.1 {
-            padding = goal;
-        }
-        node.padding.left = Val::Px(padding);
     }
 }
 

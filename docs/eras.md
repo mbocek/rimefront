@@ -149,7 +149,7 @@ refunds what was queued.
 
 When the age turns:
 
-- **A side that arrived late in the age** (in its last quarter, `LATE_IN_AN_AGE` in `world_host.rs`) has
+- **A side that arrived late in the age** (in its last quarter, `LATE_IN_AN_AGE` in `world_host/promotion.rs`) has
   everything it owns at the turn promoted for free, wherever it stands, and is told how much.
 - **The side of a player who is away** is promoted as far as its credits go, in the order computer sides use
   (defences, then the dearest units), wherever its units stand, without keeping anything back and never into
@@ -176,7 +176,7 @@ came with more sides and a wider world, not with the age. The soak writes the ag
 
 The future is a world's final age, its finale. It lasts at least `--finale-days` and is the only age a
 **Project** can be built in. A side whose Project stands twelve hours (`PROJECT_HELD_TO_WIN` in
-`world_host.rs`) wins the world, together with the allies it has then; whoever left the alliance before has no
+`world_host/finale.rs`) wins the world, together with the allies it has then; whoever left the alliance before has no
 share in it. When the finale runs out without a winner, the side whose Project stood longest wins, and when no
 Project was ever finished, the one whose Project came furthest in its build queue. Second and third place are
 decided the same way, a camp of allies counting its best member; sides that never built anything of a Project

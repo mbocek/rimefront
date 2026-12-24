@@ -21,7 +21,7 @@ is the one in `[workspace.package]`, which the game and its crates share. Releas
 (`MirroredBattle`). So the game and the world need not be the same version, only say the same things:
 the messages after `EnterWorld` and everything they carry, the kinds of units, structures, sounds,
 upgrades and news among them. That is the world protocol, `WORLD_PROTOCOL` in
-`crates/net/src/world_host.rs`. A world lets in any game of its protocol, and turns away the others with a
+`crates/net/src/world_host/mod.rs`. A world lets in any game of its protocol, and turns away the others with a
 reason the game shows on the network page: *update the game* when the game is older, *the server needs
 updating* when it is newer. A patch release that changes rules, balance or the look of things leaves the
 protocol alone and keeps playing on the same servers.

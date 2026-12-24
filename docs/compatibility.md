@@ -13,7 +13,9 @@ change breaks that.
 | A saved game, a replay | `SAVE_VERSION`, `REPLAY_VERSION` | the version in the file ([determinism.md](determinism.md)) |
 
 **A network battle** runs the whole simulation on every machine, so every rule has to be the same: any
-two versions refuse each other, and a change to simulation results re-records the fingerprints.
+two versions refuse each other, and a change to simulation results re-records the fingerprints. The version
+is the one in `[workspace.package]`, which the game and its crates share. Releases 2.0.0 to 2.3.0 all said
+2.0.0 here, so they let each other in although their rules differ.
 
 **A persistent world** runs its simulation on the server alone; the game only mirrors what it is shown
 (`MirroredBattle`). So the game and the world need not be the same version, only say the same things:

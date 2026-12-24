@@ -4868,7 +4868,7 @@ dependencies = [
 
 [[package]]
 name = "rimefront_net"
-version = "2.0.0"
+version = "2.3.0"
 dependencies = [
  "bevy",
  "ctrlc",
@@ -4887,7 +4887,7 @@ dependencies = [
 
 [[package]]
 name = "rimefront_sim"
-version = "2.0.0"
+version = "2.3.0"
 dependencies = [
  "bevy",
  "libm",

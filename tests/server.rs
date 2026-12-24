@@ -343,3 +343,11 @@ fn a_player_enters_the_world_a_server_runs() {
     stop.store(true, Ordering::Relaxed);
     assert_eq!(entered, Some(Team::Azure));
 }
+
+#[test]
+fn network_battles_compare_the_version_of_the_game() {
+    assert_eq!(
+        rimefront::net::link::GAME_VERSION,
+        env!("CARGO_PKG_VERSION")
+    );
+}

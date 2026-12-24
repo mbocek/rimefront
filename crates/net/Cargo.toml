@@ -1,6 +1,6 @@
 [package]
 name = "rimefront_net"
-version = "2.0.0"
+version.workspace = true
 edition = "2024"
 rust-version = "1.100"
 description = "Network battles of Rimefront: the lockstep session, its links, the relay and the dedicated server"

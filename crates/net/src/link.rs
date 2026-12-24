@@ -17,6 +17,9 @@ use rimefront_sim::i18n::tr;
 use rimefront_sim::levels::LevelDefinition;
 use rimefront_sim::sim::catalog::Team;
 
+/// What the machines of a lockstep battle compare before they play together.
+pub const GAME_VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub enum Arrival {
     Message(Message),
     ConnectionLost,
@@ -423,7 +426,7 @@ impl Link {
     /// Shows a guest the host's battle.
     pub fn offer(&self, level: &LevelDefinition, your_team: Option<Team>, players: &[Team]) {
         self.send(&Message::Offer {
-            version: env!("CARGO_PKG_VERSION").to_string(),
+            version: GAME_VERSION.to_string(),
             level: Box::new(level.clone()),
             your_team,
             players: players.to_vec(),
@@ -439,7 +442,7 @@ impl Link {
         players: &[Team],
     ) {
         self.send(&Message::Offer {
-            version: env!("CARGO_PKG_VERSION").to_string(),
+            version: GAME_VERSION.to_string(),
             level: Box::new(level.clone()),
             your_team,
             players: players.to_vec(),
@@ -454,7 +457,7 @@ impl Link {
     /// Sets the battle of the room this link leads to on a dedicated server.
     pub fn open_room(&self, level: &LevelDefinition, players: usize) {
         self.send(&Message::OpenRoom {
-            version: env!("CARGO_PKG_VERSION").to_string(),
+            version: GAME_VERSION.to_string(),
             level: Box::new(level.clone()),
             players,
         });
@@ -507,18 +510,16 @@ impl Link {
                     your_team,
                     players,
                     under_way,
-                }) => news.push(LobbyNews::Offered(
-                    if version == env!("CARGO_PKG_VERSION") {
-                        Ok(Box::new(Offer {
-                            level: *level,
-                            your_team,
-                            players,
-                            under_way,
-                        }))
-                    } else {
-                        Err(version)
-                    },
-                )),
+                }) => news.push(LobbyNews::Offered(if version == GAME_VERSION {
+                    Ok(Box::new(Offer {
+                        level: *level,
+                        your_team,
+                        players,
+                        under_way,
+                    }))
+                } else {
+                    Err(version)
+                })),
                 Arrival::Message(Message::Ready) => news.push(LobbyNews::GuestReady),
                 Arrival::Message(Message::Go) => news.push(LobbyNews::Go),
                 Arrival::Message(Message::RoomStatus { seated, ready }) => {

@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::net::TcpListener;
 use std::time::{Duration, Instant};
 
+use crate::link::GAME_VERSION;
 use crate::lobby::MOST_PLAYERS;
 use crate::network::{Arrival, Link, MOST_SPECTATORS, Message};
 use crate::relay::Relay;
@@ -287,10 +288,10 @@ impl Gathering {
                 continue;
             };
             let link = self.waiting.remove(index);
-            if version != env!("CARGO_PKG_VERSION") {
+            if version != GAME_VERSION {
                 link.refuse(&format!(
                     "The server runs version {}; all players need the same version",
-                    env!("CARGO_PKG_VERSION")
+                    GAME_VERSION
                 ));
                 continue;
             }

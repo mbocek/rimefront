@@ -23,6 +23,7 @@
 | Minimap: click / drag | jump to that spot |
 | Minimap: right click | send the selected units there (with Ctrl, Alt, Shift as on the map), or set a rally point |
 | Mouse wheel / Q, E / R | zoom / rotate / reset rotation; from high up every unit wears a sign in its side's colour: circle infantry, square vehicles, triangle artillery, arrowhead aircraft, cross healers and builders, diamond harvesters |
+| Alt + mouse wheel, two fingers or middle-button drag | tilt the view between nearly level (35°) and nearly straight down (83°); the reset rotation key also resets the tilt |
 | Space or Home | back to base |
 | X / Esc | stop / deselect, cancel placement |
 | double-click / Ctrl+click a unit | select every unit of that kind on screen |

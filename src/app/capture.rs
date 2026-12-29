@@ -34,6 +34,7 @@ const CAPTURE_MISSION_VAR: &str = "RIMEFRONT_CAPTURE_MISSION";
 const CAPTURE_REPLAY_VAR: &str = "RIMEFRONT_CAPTURE_REPLAY";
 const CAPTURE_SELECT_ALL_VAR: &str = "RIMEFRONT_CAPTURE_SELECT_ALL";
 const CAPTURE_ZOOM_VAR: &str = "RIMEFRONT_CAPTURE_ZOOM";
+const CAPTURE_TILT_VAR: &str = "RIMEFRONT_CAPTURE_TILT";
 const CAPTURE_MENU_VAR: &str = "RIMEFRONT_CAPTURE_MENU";
 /// `RIMEFRONT_CAPTURE_EDITOR=1` opens the map editor on the chosen mission instead of playing it;
 /// `RIMEFRONT_CAPTURE_EDITOR=paint` also drags each brush across the ground beside the player's base, and
@@ -147,6 +148,7 @@ impl Plugin for CapturePlugin {
             (
                 select_all_own_units,
                 zoom_camera,
+                tilt_camera,
                 open_requested_menu_page,
                 decide_requested_outcome,
                 claim_requested_sites,
@@ -311,6 +313,19 @@ fn zoom_camera(mut cameras: Query<&mut RtsCamera>) {
     for mut camera in &mut cameras {
         camera.distance = distance;
         camera.target_distance = distance;
+    }
+}
+
+/// `RIMEFRONT_CAPTURE_TILT=40` makes the camera look down at that many degrees.
+fn tilt_camera(mut cameras: Query<&mut RtsCamera>) {
+    let Some(degrees) = std::env::var(CAPTURE_TILT_VAR)
+        .ok()
+        .and_then(|value| value.parse::<f32>().ok())
+    else {
+        return;
+    };
+    for mut camera in &mut cameras {
+        camera.look_down_at(degrees.to_radians());
     }
 }
 

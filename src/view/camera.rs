@@ -38,7 +38,13 @@ const ZOOM_SMOOTHING: f32 = 10.0;
 const MIN_DISTANCE: f32 = 12.0;
 const MAX_DISTANCE: f32 = 160.0;
 const START_DISTANCE: f32 = 40.0;
-const PITCH: f32 = 0.95;
+const START_PITCH: f32 = 0.95;
+const MIN_PITCH: f32 = 0.61;
+const MAX_PITCH: f32 = 1.45;
+const TILT_PER_PIXEL: f32 = 0.004;
+const TILT_PER_NOTCH: f32 = 0.06;
+/// Distance fog hides everything beyond this, so a flat view needs no ground past it.
+const HAZE_END: f32 = 340.0;
 const VERTICAL_FOV: f32 = std::f32::consts::FRAC_PI_4;
 const FOCUS_MARGIN: f32 = 6.0;
 const SKY_COLOR: Color = Color::srgb(0.66, 0.74, 0.82);
@@ -49,11 +55,21 @@ pub struct RtsCamera {
     pub distance: f32,
     pub target_distance: f32,
     yaw: f32,
+    /// How steeply the camera looks down, in radians below the horizon.
+    pitch: f32,
 }
 
 impl RtsCamera {
     pub fn yaw(&self) -> f32 {
         self.yaw
+    }
+
+    fn tilt(&mut self, towards_the_ground: f32) {
+        self.look_down_at(self.pitch + towards_the_ground);
+    }
+
+    pub fn look_down_at(&mut self, pitch: f32) {
+        self.pitch = pitch.clamp(MIN_PITCH, MAX_PITCH);
     }
 }
 
@@ -126,6 +142,7 @@ pub fn setup_scene(mut commands: Commands) {
             distance: START_DISTANCE,
             target_distance: START_DISTANCE,
             yaw: 0.0,
+            pitch: START_PITCH,
         },
         Transform::default(),
         DistanceFog {
@@ -134,7 +151,7 @@ pub fn setup_scene(mut commands: Commands) {
             directional_light_exponent: 24.0,
             falloff: FogFalloff::Linear {
                 start: 110.0,
-                end: 340.0,
+                end: HAZE_END,
             },
         },
     ));
@@ -269,13 +286,14 @@ pub fn control_camera(
     }
     if settings.keys.just_pressed(&keys, Action::ResetRotation) {
         camera.yaw = 0.0;
+        camera.pitch = START_PITCH;
     }
     let turn = |action| f32::from(u8::from(settings.keys.pressed(&keys, action)));
     camera.yaw += yaw_change(turn(Action::RotateLeft), turn(Action::RotateRight), dt);
     let meters_per_pixel = 2.0 * camera.distance * (VERTICAL_FOV * 0.5).tan() / window.height();
     let yaw_rotation = Quat::from_rotation_y(camera.yaw);
     let drag_the_map = |camera: &mut RtsCamera, pixels: Vec2| {
-        let drag = pixels * meters_per_pixel * Vec2::new(1.0, 1.0 / PITCH.sin());
+        let drag = pixels * meters_per_pixel * Vec2::new(1.0, 1.0 / camera.pitch.sin());
         camera.focus -= yaw_rotation * Vec3::new(drag.x, 0.0, drag.y);
     };
     // A Magic Mouse scrolls by touch too and cannot pinch, so a held Ctrl or Cmd always zooms with it.
@@ -285,6 +303,7 @@ pub fn control_camera(
         KeyCode::SuperLeft,
         KeyCode::SuperRight,
     ]);
+    let tilting = keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]);
     let mut zoom_notches = 0.0;
     for pinch in pinches.read() {
         touch_scroll.saw_fingers();
@@ -304,6 +323,8 @@ pub fn control_camera(
         }
         let by_touch = touch_scroll.follow(event.phase, event.x);
         match event.unit {
+            MouseScrollUnit::Line if tilting => camera.tilt(event.y * TILT_PER_NOTCH),
+            MouseScrollUnit::Pixel if tilting => camera.tilt(event.y * TILT_PER_PIXEL),
             MouseScrollUnit::Line => zoom_notches += event.y,
             MouseScrollUnit::Pixel if by_touch && settings.touchpad_pans && !scroll_zooms => {
                 drag_the_map(&mut camera, Vec2::new(event.x, event.y))
@@ -330,7 +351,11 @@ pub fn control_camera(
         yaw_rotation * Vec3::new(pan.x, 0.0, pan.y).normalize_or_zero() * pan_speed * dt;
 
     if mouse.pressed(MouseButton::Middle) {
-        drag_the_map(&mut camera, mouse_motion.delta);
+        if tilting {
+            camera.tilt(mouse_motion.delta.y * TILT_PER_PIXEL);
+        } else {
+            drag_the_map(&mut camera, mouse_motion.delta);
+        }
     }
 
     let bounds = map_bounds();
@@ -347,7 +372,8 @@ pub fn control_camera(
         .max(0.0);
     camera.focus.y += (ground_under_focus - camera.focus.y) * (dt * 4.0).min(1.0);
 
-    let offset = yaw_rotation * Vec3::new(0.0, PITCH.sin(), PITCH.cos()) * camera.distance;
+    let offset =
+        yaw_rotation * Vec3::new(0.0, camera.pitch.sin(), camera.pitch.cos()) * camera.distance;
     *transform =
         Transform::from_translation(camera.focus + offset).looking_at(camera.focus, Vec3::Y);
 }
@@ -417,7 +443,7 @@ pub fn ground_in_view(camera: &Camera, transform: &GlobalTransform) -> Option<Re
     for corner in corners {
         let ray = camera.viewport_to_world(transform, corner).ok()?;
         let distance = ray.intersect_plane(Vec3::ZERO, InfinitePlane3d::new(Vec3::Y))?;
-        seen = seen.union_point(ray.get_point(distance).xz());
+        seen = seen.union_point(ray.get_point(distance.min(HAZE_END)).xz());
     }
     Some(seen)
 }
@@ -470,6 +496,17 @@ mod tests {
         let mut scroll = TouchScroll::default();
         assert!(!scroll.follow(TouchPhase::Moved, 3.0));
         assert!(!scroll.follow(TouchPhase::Started, 0.0));
+    }
+
+    #[test]
+    fn every_corner_of_the_flattest_view_still_looks_down() {
+        let widest_view = 32.0 / 9.0;
+        let up = (VERTICAL_FOV * 0.5).tan();
+        let corner = Vec3::new(up * widest_view, up, -1.0);
+        let flattest = Quat::from_rotation_x(-MIN_PITCH);
+        assert!((flattest * corner).y < 0.0);
+        let steepest = Quat::from_rotation_x(-MAX_PITCH);
+        assert!((steepest * corner).y < 0.0);
     }
 
     #[test]

@@ -91,6 +91,10 @@ pub(super) fn controls_overview(keys: &KeyBindings) -> Vec<(&'static str, String
                 ],
             ),
         ),
+        (
+            tr("Tilt the view"),
+            tr_owned("Alt + mouse wheel or middle drag"),
+        ),
         (tr("Home"), tr_fmt("{} or Home", &[&key(Action::JumpHome)])),
         (
             tr("Stop / deselect"),

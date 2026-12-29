@@ -13,6 +13,7 @@ use crate::sim::catalog::CRYSTAL_PER_CELL;
 use crate::sim::sim_math;
 use crate::world::chunked_grid::ChunkedGrid;
 use crate::world::map_regions::Regions;
+use crate::world::relief::{Footing, HeightGrid, active_relief};
 use crate::world::scenery::{self, SceneryLayout};
 use crate::world::terrain::{Landscape, approximate_ground};
 use crate::world::wilds;
@@ -333,8 +334,15 @@ struct MapCell {
     blocked: bool,
     /// Frozen water: units cross it, nothing is built on it.
     ice: bool,
+    footing: Footing,
     building: Option<Entity>,
     crystal: u32,
+}
+
+impl MapCell {
+    fn is_blocked(&self) -> bool {
+        self.blocked || self.footing == Footing::Cliff
+    }
 }
 
 impl GameMap {
@@ -378,11 +386,11 @@ impl GameMap {
     pub fn is_passable(&self, cell: IVec2) -> bool {
         self.cells
             .get(cell)
-            .is_some_and(|at| !at.blocked && at.building.is_none())
+            .is_some_and(|at| !at.is_blocked() && at.building.is_none())
     }
 
     pub(crate) fn is_blocked_terrain(&self, cell: IVec2) -> bool {
-        self.cells.get(cell).is_some_and(|at| at.blocked)
+        self.cells.get(cell).is_some_and(|at| at.is_blocked())
     }
 
     pub fn building_at(&self, cell: IVec2) -> Option<Entity> {
@@ -390,7 +398,31 @@ impl GameMap {
     }
 
     pub fn is_buildable(&self, cell: IVec2) -> bool {
-        self.is_passable(cell) && self.crystal_at(cell) == 0 && !self.is_ice(cell)
+        self.is_passable(cell)
+            && self.crystal_at(cell) == 0
+            && !self.is_ice(cell)
+            && self.footing(cell) == Footing::Level
+    }
+
+    pub fn footing(&self, cell: IVec2) -> Footing {
+        self.cells.get(cell).map_or(Footing::Level, |at| at.footing)
+    }
+
+    /// Takes the cliffs and slopes of the painted hills, once the generator has planted by its own.
+    pub fn follow_relief(&mut self) {
+        self.set_footings(HeightGrid::footing);
+    }
+
+    fn set_footings(&mut self, footing: impl Fn(&HeightGrid, IVec2) -> Footing) {
+        let Some(relief) = active_relief() else {
+            return;
+        };
+        for cell in map_bounds().cells() {
+            if let Some(at) = self.cells.get_mut(cell) {
+                at.footing = footing(&relief, cell);
+            }
+        }
+        self.regions_mut().forget_all();
     }
 
     pub fn is_ice(&self, cell: IVec2) -> bool {
@@ -740,6 +772,7 @@ pub fn generate_map(mut commands: Commands, level: Res<ActiveLevel>) {
     let mut map = GameMap::empty();
     let landscape = level.0.landscape;
     block_water(&mut map, landscape);
+    map.set_footings(HeightGrid::generated_footing);
     let mut scenery = SceneryLayout::default();
     let fields = if landscape.is_mirrored() {
         block_unmirrored_edge(&mut map);
@@ -752,6 +785,7 @@ pub fn generate_map(mut commands: Commands, level: Res<ActiveLevel>) {
     if level.0.water_frozen() {
         map.freeze_water(landscape);
     }
+    map.follow_relief();
     commands.insert_resource(map);
     commands.insert_resource(scenery);
     commands.insert_resource(CrystalFields(fields));

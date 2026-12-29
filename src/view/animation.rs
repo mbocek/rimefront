@@ -6,8 +6,9 @@ use bevy::gltf::Gltf;
 use bevy::prelude::*;
 
 use crate::sim::catalog::{ArmorClass, BuildingKind, UnitKind};
-use crate::sim::combat::{Targets, surface_distance};
+use crate::sim::combat::Targets;
 use crate::sim::components::*;
+use crate::sim::line_of_fire::can_strike;
 use crate::sim::medical::Healer;
 use crate::view::side_tint::Painted;
 
@@ -283,7 +284,7 @@ pub fn animate_soldiers(
             .and_then(|target| targets.get(target))
             .zip(weapon)
             .is_some_and(|(target, weapon)| {
-                surface_distance(transform.translation, target) <= weapon.spec.range
+                can_strike(&weapon.spec, transform.translation, mobile.flying, target)
             });
         let treating = healer.is_some_and(|h| h.treating);
         let clip = if mobile.is_moving() {

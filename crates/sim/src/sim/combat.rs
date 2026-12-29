@@ -15,6 +15,7 @@ use crate::sim::cues::{Sound, SoundCue};
 use crate::sim::determinism::{SimId, SimulationRng, in_simulation_order};
 use crate::sim::eras::Era;
 use crate::sim::intel::Intel;
+use crate::sim::line_of_fire::{can_strike, has_line_of_fire, longest_reach};
 use crate::sim::movement::order_move;
 use crate::sim::neutral_sites::spawn_unclaimed_site;
 use crate::sim::production::Production;
@@ -109,24 +110,26 @@ impl Targets {
     }
 
     /// The enemy this weapon should fire at: one it hurts most and that is nearly finished, preferably
-    /// already in range; buildings come after anything that shoots back.
+    /// already in range; buildings come after anything that shoots back. A shooter that can go after its
+    /// target also takes one it cannot strike yet, within `chase_reach`.
     pub fn best_enemy(
         &self,
         team: Team,
         weapon: &WeaponSpec,
         own_armor: ArmorClass,
         from: Vec3,
-        max_reach: f32,
+        chase_reach: Option<f32>,
     ) -> Option<&TargetInfo> {
-        let worth = |target: &TargetInfo, distance: f32| {
+        let airborne = own_armor == ArmorClass::Aircraft;
+        let worth = |target: &TargetInfo, distance: f32, strikeable: bool| {
             let effectiveness = weapon.multiplier_against(target.armor).min(2.0);
             let danger = target
                 .weapon
                 .map_or(0.0, |theirs| theirs.multiplier_against(own_armor).min(2.0));
-            let out_of_range = if distance > weapon.range {
-                OUT_OF_RANGE_PENALTY
-            } else {
+            let out_of_range = if strikeable {
                 0.0
+            } else {
+                OUT_OF_RANGE_PENALTY
             };
             let structure = if target.is_building {
                 STRUCTURE_PENALTY
@@ -138,11 +141,18 @@ impl Targets {
                 - WOUNDED_PULL * (1.0 - target.health_fraction)
                 - DANGER_PULL * danger
         };
-        self.near(from, max_reach)
+        let farthest = chase_reach.unwrap_or(0.0).max(longest_reach(weapon));
+        self.near(from, farthest)
             .filter(|t| self.hostile(t.team, team) && t.seen_by(team) && weapon.can_hit(t.armor))
-            .map(|t| (t, surface_distance(from, t)))
-            .filter(|&(_, distance)| distance <= max_reach)
-            .min_by(|(a, da), (b, db)| worth(a, *da).total_cmp(&worth(b, *db)))
+            .map(|t| {
+                let distance = surface_distance(from, t);
+                (t, distance, can_strike(weapon, from, airborne, t))
+            })
+            .filter(|&(_, distance, strikeable)| {
+                strikeable || chase_reach.is_some_and(|reach| distance <= reach)
+            })
+            .map(|(t, distance, strikeable)| (t, worth(t, distance, strikeable)))
+            .min_by(|(_, a), (_, b)| a.total_cmp(b))
             .map(|(t, _)| t)
     }
 }
@@ -347,7 +357,13 @@ pub fn acquire_targets(
                 continue;
             };
             let automatic = mode == TargetMode::Automatic;
-            let lost_sight = automatic && surface_distance(position, target) > sight;
+            let airborne = armor.0 == ArmorClass::Aircraft;
+            let can_follow = mobile.is_some() && stance == Stance::Aggressive;
+            let behind_a_hill =
+                !can_follow && !has_line_of_fire(&weapon.spec, position, airborne, target);
+            let lost_sight = automatic
+                && !can_strike(&weapon.spec, position, airborne, target)
+                && (behind_a_hill || surface_distance(position, target) > sight);
             let told_to_hold_fire = automatic && stance == Stance::HoldFire;
             if !lost_sight && !told_to_hold_fire {
                 continue;
@@ -363,8 +379,9 @@ pub fn acquire_targets(
             continue;
         }
         let can_chase = mobile.is_some() && !on_ordered_move && stance == Stance::Aggressive;
-        let reach = if can_chase { sight } else { weapon.spec.range };
-        if let Some(enemy) = targets.best_enemy(team, &weapon.spec, armor.0, position, reach) {
+        let chase_reach = can_chase.then_some(sight);
+        if let Some(enemy) = targets.best_enemy(team, &weapon.spec, armor.0, position, chase_reach)
+        {
             attack.target = Some((enemy.entity, TargetMode::Automatic));
             attack.repath_timer = 0.0;
         }
@@ -397,7 +414,7 @@ pub fn chase_targets(
         if mode == TargetMode::Automatic && (mobile.ordered_move || holds_its_ground) {
             continue;
         }
-        let in_range = surface_distance(transform.translation, target) <= weapon.spec.range;
+        let in_range = can_strike(&weapon.spec, transform.translation, mobile.flying, target);
         if in_range {
             if mobile.is_moving() {
                 mobile.stop();
@@ -475,6 +492,7 @@ pub fn aim_and_fire(
         };
 
         let position = transform.translation;
+        let airborne = mobile.as_ref().is_some_and(|mobile| mobile.flying);
         let desired_yaw = yaw_towards(position, target.position);
         let aimed_yaw = match (turret, mobile) {
             (Some(mut turret), _) => {
@@ -490,7 +508,7 @@ pub fn aim_and_fire(
             (None, None) => desired_yaw,
         };
 
-        let in_range = surface_distance(position, target) <= weapon.spec.range;
+        let in_range = can_strike(&weapon.spec, position, airborne, target);
         let aimed = shortest_angle(aimed_yaw, desired_yaw).abs() < AIM_TOLERANCE;
         if !(in_range && aimed && weapon.cooldown <= 0.0) {
             continue;

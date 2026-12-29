@@ -3,6 +3,7 @@ pub mod deposits;
 pub mod map;
 pub mod map_edits;
 pub mod map_regions;
+pub mod relief;
 pub mod scenery;
 pub mod season;
 pub mod sites;

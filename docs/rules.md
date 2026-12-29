@@ -34,6 +34,15 @@
   32 m around it, and a **Field Hospital** heals its owner's infantry within 9 m by 6 health a second. A
   captured site can be destroyed, which returns it to nobody, and cannot be sold; it does not keep a beaten
   side in the war. Computer commanders send an engineer to the nearest site their side has explored.
+- **Hills:** on a hilly map (*Relief* in the battle editor and random battles) hills up to 6 m high hide what
+  lies behind them: units and structures see only ground no hill rises in front of, aircraft and recon flights
+  see over all of it. Steep faces are cliffs no ground unit crosses, the gentler sides are ramps, so high
+  ground has passes to hold; structures need level ground. Hills also stop direct fire: guns, rifles, missiles
+  and arrows need a clear line, while howitzers, catapults and other lobbed shells fly over, and hills never
+  cover an aircraft or anything from one. An attacker without a clear line drives on until it has one; a
+  unit holding its ground does not fire. A unit well back from a cliff's edge cannot see or shoot down past
+  the edge. From above everything sees 4 % farther per metre of height, and shoots 4 % farther per metre it
+  stands above its target, 25 % at most.
 - **Repair and sell:** a structure under repair regains 4 % of its health per second and pays as it goes:
   a repair from rubble to full health costs half its price (the Command Center counts as $3000). Repairs pause
   while the credits run out and stop at full health; a green cross turns above it meanwhile. Selling refunds
@@ -53,9 +62,12 @@
   nearby infantry), Engineer, Scout Buggy, Battle Tank, Bulwark (heavy twin-cannon tank), Howitzer (long-range
   artillery with splash damage), Flak Track (mobile anti-aircraft gun), Gunship, Harvester.
 - **Map editor:** EDIT MAP on the battle editor page or on a custom level opens the map in the editor. Paint
-  crystal fields, forests and rocks with the left button (keys 1-4 pick the brush), clear ground with the right
-  one, in brushes of 1, 3 or 5 cells. Mirroring, on by default, paints the opposite cell too so both halves stay
-  equally fair; base sites cannot be built over. SAVE writes the level (with its `map_edits`) to the custom
+  crystal fields, forests and rocks with the left button (keys 1-6 pick the brush), clear ground with the right
+  one, in brushes of 1, 3 or 5 cells. *Raise ground* and
+  *Lower ground* move it by a metre a stroke (the right button the other way), between the level ground and
+  12 m; units climb a step of one metre and two make a cliff, so terraces of growing brushes make a hill to
+  climb. Water and base sites keep their height. Mirroring, on by default, paints the opposite cell too so both halves stay
+  equally fair; base sites cannot be built over. SAVE writes the level (with its `map_edits` and `height_edits`) to the custom
   levels, overwriting the custom level it was opened from. The LEVEL page sets the name, the briefing (click the
   field and type, Enter ends), the objective, and which corner each side starts in, with one to three computer
   opponents and their difficulty. Bases stay in the four corners, where the ground is levelled for them. The

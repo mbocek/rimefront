@@ -14,6 +14,7 @@ pub mod eras;
 pub mod fog;
 pub mod ground;
 pub mod intel;
+pub mod line_of_fire;
 pub mod match_stats;
 pub mod medical;
 pub mod movement;

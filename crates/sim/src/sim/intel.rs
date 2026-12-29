@@ -5,9 +5,9 @@ use bevy::prelude::*;
 use crate::world::map::MapBounds;
 
 use crate::sim::catalog::{Diplomacy, Team};
-use crate::sim::components::{Building, Unit};
+use crate::sim::components::{Building, Mobile, Unit};
 use crate::sim::determinism::SimId;
-use crate::sim::fog::{FogOfWar, Sight};
+use crate::sim::fog::{Eye, FogOfWar, Sight};
 use crate::sim::sides::SideSet;
 use crate::world::map::{base_sites, cell_center, chunk_of, map_bounds, world_to_cell};
 
@@ -155,7 +155,7 @@ pub fn update_intel(
     clock: Res<crate::match_flow::MatchClock>,
     forecast: Res<crate::world::weather::WeatherForecast>,
     support: Res<crate::sim::support_powers::SupportPowers>,
-    viewers: Query<(&Team, &Transform, &Sight), Or<(With<Unit>, With<Building>)>>,
+    viewers: Query<(&Team, &Transform, &Sight, Option<&Mobile>), Or<(With<Unit>, With<Building>)>>,
     buildings: Query<(Entity, &Building, &Team, &Transform, &SimId)>,
 ) {
     if !cadences
@@ -165,12 +165,13 @@ pub fn update_intel(
         return;
     }
     let weather_sight = forecast.sight_factor(clock.elapsed_secs);
-    let mut eyes_by_side: BTreeMap<Team, Vec<(Vec3, f32)>> = BTreeMap::new();
-    for (&team, transform, sight) in &viewers {
-        eyes_by_side
-            .entry(team)
-            .or_default()
-            .push((transform.translation, sight.0 * weather_sight));
+    let mut eyes_by_side: BTreeMap<Team, Vec<Eye>> = BTreeMap::new();
+    for (&team, transform, sight, mobile) in &viewers {
+        eyes_by_side.entry(team).or_default().push(Eye {
+            position: transform.translation,
+            radius: sight.0 * weather_sight,
+            airborne: mobile.is_some_and(|mobile| mobile.flying),
+        });
     }
     for viewer in intel.viewers() {
         let allied_eyes = eyes_by_side
@@ -180,10 +181,14 @@ pub fn update_intel(
         let allied_flights = support
             .revealed_by_recon()
             .filter(|(team, ..)| !diplomacy.hostile(*team, viewer))
-            .map(|(_, centre, radius)| (centre, radius));
+            .map(|(_, position, radius)| Eye {
+                position,
+                radius,
+                airborne: true,
+            });
         intel
             .vision_mut(viewer)
-            .reveal_around(allied_eyes.chain(allied_flights));
+            .reveal_from(allied_eyes.chain(allied_flights));
     }
 
     intel.note_who_sees_where();

@@ -2,7 +2,8 @@ use crate::level_events::LevelEvent;
 use std::path::{Path, PathBuf};
 
 use crate::world::map::set_map_size;
-use crate::world::map_edits::MapEdit;
+use crate::world::map_edits::{Brush, MapEdit, final_edits};
+use crate::world::relief::{HeightEdit, Relief, shape_relief};
 use crate::world::terrain::set_terrain_seed;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -342,6 +343,10 @@ pub struct LevelDefinition {
     pub player_faction: Faction,
     /// Varies the river's course, the fords, the lake and the hills; none keeps the classic landscape.
     pub terrain_seed: Option<u64>,
+    /// Hills to hide behind and fight from; the `Wilds` landscape has none.
+    pub relief: Relief,
+    /// Heights painted in the map editor over the generated ones.
+    pub height_edits: Vec<HeightEdit>,
     pub events: Vec<LevelEvent>,
     /// Supply Depots, Field Hospitals and an Observation Post stand unclaimed on the map.
     pub neutral_sites: bool,
@@ -381,6 +386,8 @@ impl Default for LevelDefinition {
             map_edits: Vec::new(),
             player_faction: Faction::Coalition,
             terrain_seed: None,
+            relief: Relief::Gentle,
+            height_edits: Vec::new(),
             events: Vec::new(),
             neutral_sites: false,
             era: Era::Modern,
@@ -401,6 +408,17 @@ impl LevelDefinition {
         set_map_size(self.map_size);
         let wilds_seed = (self.landscape == Landscape::Wilds).then_some(self.map_seed);
         set_terrain_seed(self.terrain_seed.or(wilds_seed));
+        let painted_crystals = final_edits(&self.map_edits)
+            .into_iter()
+            .filter(|edit| edit.brush == Brush::Crystal)
+            .map(|edit| edit.cell);
+        shape_relief(
+            self.relief,
+            self.landscape,
+            self.terrain_seed.unwrap_or(self.map_seed),
+            painted_crystals,
+            &self.height_edits,
+        );
     }
 
     pub fn faction_of(&self, team: Team) -> Faction {
@@ -609,6 +627,7 @@ pub struct SkirmishOptions {
     pub fog_of_war: bool,
     pub alliance: Alliance,
     pub landscape: Landscape,
+    pub relief: Relief,
     pub weather: Weather,
     pub season: Season,
     pub map_size: MapSize,
@@ -634,6 +653,7 @@ impl Default for SkirmishOptions {
             fog_of_war: true,
             alliance: Alliance::CoalitionAgainstSyndicate,
             landscape: Landscape::River,
+            relief: Relief::Gentle,
             weather: Weather::Clear,
             season: Season::Summer,
             map_size: MapSize::Standard,
@@ -714,6 +734,8 @@ impl SkirmishOptions {
             player_faction: self.player_faction,
             neutral_sites: self.neutral_sites,
             terrain_seed: None,
+            relief: self.relief,
+            height_edits: Vec::new(),
             events: Vec::new(),
             era: self.era,
             ages: None,

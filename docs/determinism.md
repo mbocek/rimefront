@@ -96,6 +96,10 @@ fingerprints with `tests/fingerprints.txt`, recorded on an Apple Silicon Mac; CI
 Linux. When the rules change on purpose, record them again with
 `UPDATE_FINGERPRINTS=1 cargo test --test cross_platform`.
 
+Hills (`world::relief`) follow the same rule: whether a cell is a cliff, seen or in the line of fire is read
+from the heights kept by cell, equal for a cell and its mirror twin, never from the smooth surface drawn
+through them. Land without hills keeps no heights at all, so its battles are the ones from before.
+
 Replays are not re-simulated: they store snapshots of every unit and structure twice a second and redraw the
 battlefield from the level. Changed combat or economy rules therefore leave old replays intact; what breaks
 them is a change to map generation (terrain, crystals, scenery placed from the seed) or to the replay format

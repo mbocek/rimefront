@@ -18,6 +18,7 @@ use crate::missions::levels::{
 use crate::net::world_client::WorldClient;
 use crate::sim::catalog::Team;
 use crate::sim::components::{Health, Selected, Unit};
+use crate::ui::map_editor::EditorTool;
 use crate::ui::map_editor::open_map_editor;
 use crate::ui::menu::MenuState;
 use crate::view::camera::RtsCamera;
@@ -510,7 +511,8 @@ fn let_mouse_pass_through(mut cursors: Query<&mut CursorOptions, With<PrimaryWin
     }
 }
 
-/// One row of cells per brush, painted a cell per frame, then the last row cleared halfway.
+/// A row of cells per brush, painted a cell per frame, the last one cleared halfway; then the ground raised
+/// under the forest and into a ridge beside the rows.
 fn drag_test_strokes(
     mut frame: Local<i32>,
     level: Res<ActiveLevel>,
@@ -521,18 +523,20 @@ fn drag_test_strokes(
 ) {
     const STROKE_CELLS: i32 = 10;
     let strokes = [
-        (Brush::Crystal, MouseButton::Left),
-        (Brush::Forest, MouseButton::Left),
-        (Brush::Rock, MouseButton::Left),
-        (Brush::Rock, MouseButton::Right),
+        (EditorTool::Paint(Brush::Crystal), MouseButton::Left, 0),
+        (EditorTool::Paint(Brush::Forest), MouseButton::Left, 4),
+        (EditorTool::Paint(Brush::Rock), MouseButton::Left, 8),
+        (EditorTool::Paint(Brush::Rock), MouseButton::Right, 8),
+        (EditorTool::Raise, MouseButton::Left, 4),
+        (EditorTool::Raise, MouseButton::Left, 13),
+        (EditorTool::Raise, MouseButton::Left, 13),
     ];
     mouse.release_all();
     let stroke = (*frame / STROKE_CELLS) as usize;
-    let Some(&(brush, button)) = strokes.get(stroke) else {
+    let Some(&(tool, button, row)) = strokes.get(stroke) else {
         return;
     };
     let step = *frame % STROKE_CELLS;
-    let row = stroke.min(2) as i32 * 4;
     let length = if button == MouseButton::Right {
         STROKE_CELLS / 2
     } else {
@@ -546,7 +550,7 @@ fn drag_test_strokes(
     for mut camera in &mut cameras {
         camera.focus = cell_center(base + IVec2::new(27, 0));
     }
-    editor.brush = brush;
+    editor.tool = tool;
     cursor.over_interface = false;
     cursor.ground = Some(cell_center(base + IVec2::new(22 + step, -4 + row)));
     mouse.press(button);

@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 use bevy::input::keyboard::{Key, KeyboardInput};
@@ -24,24 +25,59 @@ use crate::ui::theme::{
     ACCENT, BODY, FRAME, GOOD, PANEL, TEXT_DIM, TEXT_MAIN, TITLE, button_edge, button_fill,
 };
 use crate::view::camera::Cursor;
-use crate::view::terrain_chunks::{GroundPlan, TerrainChunk, resoil_terrain_chunks};
+use crate::view::terrain_chunks::{GroundPlan, TerrainChunk, rebuild_changed_chunks};
 use crate::world::map::{
-    GameMap, cell_center, cells_by_distance, footprint_center, opposite_cell, world_to_cell,
+    CELL_SIZE, CrystalVisual, GameMap, cell_center, cells_by_distance, footprint_center,
+    opposite_cell, world_to_cell,
 };
 use crate::world::map_edits::{Brush, Ground, MapEdit, MapPainter};
+use crate::world::relief::{
+    HIGHEST_HILL, HeightEdit, active_relief, change_heights, may_change_height,
+};
+use crate::world::scenery::SceneryLayout;
 
 const BRUSH_SIZES: [i32; 3] = [0, 1, 2];
-const BRUSH_KEYS: [KeyCode; 4] = [
+/// A step units still climb, so one stroke makes a slope and two on the same cells a cliff.
+const METRES_PER_STROKE: f32 = 1.0;
+const TOOL_KEYS: [KeyCode; 6] = [
     KeyCode::Digit1,
     KeyCode::Digit2,
     KeyCode::Digit3,
     KeyCode::Digit4,
+    KeyCode::Digit5,
+    KeyCode::Digit6,
 ];
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EditorTool {
+    Paint(Brush),
+    Raise,
+    Lower,
+}
+
+impl EditorTool {
+    const ALL: [EditorTool; 6] = [
+        EditorTool::Paint(Brush::Crystal),
+        EditorTool::Paint(Brush::Forest),
+        EditorTool::Paint(Brush::Rock),
+        EditorTool::Paint(Brush::Clear),
+        EditorTool::Raise,
+        EditorTool::Lower,
+    ];
+
+    fn name(self) -> &'static str {
+        match self {
+            EditorTool::Paint(brush) => brush.name(),
+            EditorTool::Raise => "Raise ground",
+            EditorTool::Lower => "Lower ground",
+        }
+    }
+}
 
 /// The open map editor: the level being repainted, where it is saved and how the brush is set.
 #[derive(Resource)]
 pub struct MapEditor {
-    pub brush: Brush,
+    pub tool: EditorTool,
     /// Cells painted around the one under the cursor; zero paints a single cell.
     pub radius: i32,
     /// Paint the opposite cell too, so both halves of the map stay equally fair.
@@ -60,7 +96,7 @@ pub struct MapEditor {
 impl MapEditor {
     pub fn new(file: Option<PathBuf>) -> MapEditor {
         MapEditor {
-            brush: Brush::Crystal,
+            tool: EditorTool::Paint(Brush::Crystal),
             radius: 1,
             mirror: true,
             file,
@@ -95,7 +131,7 @@ pub fn open_map_editor(
 #[derive(Component, Clone, Copy)]
 pub enum EditorButton {
     Page(EditorPage),
-    Brush(Brush),
+    Tool(EditorTool),
     Radius(i32),
     Mirror,
     Type(LevelText),
@@ -191,14 +227,14 @@ pub fn rebuild_map_editor_panel(
 
 fn spawn_paint_page(panel: &mut ChildSpawnerCommands, fonts: &UiFonts, editor: &MapEditor) {
     panel.spawn(fonts.heading(tr("BRUSH"), BODY, TEXT_DIM));
-    for (index, brush) in Brush::ALL.into_iter().enumerate() {
-        let label = format!("{}  {}", index + 1, tr(brush.name()));
+    for (index, tool) in EditorTool::ALL.into_iter().enumerate() {
+        let label = format!("{}  {}", index + 1, tr(tool.name()));
         spawn_button(
             panel,
             fonts,
             &label,
-            EditorButton::Brush(brush),
-            editor.brush == brush,
+            EditorButton::Tool(tool),
+            editor.tool == tool,
         );
     }
     panel.spawn(fonts.heading(tr("SIZE"), BODY, TEXT_DIM));
@@ -225,6 +261,13 @@ fn spawn_paint_page(panel: &mut ChildSpawnerCommands, fonts: &UiFonts, editor: &
         BODY,
         TEXT_DIM,
     ));
+    if matches!(editor.tool, EditorTool::Raise | EditorTool::Lower) {
+        panel.spawn(fonts.text(
+            tr("Each stroke moves the ground by one metre, the right button the other way. Units climb a step of one metre; two make a cliff."),
+            BODY,
+            TEXT_DIM,
+        ));
+    }
 }
 
 fn spawn_level_page(
@@ -476,7 +519,7 @@ fn press_editor_button(
     }
     match button {
         EditorButton::Page(page) => editor.page = page,
-        EditorButton::Brush(brush) => editor.brush = brush,
+        EditorButton::Tool(tool) => editor.tool = tool,
         EditorButton::Radius(radius) => editor.radius = radius,
         EditorButton::Mirror => editor.mirror = !editor.mirror,
         EditorButton::Type(target) => editor.typing = Some(target),
@@ -589,8 +632,8 @@ pub fn leave_on_escape(
 }
 
 pub fn choose_brush_by_key(keys: Res<ButtonInput<KeyCode>>, mut editor: ResMut<MapEditor>) {
-    if let Some(index) = BRUSH_KEYS.iter().position(|&key| keys.just_pressed(key)) {
-        editor.brush = Brush::ALL[index];
+    if let Some(index) = TOOL_KEYS.iter().position(|&key| keys.just_pressed(key)) {
+        editor.tool = EditorTool::ALL[index];
         editor.panel_outdated = true;
     }
 }
@@ -602,8 +645,11 @@ pub fn paint_under_cursor(
     mut level: ResMut<ActiveLevel>,
     mut painter: MapPainter,
 ) {
+    let EditorTool::Paint(chosen) = editor.tool else {
+        return;
+    };
     let brush = if mouse.pressed(MouseButton::Left) {
-        editor.brush
+        chosen
     } else if mouse.pressed(MouseButton::Right) {
         Brush::Clear
     } else {
@@ -627,6 +673,71 @@ pub fn paint_under_cursor(
     }
 }
 
+/// The ground a stroke has raised or lowered so far, each cell once however long the button is held.
+#[derive(Resource, Default)]
+pub struct HeightStroke {
+    cells: HashSet<IVec2>,
+}
+
+impl HeightStroke {
+    /// The ground whose surface the stroke changed, which reaches past its cells since heights blend.
+    fn area(&self) -> Option<Rect> {
+        self.cells
+            .iter()
+            .map(|cell| {
+                let corner = cell.as_vec2() * CELL_SIZE;
+                Rect::from_corners(corner, corner + CELL_SIZE).inflate(CELL_SIZE)
+            })
+            .reduce(|area, cell| area.union(cell))
+    }
+}
+
+pub fn shape_ground_under_cursor(
+    mouse: Res<ButtonInput<MouseButton>>,
+    cursor: Res<Cursor>,
+    editor: Res<MapEditor>,
+    mut stroke: ResMut<HeightStroke>,
+    mut level: ResMut<ActiveLevel>,
+    mut map: ResMut<GameMap>,
+) {
+    let up = match editor.tool {
+        EditorTool::Raise => METRES_PER_STROKE,
+        EditorTool::Lower => -METRES_PER_STROKE,
+        EditorTool::Paint(_) => return,
+    };
+    let step = if mouse.pressed(MouseButton::Left) {
+        up
+    } else if mouse.pressed(MouseButton::Right) {
+        -up
+    } else {
+        return;
+    };
+    let Some(ground) = cursor.ground.filter(|_| !cursor.over_interface) else {
+        return;
+    };
+    let land = active_relief();
+    let edits: Vec<HeightEdit> = brush_cells(world_to_cell(ground), editor.radius, editor.mirror)
+        .into_iter()
+        .filter(|&cell| may_change_height(level.0.landscape, cell))
+        .filter(|&cell| stroke.cells.insert(cell))
+        .map(|cell| {
+            let height = land.as_ref().map_or(0.0, |land| land.at(cell));
+            HeightEdit {
+                cell,
+                metres: (height + step).clamp(0.0, HIGHEST_HILL),
+            }
+        })
+        .collect();
+    if edits.is_empty() {
+        return;
+    }
+    change_heights(&edits);
+    map.follow_relief();
+    let height_edits = &mut level.0.height_edits;
+    height_edits.retain(|earlier| edits.iter().all(|edit| edit.cell != earlier.cell));
+    height_edits.extend(edits);
+}
+
 fn brush_cells(center: IVec2, radius: i32, mirror: bool) -> Vec<IVec2> {
     let reach = radius as f32 + 0.5;
     let mut cells: Vec<IVec2> = cells_by_distance(center, radius)
@@ -644,8 +755,8 @@ fn brush_cells(center: IVec2, radius: i32, mirror: bool) -> Vec<IVec2> {
     cells
 }
 
-/// Rebuilds the ground once a stroke ends, so painted or cleared crystals get or lose their soil.
-pub fn resoil_after_stroke(
+/// Rebuilds the ground once a stroke ends, so it shows its new height and crystals get or lose their soil.
+pub fn rebuild_ground_after_stroke(
     mut commands: Commands,
     mut painted: Local<bool>,
     mouse: Res<ButtonInput<MouseButton>>,
@@ -653,6 +764,9 @@ pub fn resoil_after_stroke(
     map: Res<GameMap>,
     plan: Option<Res<GroundPlan>>,
     mut chunks: Query<(Entity, &mut TerrainChunk)>,
+    mut stroke: ResMut<HeightStroke>,
+    mut scenery: ResMut<SceneryLayout>,
+    mut crystals: Query<&mut Transform, With<CrystalVisual>>,
 ) {
     *painted |= level.is_changed();
     let stroke_ended = mouse.any_just_released([MouseButton::Left, MouseButton::Right]);
@@ -660,7 +774,18 @@ pub fn resoil_after_stroke(
         return;
     }
     *painted = false;
-    resoil_terrain_chunks(&mut commands, &map, plan.as_deref(), &mut chunks);
+    let reshaped = stroke.area();
+    stroke.cells.clear();
+    if let Some(area) = reshaped {
+        let landscape = level.0.landscape;
+        scenery.settle_in(area, landscape);
+        for mut crystal in &mut crystals {
+            if area.contains(crystal.translation.xz()) {
+                crystal.translation = landscape.on_ground(crystal.translation);
+            }
+        }
+    }
+    rebuild_changed_chunks(&mut commands, &map, plan.as_deref(), &mut chunks, reshaped);
 }
 
 pub fn draw_brush_outline(cursor: Res<Cursor>, editor: Res<MapEditor>, mut gizmos: Gizmos) {
@@ -670,7 +795,11 @@ pub fn draw_brush_outline(cursor: Res<Cursor>, editor: Res<MapEditor>, mut gizmo
     let Some(ground) = cursor.ground else {
         return;
     };
-    let color = if editor.brush == Brush::Clear {
+    let takes_away = matches!(
+        editor.tool,
+        EditorTool::Paint(Brush::Clear) | EditorTool::Lower
+    );
+    let color = if takes_away {
         Color::srgb(1.0, 0.4, 0.3)
     } else {
         ACCENT

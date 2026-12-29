@@ -880,5 +880,11 @@
   "Hover raider that hides when it keeps still and strikes tanks with an energy lance. Soldiers swarm it.": "Vznášedlový nájezdník, který se vestoje skryje a zasahuje tanky energetickým kopím. Vojáci ho zahltí.",
   "Hover escort whose quad lasers shred drones and aircraft. Nearly harmless on the ground.": "Vznášedlový doprovod, jehož čtyřhlavňový laser rozseká drony i letadla. Na zemi je téměř neškodný.",
   "Tilt the view": "Naklonění pohledu",
-  "Alt + mouse wheel or middle drag": "Alt + kolečko nebo tažení prostředním tlačítkem"
+  "Alt + mouse wheel or middle drag": "Alt + kolečko nebo tažení prostředním tlačítkem",
+  "Relief": "Reliéf",
+  "Gentle": "Mírný",
+  "Hilly": "Kopcovitý",
+  "Raise ground": "Zvýšit terén",
+  "Lower ground": "Snížit terén",
+  "Each stroke moves the ground by one metre, the right button the other way. Units climb a step of one metre; two make a cliff.": "Každý tah posune terén o metr, pravé tlačítko opačným směrem. Jednotky vyjdou schod vysoký metr, dva metry tvoří sráz."
 }

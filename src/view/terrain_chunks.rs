@@ -322,17 +322,20 @@ pub fn finish_terrain_chunks(
     }
 }
 
-/// Rebuilds the chunks whose crystal soil changed, once an editor stroke has painted or cleared crystals.
-pub fn resoil_terrain_chunks(
+/// Rebuilds the chunks whose crystal soil changed or whose ground an editor stroke in `reshaped` raised or
+/// lowered.
+pub fn rebuild_changed_chunks(
     commands: &mut Commands,
     map: &GameMap,
     plan: Option<&GroundPlan>,
     chunks: &mut Query<(Entity, &mut TerrainChunk)>,
+    reshaped: Option<Rect>,
 ) {
     let Some(plan) = plan else { return };
     for (entity, mut chunk) in chunks.iter_mut() {
         let crystal_soil = crystal_soil_under(map, chunk.area, chunk.spacing);
-        if crystal_soil == chunk.crystal_soil {
+        let still_level = reshaped.is_none_or(|area| !overlaps(area, chunk.area));
+        if crystal_soil == chunk.crystal_soil && still_level {
             continue;
         }
         let building = start_building(

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::world::chunked_grid::ChunkedGrid;
 use crate::world::map::{CELL_SIZE, MapBounds, map_bounds, world_to_cell};
+use crate::world::relief::{active_relief, high_ground_factor};
 
 static NEXT_LINEAGE: AtomicU64 = AtomicU64::new(1);
 
@@ -70,6 +71,15 @@ fn chunk_cells(bounds: MapBounds, chunk: IVec2) -> impl Iterator<Item = IVec2> {
 /// Radius in meters an entity reveals around itself.
 #[derive(Component, Clone, Copy)]
 pub struct Sight(pub f32);
+
+/// Where one unit, structure or flight looks from.
+#[derive(Clone, Copy)]
+pub struct Eye {
+    pub position: Vec3,
+    pub radius: f32,
+    /// Aircraft look down on both sides of a hill.
+    pub airborne: bool,
+}
 
 impl FogOfWar {
     pub fn new(enabled: bool) -> Self {
@@ -214,6 +224,15 @@ impl FogOfWar {
     /// cell before or do now, whole chunks at a time, so its cost follows what the viewers see rather than
     /// the size of the map.
     pub fn reveal_around(&mut self, viewers: impl IntoIterator<Item = (Vec3, f32)>) {
+        self.reveal_from(viewers.into_iter().map(|(position, radius)| Eye {
+            position,
+            radius,
+            airborne: false,
+        }));
+    }
+
+    /// Like `reveal_around`, but aircraft see over the hills that hide the ground from the others.
+    pub fn reveal_from(&mut self, eyes: impl IntoIterator<Item = Eye>) {
         if !self.enabled {
             return;
         }
@@ -231,9 +250,21 @@ impl FogOfWar {
         }
         let mut lit = HashSet::new();
         let mut last_lit = None;
-        for (position, radius) in viewers {
+        let relief = active_relief();
+        let mut lit_chunk = |chunk: IVec2| {
+            if last_lit != Some(chunk) {
+                last_lit = Some(chunk);
+                lit.insert(chunk);
+            }
+        };
+        for eye in eyes {
+            let Eye { position, .. } = eye;
             let center = world_to_cell(position);
+            let hills = relief.as_ref().filter(|_| !eye.airborne);
+            let radius =
+                eye.radius * hills.map_or(1.0, |hills| high_ground_factor(hills.at(center)));
             let reach = (radius / CELL_SIZE).ceil() as i32;
+            let seen = hills.map(|hills| hills.seen_from(center, reach));
             for dy in -reach..=reach {
                 let in_sight = |dx: &i32| {
                     let cell = center + IVec2::new(*dx, dy);
@@ -244,14 +275,17 @@ impl FogOfWar {
                     continue;
                 };
                 let last = (first..=reach).rfind(in_sight).unwrap_or(first);
-                let columns = center.x + first..=center.x + last;
-                self.cells
-                    .fill_row(center.y + dy, columns, CellSight::Visible, |chunk| {
-                        if last_lit != Some(chunk) {
-                            last_lit = Some(chunk);
-                            lit.insert(chunk);
-                        }
-                    });
+                let mut light = |from: i32, to: i32| {
+                    let columns = center.x + from..=center.x + to;
+                    self.cells
+                        .fill_row(center.y + dy, columns, CellSight::Visible, &mut lit_chunk);
+                };
+                match &seen {
+                    None => light(first, last),
+                    Some(seen) => (first..=last)
+                        .filter(|&dx| seen.contains(IVec2::new(dx, dy)))
+                        .for_each(|dx| light(dx, dx)),
+                }
             }
         }
         let newly_lit = lit

@@ -41,10 +41,16 @@ const START_DISTANCE: f32 = 40.0;
 const START_PITCH: f32 = 0.95;
 const MIN_PITCH: f32 = 0.61;
 const MAX_PITCH: f32 = 1.45;
+const CLEARANCE_ABOVE_GROUND: f32 = 2.0;
 const TILT_PER_PIXEL: f32 = 0.004;
 const TILT_PER_NOTCH: f32 = 0.06;
 /// Distance fog hides everything beyond this, so a flat view needs no ground past it.
 const HAZE_END: f32 = 340.0;
+/// The mountains around the map reach no higher, and no riverbed lies lower.
+const HIGHEST_GROUND: f32 = 24.0;
+const LOWEST_GROUND: f32 = -2.0;
+const PICKING_STEP: f32 = 1.0;
+const PICKING_REFINEMENTS: usize = 10;
 const VERTICAL_FOV: f32 = std::f32::consts::FRAC_PI_4;
 const FOCUS_MARGIN: f32 = 6.0;
 const SKY_COLOR: Color = Color::srgb(0.66, 0.74, 0.82);
@@ -374,8 +380,10 @@ pub fn control_camera(
 
     let offset =
         yaw_rotation * Vec3::new(0.0, camera.pitch.sin(), camera.pitch.cos()) * camera.distance;
-    *transform =
-        Transform::from_translation(camera.focus + offset).looking_at(camera.focus, Vec3::Y);
+    let mut eye = camera.focus + offset;
+    let above_the_hills = level.0.landscape.height(eye.x, eye.z) + CLEARANCE_ABOVE_GROUND;
+    eye.y = eye.y.max(above_the_hills);
+    *transform = Transform::from_translation(eye).looking_at(camera.focus, Vec3::Y);
 }
 
 pub fn track_cursor(
@@ -406,21 +414,42 @@ pub fn track_cursor(
         .map(|ray| ray_hit_on_terrain(ray, level.0.landscape));
 }
 
-/// Refines a flat-ground hit by re-intersecting at the terrain height under the previous guess.
+/// Where a ray from the camera first meets the ground: walked in steps short enough not to jump a ridge,
+/// then halved down to the surface.
 pub fn ray_hit_on_terrain(ray: Ray3d, landscape: Landscape) -> Vec3 {
-    let refinement_steps = 6;
-    let mut point = ray.origin;
-    let mut ground_height = 0.0;
-    for _ in 0..refinement_steps {
-        let Some(distance) =
-            ray.intersect_plane(Vec3::Y * ground_height, InfinitePlane3d::new(Vec3::Y))
-        else {
+    let distance_to_height = |height: f32| {
+        ray.intersect_plane(Vec3::Y * height, InfinitePlane3d::new(Vec3::Y))
+            .map(|distance| distance.min(HAZE_END))
+    };
+    let Some(lowest) = distance_to_height(LOWEST_GROUND) else {
+        return landscape.on_ground(ray.origin);
+    };
+    let below_ground = |distance: f32| {
+        let point = ray.get_point(distance);
+        point.y <= landscape.height(point.x, point.z)
+    };
+    let mut above = distance_to_height(HIGHEST_GROUND)
+        .unwrap_or(0.0)
+        .min(lowest);
+    let mut below = lowest;
+    let steps = ((lowest - above) / PICKING_STEP).ceil() as i32;
+    for step in 1..=steps {
+        let next = (above + PICKING_STEP).min(lowest);
+        if step == steps || below_ground(next) {
+            below = next;
             break;
-        };
-        point = ray.get_point(distance);
-        ground_height = landscape.height(point.x, point.z);
+        }
+        above = next;
     }
-    point.with_y(ground_height)
+    for _ in 0..PICKING_REFINEMENTS {
+        let middle = (above + below) / 2.0;
+        if below_ground(middle) {
+            below = middle;
+        } else {
+            above = middle;
+        }
+    }
+    landscape.on_ground(ray.get_point(below))
 }
 
 /// How the camera's yaw changes while the rotate keys are held. Rotating left swings the battlefield to the
@@ -451,6 +480,8 @@ pub fn ground_in_view(camera: &Camera, transform: &GlobalTransform) -> Option<Re
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::missions::levels::LevelDefinition;
+    use crate::world::relief::HeightEdit;
 
     #[test]
     fn a_wheel_scrolling_by_pixels_is_no_touch() {
@@ -507,6 +538,27 @@ mod tests {
         assert!((flattest * corner).y < 0.0);
         let steepest = Quat::from_rotation_x(-MAX_PITCH);
         assert!((steepest * corner).y < 0.0);
+    }
+
+    #[test]
+    fn the_pointer_picks_the_near_side_of_a_hill_rather_than_the_ground_behind_it() {
+        let hill = (30..34)
+            .flat_map(|x| (20..44).map(move |y| IVec2::new(x, y)))
+            .map(|cell| HeightEdit { cell, metres: 6.0 })
+            .collect();
+        let level = LevelDefinition {
+            landscape: Landscape::Plains,
+            height_edits: hill,
+            ..default()
+        };
+        level.shape_the_world();
+        let eye = Vec3::new(30.0, 14.0, 64.0);
+        let behind_the_hill = Vec3::new(74.0, 0.0, 64.0);
+        let ray = Ray3d::new(eye, Dir3::new(behind_the_hill - eye).unwrap());
+        let hit = ray_hit_on_terrain(ray, level.landscape);
+        assert!((58.0..64.0).contains(&hit.x), "{hit}");
+        assert!(hit.y > 2.0, "{hit}");
+        LevelDefinition::default().shape_the_world();
     }
 
     #[test]

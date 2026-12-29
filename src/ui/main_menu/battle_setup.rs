@@ -1,6 +1,7 @@
 use super::*;
 use crate::missions::levels::Personality;
 use crate::sim::eras::Era;
+use crate::world::relief::Relief;
 
 #[derive(Component)]
 pub struct EditorOption(EditorField);
@@ -13,16 +14,18 @@ pub enum RandomField {
     Opponents,
     Difficulty,
     MapSize,
+    Relief,
     Credits,
     Faction,
     Era,
 }
 
 impl RandomField {
-    const ALL: [RandomField; 6] = [
+    const ALL: [RandomField; 7] = [
         RandomField::Opponents,
         RandomField::Difficulty,
         RandomField::MapSize,
+        RandomField::Relief,
         RandomField::Credits,
         RandomField::Faction,
         RandomField::Era,
@@ -33,6 +36,7 @@ impl RandomField {
             RandomField::Opponents => tr("Enemy commanders"),
             RandomField::Difficulty => tr("Difficulty"),
             RandomField::MapSize => tr("Map size"),
+            RandomField::Relief => tr("Relief"),
             RandomField::Credits => tr("Starting credits"),
             RandomField::Faction => tr("Your faction"),
             RandomField::Era => tr("Age"),
@@ -54,6 +58,7 @@ impl RandomField {
                     &options.map_size.cells(),
                 ],
             ),
+            RandomField::Relief => relief_name(options.relief).into(),
             RandomField::Credits => format!("${}", options.credits),
             RandomField::Faction => match options.faction {
                 FactionChoice::Fixed(faction) => tr_owned(&Team::Azure.name_in(faction)),
@@ -74,6 +79,7 @@ impl RandomField {
             RandomField::MapSize => {
                 options.map_size = cycle(&MapSize::ALL, options.map_size, forward)
             }
+            RandomField::Relief => options.relief = cycle(&Relief::ALL, options.relief, forward),
             RandomField::Credits => {
                 options.credits = cycle(&CREDIT_CHOICES, options.credits, forward)
             }
@@ -105,6 +111,7 @@ pub enum EditorField {
     Personality,
     Alliance,
     Landscape,
+    Relief,
     Weather,
     Season,
     MapSize,
@@ -112,7 +119,7 @@ pub enum EditorField {
     Faction,
 }
 
-pub(super) const EDITOR_FIELDS: [EditorField; 18] = [
+pub(super) const EDITOR_FIELDS: [EditorField; 19] = [
     EditorField::Enemies,
     EditorField::Difficulty,
     EditorField::Personality,
@@ -127,6 +134,7 @@ pub(super) const EDITOR_FIELDS: [EditorField; 18] = [
     EditorField::NeutralSites,
     EditorField::Alliance,
     EditorField::Landscape,
+    EditorField::Relief,
     EditorField::Weather,
     EditorField::Season,
     EditorField::MapSize,
@@ -163,6 +171,7 @@ impl EditorField {
             EditorField::Personality => tr("Commander style"),
             EditorField::Alliance => tr("Opponents"),
             EditorField::Landscape => tr("Landscape"),
+            EditorField::Relief => tr("Relief"),
             EditorField::Weather => tr("Weather"),
             EditorField::Season => tr("Season"),
             EditorField::MapSize => tr("Map size"),
@@ -194,6 +203,7 @@ impl EditorField {
                 .into(),
             EditorField::Alliance => alliance_name(options.alliance).into(),
             EditorField::Landscape => tr_owned(&format!("{:?}", options.landscape)),
+            EditorField::Relief => relief_name(options.relief).into(),
             EditorField::Weather => tr_owned(&format!("{:?}", options.weather)),
             EditorField::Season => tr_owned(&format!("{:?}", options.season)),
             EditorField::MapSize => tr_fmt(
@@ -259,6 +269,7 @@ impl EditorField {
             EditorField::Landscape => {
                 options.landscape = cycle(&Landscape::ALL, options.landscape, forward);
             }
+            EditorField::Relief => options.relief = cycle(&Relief::ALL, options.relief, forward),
             EditorField::Weather => {
                 options.weather = cycle(&[Weather::Clear, Weather::Rain], options.weather, forward);
             }
@@ -291,6 +302,13 @@ pub(super) fn spawn_editor_fields(
         .iter()
         .map(|&field| (field.label(), field.value(options), EditorOption(field)));
     spawn_option_grid(panel, fonts, rows);
+}
+
+fn relief_name(relief: Relief) -> &'static str {
+    match relief {
+        Relief::Gentle => tr("Gentle"),
+        Relief::Hilly => tr("Hilly"),
+    }
 }
 
 pub(super) fn alliance_name(alliance: Alliance) -> &'static str {

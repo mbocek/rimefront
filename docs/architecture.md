@@ -28,6 +28,7 @@ The code is a Cargo workspace of three crates:
 | `movement` | path following, unit separation |
 | `spatial_index` | finding the units and structures near a point without checking all of them |
 | `combat` | target acquisition, chasing, turrets, projectiles, damage |
+| `line_of_fire` | whether a weapon reaches its target over the hills between them |
 | `economy` | credits, power, harvester state machine |
 | `production` | production queues and the rules for where structures and walls may stand |
 | `records` | what a saved game or a saved world keeps of every unit and structure, and how they come back |
@@ -58,6 +59,7 @@ The code is a Cargo workspace of three crates:
 | `map_regions` | the map's connected areas, labelled per chunk and joined across chunk edges |
 | `chunked_grid` | a value per cell kept by chunk, so a map can widen without moving the chunks it has |
 | `terrain` | landscapes (river, lake, plains): terrain height, water, roads, ground patches |
+| `relief` | hills by cell, generated or painted: ramps and cliffs, what a hill hides, the advantage of height |
 | `scenery` | forests, meadows, reeds, mountains with boulders as a layout of props by chunk |
 | `wilds` | the `Wilds` landscape's crystal fields and scenery, generated chunk by chunk from the map seed; widening a wilds world |
 | `sites` | starting sites across a wilds world and giving them out to newcomers, widening the world when they run low |

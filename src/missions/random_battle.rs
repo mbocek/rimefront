@@ -12,6 +12,7 @@ use crate::world::map::{
     MapSize, map_bounds, near_base, near_crystal_field, opposite_cell, set_map_size,
 };
 use crate::world::map_edits::{Brush, MapEdit};
+use crate::world::relief::Relief;
 use crate::world::season::Season;
 use crate::world::terrain::{Landscape, set_terrain_seed};
 
@@ -67,6 +68,7 @@ pub struct RandomBattleOptions {
     pub opponents: usize,
     pub difficulty: DifficultyChoice,
     pub map_size: MapSize,
+    pub relief: Relief,
     pub credits: i32,
     pub faction: FactionChoice,
     pub era: EraChoice,
@@ -78,6 +80,7 @@ impl Default for RandomBattleOptions {
             opponents: 1,
             difficulty: DifficultyChoice::Fixed(Difficulty::Normal),
             map_size: MapSize::Standard,
+            relief: Relief::Gentle,
             credits: 5000,
             faction: FactionChoice::Fixed(Faction::Coalition),
             era: EraChoice::Fixed(Era::Modern),
@@ -162,6 +165,7 @@ pub fn generate(options: &RandomBattleOptions, seed: u64) -> LevelDefinition {
         map_edits,
         player_faction,
         terrain_seed: Some(seed),
+        relief: options.relief,
         events: Vec::new(),
         neutral_sites: true,
         era: rolled_era(options.era, seed),

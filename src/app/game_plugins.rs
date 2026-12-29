@@ -582,42 +582,44 @@ pub struct MapEditorPlugin;
 
 impl Plugin for MapEditorPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
-            OnEnter(match_flow::GameState::MapEditor),
-            (
-                match_flow::unpause,
-                match_flow::reset_match_state,
-                replay::clear_the_fog,
-                map::generate_map,
-                map_edits::apply_map_edits,
-                terrain_chunks::spawn_terrain_visuals,
-                camera::focus_on_player_base,
-                sky::begin_weather,
+        app.init_resource::<map_editor::HeightStroke>()
+            .add_systems(
+                OnEnter(match_flow::GameState::MapEditor),
+                (
+                    match_flow::unpause,
+                    match_flow::reset_match_state,
+                    replay::clear_the_fog,
+                    map::generate_map,
+                    map_edits::apply_map_edits,
+                    terrain_chunks::spawn_terrain_visuals,
+                    camera::focus_on_player_base,
+                    sky::begin_weather,
+                )
+                    .chain(),
             )
-                .chain(),
-        )
-        .add_systems(
-            Update,
-            (
-                world_view(),
-                animation::attach_animation_players,
-                map_editor::choose_brush_by_key,
-                map_editor::paint_under_cursor,
-                map_editor::resoil_after_stroke,
-                map_editor::draw_brush_outline,
-                map_editor::mark_base_sites,
-                map_editor::rebuild_map_editor_panel,
-                map_editor::leave_on_escape,
+            .add_systems(
+                Update,
+                (
+                    world_view(),
+                    animation::attach_animation_players,
+                    map_editor::choose_brush_by_key,
+                    map_editor::paint_under_cursor,
+                    map_editor::shape_ground_under_cursor,
+                    map_editor::rebuild_ground_after_stroke,
+                    map_editor::draw_brush_outline,
+                    map_editor::mark_base_sites,
+                    map_editor::rebuild_map_editor_panel,
+                    map_editor::leave_on_escape,
+                )
+                    .chain()
+                    .run_if(in_state(match_flow::GameState::MapEditor)),
             )
-                .chain()
-                .run_if(in_state(match_flow::GameState::MapEditor)),
-        )
-        .add_systems(
-            PreUpdate,
-            map_editor::type_level_text
-                .after(bevy::input::InputSystems)
-                .run_if(in_state(match_flow::GameState::MapEditor)),
-        );
+            .add_systems(
+                PreUpdate,
+                map_editor::type_level_text
+                    .after(bevy::input::InputSystems)
+                    .run_if(in_state(match_flow::GameState::MapEditor)),
+            );
     }
 }
 

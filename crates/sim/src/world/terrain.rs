@@ -2,10 +2,13 @@ use bevy::prelude::*;
 
 use serde::{Deserialize, Serialize};
 
+use std::sync::Arc;
+
 use crate::sim::sim_math;
 use crate::world::map::{
     CELL_SIZE, MapBounds, base_sites, map_bounds, map_spread, relocate, set_map_bounds,
 };
+use crate::world::relief::{HeightGrid, active_relief, relief_height, set_active_relief};
 
 pub const WATER_LEVEL: f32 = -0.45;
 /// How far the mountains surrounding the playable area reach beyond the map edge.
@@ -131,7 +134,7 @@ fn value_noise(point: Vec2, seed: u32) -> f32 {
     (bottom + (top - bottom) * blend.y) * 2.0 - 1.0
 }
 
-fn fractal_noise(point: Vec2, octaves: u32, seed: u32) -> f32 {
+pub(super) fn fractal_noise(point: Vec2, octaves: u32, seed: u32) -> f32 {
     let (mut sum, mut amplitude, mut frequency, mut norm) = (0.0, 1.0, 1.0, 0.0);
     for octave in 0..octaves {
         sum += value_noise(point * frequency, seed + octave) * amplitude;
@@ -142,7 +145,7 @@ fn fractal_noise(point: Vec2, octaves: u32, seed: u32) -> f32 {
     sum / norm
 }
 
-fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
+pub(super) fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
     let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
@@ -201,7 +204,7 @@ fn distance_outside_map(position: Vec2) -> f32 {
     outside.length()
 }
 
-fn distance_to_bases_cells(column: f32, row: f32) -> f32 {
+pub(super) fn distance_to_bases_cells(column: f32, row: f32) -> f32 {
     base_sites()
         .iter()
         .map(|base| (Vec2::new(column, row) - base.as_vec2() - Vec2::splat(1.5)).length())
@@ -233,7 +236,7 @@ fn rolling_hills(position: Vec2) -> f32 {
 /// Ground height without any water, the same for every landscape; good enough to place things that settle
 /// onto the real surface afterwards.
 pub fn approximate_ground(position: Vec3) -> Vec3 {
-    position.with_y(rolling_hills(position.xz()))
+    position.with_y(rolling_hills(position.xz()) + relief_height(position.xz()))
 }
 
 /// Signed distance in cells from the nearest pond's shore, negative inside; `f32::MAX` without ponds.
@@ -339,7 +342,7 @@ impl Landscape {
     }
 
     /// Distance in cells from the middle of the nearest water; `f32::MAX` where there is none.
-    fn distance_to_water(self, column: f32, row: f32) -> f32 {
+    pub(super) fn distance_to_water(self, column: f32, row: f32) -> f32 {
         match self {
             Landscape::River => distance_to_river_cells(column, row),
             Landscape::Lake => (lake_ellipse(column, row) - 0.7).max(0.0) * shape().lake_width,
@@ -363,9 +366,12 @@ impl Landscape {
         let position = Vec2::new(x, z);
         let (column, row) = (x / CELL_SIZE, z / CELL_SIZE);
         let calm_near_water = smoothstep(2.0, 5.0, self.distance_to_water(column, row));
+        let water_depth = self.water_depth(column, row);
+        let dry = (1.0 - water_depth / RIVER_DEPTH).max(0.0);
         rolling_hills(position) * calm_near_water
             + mountain_height(position, self.gorge(column, row))
-            - self.water_depth(column, row)
+            + relief_height(position) * dry
+            - water_depth
     }
 
     pub fn normal(self, x: f32, z: f32) -> Vec3 {
@@ -390,7 +396,7 @@ impl Landscape {
             && shore_band.contains(&self.distance_to_water(column, row))
     }
 
-    fn roads(self) -> Vec<Vec<Vec2>> {
+    pub(super) fn roads(self) -> Vec<Vec<Vec2>> {
         match self {
             Landscape::River => river_roads(),
             Landscape::Lake | Landscape::Plains => open_roads(),
@@ -481,18 +487,28 @@ fn open_roads() -> Vec<Vec<Vec2>> {
     ]
 }
 
+fn nearest_point_on_segment(point: Vec2, segment: &[Vec2]) -> Vec2 {
+    let (start, end) = (segment[0], segment[1]);
+    let along = (point - start).dot(end - start) / (end - start).length_squared();
+    start + (end - start) * along.clamp(0.0, 1.0)
+}
+
+pub(super) fn nearest_point_on_roads(point: Vec2, roads: &[Vec<Vec2>]) -> Option<Vec2> {
+    roads
+        .iter()
+        .flat_map(|road| road.windows(2))
+        .map(|segment| nearest_point_on_segment(point, segment))
+        .min_by(|a, b| a.distance(point).total_cmp(&b.distance(point)))
+}
+
 fn distance_to_polyline(point: Vec2, polyline: &[Vec2]) -> f32 {
     polyline
         .windows(2)
-        .map(|segment| {
-            let (start, end) = (segment[0], segment[1]);
-            let along = (point - start).dot(end - start) / (end - start).length_squared();
-            point.distance(start + (end - start) * along.clamp(0.0, 1.0))
-        })
+        .map(|segment| point.distance(nearest_point_on_segment(point, segment)))
         .fold(f32::MAX, f32::min)
 }
 
-fn distance_to_roads(position: Vec2, roads: &[Vec<Vec2>]) -> f32 {
+pub(super) fn distance_to_roads(position: Vec2, roads: &[Vec<Vec2>]) -> f32 {
     roads
         .iter()
         .map(|road| distance_to_polyline(position, road))
@@ -599,10 +615,11 @@ fn layer_weights(
 }
 
 /// The ambient state a landscape's height depends on, carried to a thread that builds ground for it.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct LandscapeContext {
     bounds: MapBounds,
     shape: TerrainShape,
+    relief: Option<Arc<HeightGrid>>,
 }
 
 impl LandscapeContext {
@@ -610,12 +627,14 @@ impl LandscapeContext {
         Self {
             bounds: map_bounds(),
             shape: shape(),
+            relief: active_relief(),
         }
     }
 
     pub fn enter(self) {
         set_map_bounds(self.bounds);
         ACTIVE_SHAPE.set(self.shape);
+        set_active_relief(self.relief);
     }
 }
 

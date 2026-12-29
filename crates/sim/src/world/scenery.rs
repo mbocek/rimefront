@@ -520,6 +520,24 @@ impl SceneryLayout {
         self.remove_in(area, |_| true);
     }
 
+    /// Puts the props standing in `area` back on the ground after its height changed.
+    pub fn settle_in(&mut self, area: Rect, landscape: Landscape) {
+        let first = chunk_of(world_to_cell(area.min.extend(0.0).xzy()));
+        let last = chunk_of(world_to_cell(area.max.extend(0.0).xzy()));
+        for (at, chunk) in &mut self.chunks {
+            if at.cmplt(first).any() || at.cmpgt(last).any() {
+                continue;
+            }
+            for prop in &mut chunk.props {
+                let position = prop.transform.translation;
+                if area.contains(position.xz()) {
+                    prop.transform.translation = landscape.on_ground(position);
+                }
+            }
+            chunk.revision += 1;
+        }
+    }
+
     /// Removes everything standing on `cell`, as the map editor's brush does before painting it.
     pub fn clear_cell(&mut self, cell: IVec2) {
         let corner = cell.as_vec2() * CELL_SIZE;

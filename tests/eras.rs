@@ -14,6 +14,7 @@ use rimefront::sim::production::{BuildItem, Lane, Production, ProductionLane};
 use rimefront::sim::promotion::{CALM_AFTER_THE_AGE_TURNS_SECS, near_a_producer};
 use rimefront::sim::structures::{StructureOrderKind, sale_refund};
 use rimefront::sim::veterancy::{Rank, Veterancy};
+use rimefront::world::relief::Relief;
 
 const BARRACKS_SITE: IVec2 = IVec2::new(14, 50);
 const BESIDE_THE_BARRACKS: IVec2 = IVec2::new(18, 50);
@@ -491,6 +492,7 @@ fn the_computer_fields_an_ancient_army_and_promotes_it_when_the_age_turns() {
     let level = SkirmishOptions {
         era: Era::Antiquity,
         difficulty: Difficulty::Hard,
+        relief: Relief::Gentle,
         ..default()
     }
     .to_level();

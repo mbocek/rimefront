@@ -140,10 +140,11 @@ causeway across its middle) and `Plains` (open ground without water), all three 
 rolling country with lakes, woods and crystal fields wherever the map seed puts them, generated chunk by chunk
 (`world::wilds`, see [persistent-world.md](persistent-world.md)) and not mirrored. Every base in the wilds
 stands on dry ground with a crystal field beside it; random battles roll only among the mirrored three.
-Relief: `Gentle` (the default, as every level was before) or `Hilly`, hills that hide, block and give an
-advantage ([rules.md](rules.md)). They keep clear of the bases, the water, the roads and every crystal field
-with a lane to it, so everything can be reached; the `Wilds` have none. `height_edits` holds the heights
-painted in the map editor, `{ "cell": [30, 42], "metres": 3.0 }`, over the generated ones.
+Relief: `Gentle` (what a level without the field gets, so campaign missions and older levels keep their land)
+or `Hilly`, hills that hide, block and give an advantage ([rules.md](rules.md)). Quick and random battles,
+generated missions and the battle editor start with `Hilly`. The hills keep clear of the bases, the water, the
+roads and every crystal field with a lane to it, so everything can be reached; the `Wilds` have none.
+`height_edits` holds the heights painted in the map editor, `{ "cell": [30, 42], "metres": 3.0 }`, over the generated ones.
 Weather: `Clear` or `Rain` (falling rain, a dimmer sun and sky).
 Map sizes: `Standard` (64 × 64 cells, every campaign mission), `Large` (96 × 96), `Huge` (128 × 128) and
 `Vast` (256 × 256), also

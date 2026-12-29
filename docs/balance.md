@@ -103,6 +103,14 @@ their waves, so modern battles are unchanged. Two lessons from it: a pairing of 
 from 9:11 to 19:5 between ages, so difficulty orders are now judged on 96, and the industrial "out of order"
 found on 24 was real at 96 (Hard against Normal 40:51 and 42:50).
 
+### Hills
+
+The report plays on gentle land. The same pairings on hilly maps, 80 matches each with fog, wins of the first
+side : wins of the second (gentle land in brackets): Hard against Easy 67:11 (70:7), Hard against Normal 31:45
+(41:37), Easy against Normal 50:22 (49:22), Brutal against Hard 59:9 (71:6). Neither corner is
+favoured. Damage per credit moves little: Grenadiers 2.44 (2.00), Battle Tanks 2.64 (2.39), Howitzers 1.63
+(1.57), Gunships 0.69 (0.77).
+
 ### A gentler Normal
 
 Normal is meant to be the difficulty a player still learning the game can beat. Easy and Normal (Hard and

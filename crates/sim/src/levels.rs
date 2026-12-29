@@ -653,7 +653,7 @@ impl Default for SkirmishOptions {
             fog_of_war: true,
             alliance: Alliance::CoalitionAgainstSyndicate,
             landscape: Landscape::River,
-            relief: Relief::Gentle,
+            relief: Relief::Hilly,
             weather: Weather::Clear,
             season: Season::Summer,
             map_size: MapSize::Standard,

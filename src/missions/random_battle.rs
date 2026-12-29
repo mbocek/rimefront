@@ -80,7 +80,7 @@ impl Default for RandomBattleOptions {
             opponents: 1,
             difficulty: DifficultyChoice::Fixed(Difficulty::Normal),
             map_size: MapSize::Standard,
-            relief: Relief::Gentle,
+            relief: Relief::Hilly,
             credits: 5000,
             faction: FactionChoice::Fixed(Faction::Coalition),
             era: EraChoice::Fixed(Era::Modern),

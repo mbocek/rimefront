@@ -19,8 +19,8 @@ use crate::app::savegame::{
     NAMED_SLOTS, QUICK_SAVE_SLOT, SaveDirectory, SaveRequests, slot_label, slot_summary,
 };
 use crate::app::settings::{
-    DamageNumbers, FrameLimit, GameSettings, GameSpeed, HealthBars, QualityPreset, ScrollSpeed,
-    ShadowQuality, VegetationDetail,
+    DamageNumbers, FrameLimit, GameSettings, GameSpeed, HealthBars, QualityPreset, SceneResolution,
+    ScrollSpeed, ShadowQuality, VegetationDetail,
 };
 use crate::missions::levels::ActiveLevel;
 use crate::sim::components::Selected;
@@ -89,6 +89,7 @@ enum Setting {
     AntiAliasing,
     Vegetation,
     Wind,
+    SceneResolution,
     Vsync,
     FrameLimit,
     Fullscreen,
@@ -109,7 +110,7 @@ enum Setting {
     SideColor,
 }
 
-const GRAPHICS_SETTINGS: [Setting; 10] = [
+const GRAPHICS_SETTINGS: [Setting; 11] = [
     Setting::Preset,
     Setting::Shadows,
     Setting::AmbientOcclusion,
@@ -117,6 +118,7 @@ const GRAPHICS_SETTINGS: [Setting; 10] = [
     Setting::AntiAliasing,
     Setting::Vegetation,
     Setting::Wind,
+    Setting::SceneResolution,
     Setting::Vsync,
     Setting::FrameLimit,
     Setting::Fullscreen,
@@ -192,6 +194,7 @@ impl Setting {
             Setting::AntiAliasing => tr("Anti-aliasing (SMAA)"),
             Setting::Vegetation => tr("Grass and flowers"),
             Setting::Wind => tr("Wind in vegetation"),
+            Setting::SceneResolution => tr("Scene resolution"),
             Setting::Vsync => "VSync",
             Setting::FrameLimit => tr("Frame rate limit"),
             Setting::Fullscreen => tr("Fullscreen"),
@@ -222,6 +225,10 @@ impl Setting {
             Setting::AntiAliasing => on_off(settings.anti_aliasing),
             Setting::Vegetation => tr_owned(&format!("{:?}", settings.vegetation)),
             Setting::Wind => on_off(settings.wind),
+            Setting::SceneResolution => match settings.scene_resolution {
+                SceneResolution::Automatic => tr("Automatic").into(),
+                fixed => percent(fixed.scale(1.0)),
+            },
             Setting::Vsync => on_off(settings.vsync),
             Setting::FrameLimit => settings
                 .frame_limit
@@ -301,6 +308,15 @@ impl Setting {
                 settings.vegetation = step(&levels, settings.vegetation, forward);
             }
             Setting::Wind => settings.wind = !settings.wind,
+            Setting::SceneResolution => {
+                let resolutions = [
+                    SceneResolution::Automatic,
+                    SceneResolution::Half,
+                    SceneResolution::Reduced,
+                    SceneResolution::Full,
+                ];
+                settings.scene_resolution = step(&resolutions, settings.scene_resolution, forward);
+            }
             Setting::Vsync => settings.vsync = !settings.vsync,
             Setting::FrameLimit => {
                 let limits = [

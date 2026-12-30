@@ -22,6 +22,7 @@ use crate::ui::map_editor::EditorTool;
 use crate::ui::map_editor::open_map_editor;
 use crate::ui::menu::MenuState;
 use crate::view::camera::RtsCamera;
+use crate::view::scene_resolution::ScreenCamera;
 use crate::world::map::cell_center;
 use crate::world::map_edits::Brush;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
@@ -124,12 +125,12 @@ impl Plugin for CapturePlugin {
         .add_systems(
             PostStartup,
             (
-                spawn_capture_camera,
+                draw_screen_into_image,
                 start_requested_mission.after(crate::app::match_flow::finish_booting),
             ),
         )
         .add_systems(PreUpdate, discard_keyboard.after(InputSystems))
-        .add_systems(Update, (follow_main_camera, capture_then_exit).chain())
+        .add_systems(Update, capture_then_exit)
         .add_systems(Update, accept_network_offer)
         .add_systems(
             PostUpdate,
@@ -172,19 +173,16 @@ impl Plugin for CapturePlugin {
 }
 
 /// Screenshots of the window surface come out black on Bevy 0.20 here, so the capture renders
-/// through a copy of the game camera into an offscreen image instead, interface included.
+/// into an offscreen image instead, interface included.
 #[derive(Resource)]
 pub struct CaptureTarget(pub Handle<Image>);
 
-#[derive(Component)]
-struct CaptureCamera;
-
-fn spawn_capture_camera(
+fn draw_screen_into_image(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
-    mut game_cameras: Query<(Entity, &mut Camera), With<RtsCamera>>,
+    screens: Query<Entity, With<ScreenCamera>>,
 ) {
-    let Ok((game_camera, mut window_view)) = game_cameras.single_mut() else {
+    let Ok(screen) = screens.single() else {
         return;
     };
     let size = std::env::var(CAPTURE_SIZE_VAR)
@@ -198,33 +196,9 @@ fn spawn_capture_camera(
         None,
     ));
     commands
-        .entity(game_camera)
-        .clone_and_spawn()
-        .remove::<RtsCamera>()
-        .insert((
-            CaptureCamera,
-            Camera {
-                is_active: true,
-                ..window_view.clone()
-            },
-            RenderTarget::from(target.clone()),
-            IsDefaultUiCamera,
-        ));
+        .entity(screen)
+        .insert(RenderTarget::from(target.clone()));
     commands.insert_resource(CaptureTarget(target));
-    // Rendering the window too would double the frame cost and skew the fps a capture run reports.
-    window_view.is_active = false;
-}
-
-fn follow_main_camera(
-    game_cameras: Query<&Transform, (With<RtsCamera>, Without<CaptureCamera>)>,
-    mut capture_cameras: Query<&mut Transform, With<CaptureCamera>>,
-) {
-    let Ok(game_view) = game_cameras.single() else {
-        return;
-    };
-    for mut view in &mut capture_cameras {
-        *view = *game_view;
-    }
 }
 
 fn capture_then_exit(

@@ -73,6 +73,30 @@ impl FrameLimit {
     }
 }
 
+/// How many of the screen's pixels the battlefield is drawn with, across and down; the interface always
+/// uses all of them.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum SceneResolution {
+    Automatic,
+    Half,
+    Reduced,
+    Full,
+}
+
+const DENSE_SCREEN: f32 = 1.5;
+const REDUCED_SCALE: f32 = 0.7;
+
+impl SceneResolution {
+    pub fn scale(self, screen_scale: f32) -> f32 {
+        match self {
+            SceneResolution::Automatic if screen_scale >= DENSE_SCREEN => REDUCED_SCALE,
+            SceneResolution::Automatic | SceneResolution::Full => 1.0,
+            SceneResolution::Reduced => REDUCED_SCALE,
+            SceneResolution::Half => 0.5,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum HealthBars {
     Always,
@@ -116,6 +140,7 @@ pub struct GameSettings {
     pub anti_aliasing: bool,
     pub vegetation: VegetationDetail,
     pub wind: bool,
+    pub scene_resolution: SceneResolution,
     pub vsync: bool,
     pub frame_limit: FrameLimit,
     pub fullscreen: bool,
@@ -167,6 +192,7 @@ impl Default for GameSettings {
             anti_aliasing: true,
             vegetation: VegetationDetail::Far,
             wind: true,
+            scene_resolution: SceneResolution::Automatic,
             vsync: true,
             frame_limit: FrameLimit::Fps60,
             fullscreen: false,
@@ -252,8 +278,7 @@ impl GameSettings {
     pub fn shadow_cascades(&self) -> usize {
         match self.shadows {
             ShadowQuality::Off | ShadowQuality::Low => 2,
-            ShadowQuality::Medium => 3,
-            ShadowQuality::High => 4,
+            ShadowQuality::Medium | ShadowQuality::High => 3,
         }
     }
 

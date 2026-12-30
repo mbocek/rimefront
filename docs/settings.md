@@ -2,7 +2,7 @@
 
 ## Settings and saves
 
-Settings (graphics: preset, shadows, AO, bloom, SMAA, vegetation, wind, VSync, frame rate limit, fullscreen;
+Settings (graphics: preset, shadows, AO, bloom, SMAA, vegetation, wind, scene resolution, VSync, frame rate limit, fullscreen;
 gameplay: language, side colour, game speed, controls guide, edge scrolling, touchpad dragging, scroll speed, damage numbers (of selected units, always or off), health bars, overlay; key
 bindings, stored by key name and only where they differ from the defaults; won missions and field tips
 already read, and controls the guide has taught) are saved
@@ -21,8 +21,17 @@ volumes it copies them instead and leaves the old directory in place.
 
 The frame rate limit (30 / 60 / 120 fps or unlimited, default 60) keeps the game from spending CPU on frames
 a display cannot show. While the window is in the background the game keeps playing, but at no more than
-30 frames per second. Measured in the main menu on the development Mac: unlimited 79 % of one core, 60 fps 67 %,
+30 frames per second, and so do the main menu and a paused battle. Measured in the main menu on the development Mac: unlimited 79 % of one core, 60 fps 67 %,
 30 fps 37 %.
+
+*Scene resolution* is how many of the screen's pixels the battlefield is drawn with, across and down: 50, 70 or
+100 %, or *Automatic*, which takes 70 % on a dense (Retina) display and 100 % elsewhere. The game camera draws
+into a picture of that size, and a second camera stretches it over the screen and draws the interface on top at
+full resolution (`view::scene_resolution`). In the main menu the battlefield is not drawn at all. The GPU is what
+heats a laptop here: a 1600 x 900 window on a Retina display has 3200 x 1800 pixels. Measured on an Apple M5 Pro
+at 60 fps, High preset, a modern firefight of 102 units in 3200 x 1800: GPU time per frame 15.1 ms at 100 %,
+10.3 ms at 70 %. High shadows use three cascades instead of four since then, which saves about 0.7 ms more on a
+zoomed-out view (11.4 → 10.7 ms, two runs each). Bevy only takes powers of two for the shadow map's size.
 
 What the CPU goes on, measured at a fixed 30 fps in a match: the scenery used to be 45 000 entities (a glTF
 scene per grass tuft); merging each scenery model into one mesh brought that to 11 000 but did not change the
@@ -31,7 +40,7 @@ schedules on one thread saves about 13 % per frame, because most systems are cha
 executor mostly paid for waking worker threads. The rest is Bevy's fixed cost per frame.
 
 Profiling a match with `cargo build --release --features bevy/trace_chrome` (per-system spans in a Chrome
-trace; capture runs render only the screenshot camera so the numbers match real play) showed the game's own
+trace; capture runs render into a picture instead of the window so the numbers match real play) showed the game's own
 systems under 1 ms per second each, and the time in rendering. Every crystal is some fifteen meshes, so the
 crystal fields were thousands of shadow casters: their floating shards and glowing cores no longer cast
 shadows. Shadow queueing fell by about 70 % and the render thread by about 10 %. Since then a crystal is

@@ -3,7 +3,6 @@ use bevy::image::ImageSampler;
 use bevy::picking::backend::HitData;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use bevy::window::PrimaryWindow;
 
 use crate::missions::levels::{ActiveLevel, LevelDefinition};
 use crate::sim::catalog::Team;
@@ -260,7 +259,6 @@ pub fn redraw_minimap(
     map: Res<GameMap>,
     mut minimap: ResMut<Minimap>,
     mut images: ResMut<Assets<Image>>,
-    windows: Query<&Window, With<PrimaryWindow>>,
     cameras: Query<(&Camera, &GlobalTransform), With<RtsCamera>>,
     view: LocalView,
     level: Res<ActiveLevel>,
@@ -320,10 +318,13 @@ pub fn redraw_minimap(
         );
     }
 
-    let (Ok(window), Ok((camera, camera_transform))) = (windows.single(), cameras.single()) else {
+    let Ok((camera, camera_transform)) = cameras.single() else {
         return;
     };
-    let playfield = Vec2::new(window.width() - SIDEBAR_WIDTH, window.height());
+    let Some(screen) = camera.logical_viewport_size() else {
+        return;
+    };
+    let playfield = Vec2::new(screen.x - SIDEBAR_WIDTH, screen.y);
     let corners = [
         Vec2::ZERO,
         Vec2::new(playfield.x, 0.0),

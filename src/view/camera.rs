@@ -1,6 +1,6 @@
 use crate::sim::notifications::LastAlert;
 use bevy::anti_alias::smaa::Smaa;
-use bevy::camera::Hdr;
+use bevy::camera::{Hdr, ShadowLodOrigin};
 use bevy::input::gestures::{PinchGesture, RotationGesture};
 use bevy::input::mouse::{AccumulatedMouseMotion, MouseScrollUnit, MouseWheel};
 use bevy::input::touch::TouchPhase;
@@ -122,6 +122,7 @@ pub fn setup_scene(mut commands: Commands) {
     commands.spawn((
         Persistent,
         Camera3d::default(),
+        ShadowLodOrigin,
         Hdr,
         Msaa::Off,
         Smaa::default(),

@@ -14,6 +14,7 @@ pub mod interpolation;
 pub mod local_view;
 pub mod motion_material;
 pub mod overlay;
+pub mod scene_resolution;
 pub mod scenery_view;
 pub mod shelter_dome;
 pub mod side_tint;

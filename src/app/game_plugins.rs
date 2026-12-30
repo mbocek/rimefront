@@ -18,8 +18,8 @@ use crate::{
     view::assets, view::battlefield, view::camera, view::crystal_models, view::damage_feedback,
     view::dressing, view::effects, view::flat_scenery, view::fog_view, view::graphics,
     view::interpolation, view::local_view, view::motion_material, view::overlay,
-    view::scenery_view, view::sky, view::terrain_chunks, view::terrain_material,
-    view::unit_markers, view::wall_joints, world::map, world::map_edits,
+    view::scene_resolution, view::scenery_view, view::sky, view::terrain_chunks,
+    view::terrain_material, view::unit_markers, view::wall_joints, world::map, world::map_edits,
 };
 
 /// Draws what the simulation moves part way between ticks.
@@ -471,7 +471,14 @@ impl Plugin for DisplayPlugin {
                 freeze_report::note_the_scene.run_if(on_real_timer(Duration::from_secs(1))),
             ),
         )
-        .add_systems(Update, graphics::fit_shadows_to_zoom)
+        .add_systems(
+            Update,
+            (
+                graphics::fit_shadows_to_zoom,
+                scene_resolution::fit_scene_to_screen,
+                scene_resolution::rest_scene_behind_main_menu,
+            ),
+        )
         .add_systems(Update, settings::apply_language)
         .add_systems(
             Update,
@@ -639,6 +646,7 @@ impl Plugin for AssetLoadingPlugin {
                 effects::create_effect_assets,
                 placement::create_ghost_materials,
                 camera::setup_scene,
+                scene_resolution::spawn_screen,
                 overlay::configure_gizmos,
                 unit_markers::configure_marker_gizmos,
                 sidebar::load_fonts,

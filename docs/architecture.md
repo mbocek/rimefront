@@ -98,6 +98,7 @@ The code is a Cargo workspace of three crates:
 | `local_view` | the battle as this machine's player sees it, for drawing, sound and the interface |
 | `interpolation` | drawing units and projectiles between simulation ticks |
 | `terrain_material`, `terrain_chunks` | texture layers and the WESL shader; the ground and water, the ground as one patch per chunk, kept only around the camera, built on background threads and rebuilt when its crystal soil changes |
+| `scene_resolution` | the picture the game camera draws the battlefield into and the camera that shows it under the interface |
 | `scenery_view`, `flat_scenery` | entities for the props around the camera, with their wind and trampling, redone when a chunk's props change; scenery models merged into one mesh each |
 | `crystal_models`, `motion_material` | crystal deposits merged into one mesh per material; GPU vertex motion (wind, hovering shards) |
 | `fog_view` | how the terrain, water and enemies show the fog of war; the fog texture, repainted and uploaded by chunk |

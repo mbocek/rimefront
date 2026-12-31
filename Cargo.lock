@@ -4847,7 +4847,7 @@ checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
 name = "rimefront"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "bevy",
  "libc",
@@ -4868,7 +4868,7 @@ dependencies = [
 
 [[package]]
 name = "rimefront_net"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "bevy",
  "ctrlc",
@@ -4887,7 +4887,7 @@ dependencies = [
 
 [[package]]
 name = "rimefront_sim"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "bevy",
  "libm",

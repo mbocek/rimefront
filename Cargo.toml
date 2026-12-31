@@ -16,7 +16,7 @@ members = [".", "crates/sim", "crates/net"]
 
 # Network battles refuse a game of another version by the version `rimefront_net` is built with.
 [workspace.package]
-version = "2.3.0"
+version = "2.4.0"
 
 [dependencies]
 rimefront_sim = { path = "crates/sim" }

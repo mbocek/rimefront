@@ -55,7 +55,7 @@ the Apple Silicon runner) and Windows x86_64 (zip) builds; both macOS builds als
 packages:
 
 ```sh
-git tag v2.3.0 && git push origin v2.3.0   # the tag should match the version in Cargo.toml
+git tag v2.4.0 && git push origin v2.4.0   # the tag should match the version in Cargo.toml
 ```
 
 CI builds the packages with link-time optimization (`CARGO_PROFILE_RELEASE_LTO` and
